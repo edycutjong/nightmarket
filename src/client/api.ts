@@ -83,3 +83,10 @@ export function countdown(closesAt: number | null, now: number): string {
 /** close + 15 min in the viewer's local time ("results by 3:15 PM") */
 export const resultsBy = (closesAt: number | null) =>
   closesAt ? new Date(closesAt + 15 * 60_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "soon";
+
+/** A server/network error string becomes a sentence a player can act on; raw error text never reaches a toast. */
+export function humanError(e: string | undefined, fallback: string): string {
+  if (!e) return fallback;
+  if (/^(Error|TypeError)|fetch|network|failed to|json|abort|^\W*\d{3}\b/i.test(e)) return `${fallback} — check your connection and tap again.`;
+  return e.length <= 100 && /\s/.test(e) ? e : fallback;
+}

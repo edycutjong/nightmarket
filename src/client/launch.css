@@ -17,7 +17,7 @@ html, body { height: 100%; overflow: hidden; }
 .awning.is-house .awning-canvas { background: repeating-linear-gradient(90deg, var(--rule) 0 9px, var(--muted) 9px 18px); }
 .awning.is-house .awning-name { color: var(--muted); }
 .awning-house { position: absolute; top: 1px; right: 3px; font-size: 8px; background: var(--muted); color: var(--bg); border-radius: 2px; padding: 0 2px; font-weight: 700; }
-.more { font-size: 12px; color: var(--muted); text-align: center; }
+.more { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
 .line { margin: 0; font-size: 14px; }
 .counts { margin: 0; font-size: 13px; }
 .ticket-cta { background: var(--paper); color: var(--paper-ink); border: 0; border-radius: 8px; padding: 12px; font-size: 16px; background-image: radial-gradient(circle at 0 50%, var(--bg) 6px, transparent 6.5px), radial-gradient(circle at 100% 50%, var(--bg) 6px, transparent 6.5px); }

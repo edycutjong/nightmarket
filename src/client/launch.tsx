@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { context, requestExpandedMode, showToast } from "@devvit/web/client";
 import { awningLabels } from "../shared/awning.ts";
 import { tableLabel, tableTail } from "../shared/tables.ts";
-import { countdown, getInit, postKeep, resultsBy, type InitState } from "./api.ts";
+import { countdown, getInit, humanError, postKeep, resultsBy, type InitState } from "./api.ts";
 
 type PostData = { night?: number; sealed?: number; redditors?: number; lantern?: string | null };
 const safe = <T,>(f: () => T, fallback: T): T => {
@@ -46,7 +46,7 @@ function Launch() {
     setBusy(true);
     const r = await postKeep().catch((e) => ({ error: String(e) }) as { error: string; night?: number });
     setBusy(false);
-    safe(() => showToast(r.error ?? `kept for Night ${r.night}`), undefined);
+    safe(() => showToast(r.error ? humanError(r.error, "Your stall could not be kept") : `kept for Night ${r.night}`), undefined);
     load();
   }
 
@@ -73,7 +73,7 @@ function Launch() {
             {a.house && <span className="awning-house">HOUSE</span>}
           </div>
         ))}
-        {s?.street && s.street.size > awn.length && <span className="more data">+{s.street.size - awn.length}</span>}
+        {s?.street && s.street.size > awn.length && <span className="more data">+{s.street.size - awn.length} more stalls on the street</span>}
       </div>
       {s?.last && (
         <p className="line">

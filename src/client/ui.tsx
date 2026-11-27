@@ -39,8 +39,9 @@ export function Awning({ text, house, you, rank, coins, onTap, small }: { text: 
 }
 
 /** Every awning of a night with final rank + coins (M8): the street stays even when the replay is cut down. */
-export function StreetGrid({ res, field, youId, limit }: { res: NightResult | null; field: PublicStall[]; youId?: Hex | null; limit?: number }) {
+export function StreetGrid({ res, field, youId, limit, collapsible }: { res: NightResult | null; field: PublicStall[]; youId?: Hex | null; limit?: number; collapsible?: boolean }) {
   const [full, setFull] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   const rows = useMemo(() => {
     const byId = new Map(field.map((s) => [s.id.toLowerCase(), s]));
     const ordered = res
@@ -49,7 +50,9 @@ export function StreetGrid({ res, field, youId, limit }: { res: NightResult | nu
     const labels = awningLabels(ordered.map((x) => x.s!));
     return ordered.map((x, i) => ({ ...x, text: labels[i] }));
   }, [res, field]);
-  const shown = limit ? rows.slice(0, limit) : rows;
+  // collapsed: the top `limit` plus your row and its 3 neighbours each side (spec M18 fallback), the rest behind one tap
+  const mine = youId ? rows.findIndex((x) => x.s!.id.toLowerCase() === youId.toLowerCase()) : -1;
+  const shown = !limit || (collapsible && all) ? rows : rows.filter((_, i) => i < limit || (collapsible && mine >= 0 && Math.abs(i - mine) <= 3));
   return (
     <div className="street-wrap">
       <div className="street" role="list" aria-label="the street: every stall last night">
@@ -67,7 +70,12 @@ export function StreetGrid({ res, field, youId, limit }: { res: NightResult | nu
           </div>
         ))}
       </div>
-      {limit && rows.length > limit && <p className="muted small">+{rows.length - limit} more stalls</p>}
+      {limit && rows.length > shown.length &&
+        (collapsible ? (
+          <button type="button" className="link" onClick={() => setAll(true)}>Show all {rows.length} stalls</button>
+        ) : (
+          <p className="muted small">+{rows.length - shown.length} more stalls</p>
+        ))}
       {full && (
         <p className="full-name" role="status">
           {full} <button type="button" className="link" onClick={() => setFull(null)}>ok</button>
