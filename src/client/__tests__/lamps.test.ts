@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { LAMP_SAG, LAMP_STEP, lampSpots, wirePath } from "../lamps.ts";
+import { capLamps, LAMP_MAX, LAMP_SAG, LAMP_STEP, lampSpots, wirePath } from "../lamps.ts";
 
 test("one lamp per stall, evenly spaced inside the viewBox, in street order", () => {
   const lamps = Array.from({ length: 31 }, (_, i) => ({ h: (i % 3 ? 1 : 0) as 0 | 1, b: (i % 9) + 1 }));
@@ -38,4 +38,13 @@ test("an empty street still yields a valid viewBox", () => {
   expect(w).toBeGreaterThan(0);
   expect(h).toBeGreaterThan(0);
   expect(spots).toEqual([]);
+});
+
+test("the feed card caps the string and counts the rest: street order kept, nothing dropped silently", () => {
+  const street = Array.from({ length: 41 }, (_, i) => ({ h: (i < 11 ? 0 : 1) as 0 | 1, b: 5 }));
+  const { shown, extra } = capLamps(street);
+  expect(shown).toHaveLength(LAMP_MAX);
+  expect(shown.length + extra).toBe(41);
+  expect(shown.slice(0, 11).every((l) => l.h === 0)).toBe(true); // redditors (first in street order) all still shown
+  expect(capLamps(street.slice(0, 10))).toEqual({ shown: street.slice(0, 10), extra: 0 });
 });

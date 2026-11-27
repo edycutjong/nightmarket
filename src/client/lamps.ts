@@ -7,6 +7,16 @@ export type LampSpot = { x: number; y: number; glass: number; house: boolean; i:
 export const LAMP_STEP = 16; // viewBox units per lamp (the lamp body is 15 wide)
 export const LAMP_H = 30; // hook → tank bottom
 export const LAMP_SAG = 8; // wire sag at the middle
+/** At most this many lamps on the feed card: 41 lamps at 320 px drew each one ~7 px wide (a texture, not lamps).
+ *  Street order puts redditors first, so the cap trims house stalls first; the rest is counted on the wire as "+N". */
+export const LAMP_MAX = 24;
+export const LABEL_W = 34; // viewBox room after the last lamp for the "+N" count
+
+/** The lamps the strip draws and how many it leaves to the "+N" label. */
+export function capLamps<T>(lamps: readonly T[], max = LAMP_MAX): { shown: T[]; extra: number } {
+  const shown = lamps.slice(0, Math.max(0, max));
+  return { shown, extra: lamps.length - shown.length };
+}
 
 /** x/y of every lamp hook on the wire, and its glass opacity (0.25 dim … 1 brightest). */
 export function lampSpots(lamps: readonly StreetLamp[]): { w: number; h: number; spots: LampSpot[] } {

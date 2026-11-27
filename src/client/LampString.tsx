@@ -1,12 +1,19 @@
 // Launch art: the street as a string of petromax lamps (same drawing as the app icon and README hero). Redditors' lamps
 // burn amber by last night's rank; house stalls hang paper-white and unlit, as on the old dot row. Decorative: aria-hidden.
-import { lampSpots, wirePath, type StreetLamp } from "./lamps.ts";
+import { capLamps, LABEL_W, lampSpots, wirePath, type StreetLamp } from "./lamps.ts";
 
 export function LampString({ lamps }: { lamps: readonly StreetLamp[] }) {
-  const { w, h, spots } = lampSpots(lamps);
+  const { shown, extra } = capLamps(lamps);
+  const { w, h, spots } = lampSpots(shown);
+  const vw = w + (extra > 0 ? LABEL_W : 0);
   return (
-    <svg className="lamp-string" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
+    <svg className="lamp-string" viewBox={`0 0 ${vw} ${h}`} preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
       <path d={wirePath(w)} className="ls-wire" />
+      {extra > 0 && (
+        <text x={w + 4} y={h / 2 + 4} className="ls-more">
+          +{extra}
+        </text>
+      )}
       {spots.map((s) => (
         <g key={s.i} transform={`translate(${s.x} ${s.y})`} className={s.house ? "ls-lamp h" : "ls-lamp"}>
           <line x1="0" y1="0" x2="0" y2="4" className="ls-hook" />

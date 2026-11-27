@@ -15,6 +15,7 @@ html, body { height: 100%; overflow: hidden; }
 .ls-mantle { fill: var(--paper); opacity: 0.75; }
 .ls-lamp.h .ls-glass { fill: var(--paper); filter: none; animation: none; }
 .ls-lamp.h .ls-mantle { fill: var(--muted); opacity: 0.5; }
+.ls-more { font-family: var(--font-data); font-size: 10px; fill: var(--muted); }
 @keyframes flicker { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(0.7); } }
 /* 2 per row: a 12-character name fits at 320 px (Bungee 12 px caps, measured in the street-grid spike) */
 .awnings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: center; }
