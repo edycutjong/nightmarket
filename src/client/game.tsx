@@ -14,7 +14,7 @@ import { tableLabel, tableTail } from "../shared/tables.ts";
 import { ACTION_CHIP, ruleChip, suggestAsync, TURN_AFTER_N, type Suggestion } from "../shared/whatif.ts";
 import WhatIfWorker from "./whatif.worker.ts?worker&inline";
 import { countdown, getInit, getNight, getSuggest, humanError, humanErrorBeside, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
-import { ACT_CLASS, FieldReplay, Stage, Stamp, StreetGrid, Ticket, useNow } from "./ui.tsx";
+import { ACT_CLASS, FieldReplay, LampIcon, Stage, Stamp, StreetGrid, Ticket, useNow } from "./ui.tsx";
 
 type Run = { policy: Policy; res: NightResult; story: Story; id: Hex; ms?: number };
 type Screen = "loading" | "error" | "empty" | "shared" | "opener" | "breakfast" | "pick" | "practice" | "sealed";
@@ -131,7 +131,7 @@ function recordLine(st: { nights?: string; bestRank?: string; lanterns?: string 
     <p className="muted small record">
       your record · <span className="data">{nights}</span> night{nights === 1 ? "" : "s"} traded
       {best ? <> · best <span className="data">#{best}</span> among redditors</> : null}
-      {lan ? <> · 🏮 <span className="data">{lan}</span> lantern{lan === 1 ? "" : "s"}</> : null}
+      {lan ? <> · <LampIcon /> <span className="data">{lan}</span> lantern{lan === 1 ? "" : "s"}</> : null}
     </p>
   );
 }
@@ -389,7 +389,7 @@ function Game() {
           </>
         )}
       </span>
-      <span className="data tonight"><b>TONIGHT · {tableLabel(init.tableId)}</b> {tableTail(init.tableId)}</span>
+      <span className="tonight"><b>TONIGHT · {tableLabel(init.tableId)}</b> {tableTail(init.tableId)}</span>
     </header>
   );
 
@@ -422,11 +422,11 @@ function Game() {
     );
 
   const sealNote = init?.loggedIn ? (
-    <p className="seal-note small">
-      New or changed rules stay hidden until the close, then appear with your name in the replay; a stall left on trades with rules
-      already public. It keeps trading every night until you re-seal or close it (21 nights at most). Last night's winner is named in
-      the next post's title.
-    </p>
+    <ul className="facts small" aria-label="how sealing works">
+      <li><b>Hidden</b> new or changed rules stay secret until the close, then play under your name in the replay.</li>
+      <li><b>Kept</b> your stall trades every night, rules public after its first close, until you re-seal or close it (21 nights at most).</li>
+      <li><b>Named</b> last night's winner goes in the next post's title.</li>
+    </ul>
   ) : (
     <p className="seal-note small">Sealing puts your stall in tonight's real market; your rules stay hidden until the close.</p>
   );
@@ -493,11 +493,11 @@ function Game() {
     return (
       <main className="wrap">
         {header}
-        <p className="eyebrow">{who}'s night · Night {shared.rec.night}</p>
+        <h2 className="section">{who}'s night · Night {shared.rec.night}</h2>
         <Stage res={shared.res} field={shared.rec.field} youId={st.id} youText={who} beats={st.beats} onDone={() => setStageDone(true)} />
         <Ticket stub={`NIGHT ${shared.rec.night}`}>
           <Stamp kind="settled">SETTLED · #{st.rank} OF {st.fieldSize}</Stamp>
-          <p>{robberLine(st, who)}</p>
+          <RobberHero st={st} victim={who} />
         </Ticket>
         <button type="button" className="cta" onClick={() => setScreen("pick")}>OPEN YOUR OWN STALL →</button>
       </main>
@@ -508,7 +508,7 @@ function Game() {
     return (
       <main className="wrap">
         {header}
-        <p className="eyebrow">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</p>
+        <h2 className="section">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</h2>
         <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} onEnd={() => setStageDone(true)} />
         {stageDone && (
           <>
@@ -532,7 +532,7 @@ function Game() {
             <StreetGrid res={null} field={rec.field} limit={12} />
           </>
         )}
-        <p className="eyebrow">pick a stall · it trades last night's real market</p>
+        <h2 className="section">pick a stall · it trades last night's real market</h2>
         <div className="tickets">
           {PRESET_KEYS.map((k) => (
             <button key={k} type="button" className="ticket preset" onClick={() => startPractice(rec, presetPolicy(k), inLast ? myId : null, myLabel)}>
@@ -559,22 +559,24 @@ function Game() {
     return (
       <main className="wrap">
         {header}
-        <p className="eyebrow">
+        <h2 className="section">
           {breakfast ? `your night · Night ${rec.night}` : `practice · ${nameOf(run.policy)} on Night ${rec.night}'s real market`}
-        </p>
+        </h2>
         {breakfast && baseRun ? (
           <Stage key="breakfast" res={baseRun.res} field={rec.field} youId={baseRun.id} youText={myLabel} beats={baseRun.story.beats} onDone={() => setStageDone(true)} />
         ) : !stageDone ? (
           <Stage key={canonical(run.policy)} res={run.res} field={practiceField(rec.field, rec.night, run.policy, inLast ? myId : null, myLabel).field} youId={run.id} youText={inLast ? myLabel : "YOU"} beats={st.beats} onDone={() => setStageDone(true)} />
         ) : null}
         {stageDone && (<>
-        <Ticket stub={`NIGHT ${rec.night}`} className="result-ticket">
+        <Ticket stub={`NIGHT ${rec.night}`} className="result-ticket drop">
           <Stamp kind={breakfast && !history.length ? "settled" : "practice"}>
             {breakfast ? (history.length ? "WHAT-IF" : "SETTLED") : "PRACTICE"} · #{st.rank} OF {st.fieldSize}
           </Stamp>
           {history.length > 0 && origin !== null && (
             <p className="delta display">{origin === st.rank ? `still #${st.rank} — no change` : `#${origin} → #${st.rank}`}</p>
           )}
+          <RobberHero st={st} />
+          <p>{breakfast ? robbedLine(st) : effectLine(st)}</p>
           <p className="sub">
             {breakfast
               ? `${st.fieldSize} stalls · ${st.redditors} redditor${st.redditors === 1 ? "" : "s"}`
@@ -583,10 +585,8 @@ function Game() {
                 : cold
                 ? "practice uses last night's real stalls, with your edited stall in it."
                 : "last night's market, with you in it."}
-            {!breakfast && init && rec.meta.tableId !== init.tableId && <><br />Played on last night's market mood ({tableLabel(rec.meta.tableId)}); tonight's is different.</>}
+            {!breakfast && init && rec.meta.tableId !== init.tableId && <><br />Last night's mood: {tableLabel(rec.meta.tableId)} · tonight: {tableLabel(init.tableId)}.</>}
           </p>
-          <p className={`robber${st.topRobber ? "" : " kind"}`}>{st.topRobber ? "" : "🏮 "}{robberLine(st)}</p>
-          <p>{breakfast ? robbedLine(st) : effectLine(st)}</p>
           {breakfast && <p className="muted small">{reportLine(st)}</p>}
         </Ticket>
 
@@ -611,19 +611,19 @@ function Game() {
         {sealNote}
         {breakfast && (
           <>
-            <div className="quiet-row">
+            <div className="actions-2">
               {/* the real night only — never a what-if rank */}
-              <button type="button" className="link" onClick={() => share({ n: rec.night, stall: (baseRun ?? run).id }, `I finished #${(baseRun ?? run).story.rank} of ${(baseRun ?? run).story.fieldSize} in the night market`)}>Share</button>
-              <button type="button" className="link" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
+              <button type="button" className="btn2" onClick={() => share({ n: rec.night, stall: (baseRun ?? run).id }, `I finished #${(baseRun ?? run).story.rank} of ${(baseRun ?? run).story.fieldSize} in the night market`)}>Share my night</button>
+              <button type="button" className="btn2" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
+            </div>
+            {copyFallback && <p className="copy-fallback data" tabIndex={0}>{copyFallback}</p>}
+            <div className="quiet-row">
               {postUrl(init?.postId ?? null) && (
                 <button type="button" className="link" onClick={() => safe(() => navigateTo(postUrl(init?.postId ?? null)!), undefined)}>Talk it over in the thread</button>
               )}
-              {(init?.me?.lampLeftOn || init?.me?.sealedTonight || init?.me?.sealedNext || init?.me?.keepable) && !init?.me?.closed && (
-                <button type="button" className="link" onClick={async () => { await onClose(); }}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
-              )}
               <button type="button" className="link" onClick={() => setScreen("pick")}>practice another ticket</button>
             </div>
-            {copyFallback && <p className="copy-fallback data" tabIndex={0}>{copyFallback}</p>}
+            <h2 className="section">the street · {rec.field.length} stalls</h2>
             <StreetGrid res={run.res} field={rec.field} youId={run.id} limit={12} collapsible />
           </>
         )}
@@ -644,6 +644,11 @@ function Game() {
             </p>
           )}
         </details>
+        {breakfast && stageDone && (init?.me?.lampLeftOn || init?.me?.sealedTonight || init?.me?.sealedNext || init?.me?.keepable) && !init?.me?.closed && (
+          <div className="foot-row">
+            <button type="button" className="link quiet" onClick={async () => { await onClose(); }}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
+          </div>
+        )}
       </main>
     );
   }
@@ -670,27 +675,44 @@ function Game() {
           <p>
             {streak > 0 ? (
               <>
-                🏮 <span className="data">{streak}</span> night streak
+                <LampIcon /> <span className="data">{streak}</span> night streak
               </>
             ) : (
               "seal tomorrow too to start a streak"
             )}
           </p>
           {recordLine(init.me?.stats)}
-          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.from} is still being counted · {resultsBy(init.closesAt, now)}</> : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>} · breakfast is the replay of who robbed you</p>
+          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.from} is still being counted · {resultsBy(init.closesAt, now)}</> : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>} · your rules stay hidden until then · breakfast is the replay of who robbed you</p>
         </Ticket>
         <button type="button" className="cta" onClick={() => share({ n: sealed.night, invite: 1, from: init.username ?? undefined }, `I opened a stall for Night ${sealed.night}. Come rob me.`)}>
           SHARE AN INVITE
         </button>
-        {sealNote}
         <div className="quiet-row">
           <button type="button" className="link" onClick={() => (context.subredditName ? safe(() => navigateTo(`https://www.reddit.com/r/${context.subredditName}`), undefined) : safe(() => showToast("open this post from the subreddit to join it"), undefined))}>Join the sub</button>
-          <button type="button" className="link" onClick={onClose}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
+        </div>
+        <div className="foot-row">
+          <button type="button" className="link quiet" onClick={onClose}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
         </div>
       </main>
     );
   }
   return <main className="wrap"><p className="muted">…</p></main>;
+}
+
+// ---------- the payoff: who robbed you, as the ticket's headline ----------
+function RobberHero({ st, victim = "you" }: { st: Story; victim?: string }) {
+  const r = st.topRobber;
+  if (!r) return <p className="robber kind"><LampIcon /> {robberLine(st, victim)}</p>;
+  return (
+    <div className="robber-hero" role="group" aria-label={robberLine(st, victim)}>
+      <p className="robber-name display">
+        {r.house && <span className="robber-house">HOUSE</span>}
+        {r.label}
+      </p>
+      <p className="robber-stamp display" aria-hidden="true">ROBBED {victim === "you" ? "YOU" : victim.toUpperCase()} {r.count}×</p>
+      <p className="robber-when small" aria-hidden="true">worst at turn <span className="data">{r.worstTurn}</span></p>
+    </div>
+  );
 }
 
 // ---------- S4: one-rule what-if ----------
@@ -713,7 +735,7 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
   };
   return (
     <section className="whatif" aria-label="what if one rule were different">
-      <p className="eyebrow">what if · one rule different, same night</p>
+      <h2 className="section">what if · one rule different, same night</h2>
       <div className="chips">
         <span className="chip base">opens {ACTION_CHIP[policy.opening]} · else {ACTION_CHIP[policy.default]}</span>
         {policy.rules.map((r, i) => (
@@ -757,15 +779,17 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
         {sugg === "loading" && <p className="muted small">checking every single-rule change on this night…</p>}
         {sugg === "error" && <p className="muted small">the suggestion could not be computed on this device</p>}
         {sugg && typeof sugg === "object" && sugg.kind === "chip" && (
-          <button type="button" className="chip after suggested" onClick={() => onTry(sugg.policy)}>
-            {sugg.chip} · try it <span className="data">#{sugg.from} → #{sugg.to}</span>
+          <button type="button" className="suggest-stub suggested" onClick={() => onTry(sugg.policy)} aria-label={`try ${sugg.chip}: rank ${sugg.from} to ${sugg.to}`}>
+            <span className="suggest-rule">{sugg.chip}<span className="suggest-try">try it</span></span>
+            <span className="suggest-delta display">#{sugg.from} → #{sugg.to}</span>
           </button>
         )}
         {sugg && typeof sugg === "object" && sugg.kind === "preset" && (
           <p className="small">
             no one-rule change helps {nameOf(policy)} on this night · a different ticket would have:{" "}
-            <button type="button" className="chip after" onClick={() => onTry(sugg.policy)}>
-              try {sugg.label} <span className="data">#{sugg.from} → #{sugg.to}</span>
+            <button type="button" className="suggest-stub" onClick={() => onTry(sugg.policy)}>
+              <span className="suggest-rule">{sugg.label}<span className="suggest-try">try it</span></span>
+              <span className="suggest-delta display">#{sugg.from} → #{sugg.to}</span>
             </button>
           </p>
         )}

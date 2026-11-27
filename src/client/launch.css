@@ -1,8 +1,10 @@
 /* S0 feed card: fits the inline height with no internal scroll; CSS motion only. */
-html, body { height: 100%; overflow: hidden; }
+html, body, #root { height: 100%; overflow: hidden; }
+body { background: radial-gradient(130% 70% at 50% -20%, rgba(255, 181, 71, 0.14), transparent 65%), var(--bg); }
 .card { height: 100%; max-width: 560px; margin: 0 auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
 .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.brand { color: var(--after); font-size: 18px; }
+.brand { color: var(--after); font-size: 18px; text-shadow: 0 0 16px rgba(255, 181, 71, 0.35); }
+.card-top { flex-wrap: wrap; }
 .clock { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .tagline { margin: 0; font-size: 15px; line-height: 1.35; }
 /* launch art: the street as a string of petromax lamps (LampString.tsx; same drawing as the app icon) */
@@ -15,20 +17,28 @@ html, body { height: 100%; overflow: hidden; }
 .ls-mantle { fill: var(--paper); opacity: 0.75; }
 .ls-lamp.h .ls-glass { fill: var(--paper); filter: none; animation: none; }
 .ls-lamp.h .ls-mantle { fill: var(--muted); opacity: 0.5; }
-.ls-more { font-family: var(--font-data); font-size: 10px; fill: var(--muted); }
+.ls-more { font-family: var(--font-data); font-size: 11px; fill: var(--muted); }
 @keyframes flicker { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(0.7); } }
 /* 2 per row: a 12-character name fits at 320 px (Bungee 12 px caps, measured in the street-grid spike) */
 .awnings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: center; }
-.awning { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--bg-lift); border-radius: 6px 6px 4px 4px; overflow: hidden; }
-.awning-canvas { display: block; height: 10px; background: repeating-linear-gradient(90deg, var(--rule) 0 9px, var(--paper) 9px 18px); }
+.awning { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--bg-lift); border-radius: 6px 6px 5px 5px; overflow: hidden; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+.awning-canvas {
+  --sa: var(--paper); --sb: var(--canvas-seam);
+  display: block; height: 15px;
+  background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%, rgba(0, 0, 0, 0.22)), repeating-linear-gradient(90deg, var(--sa) 0 10px, var(--sb) 10px 20px);
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% 10px no-repeat, radial-gradient(circle 5px at 5px 0, #000 97%, transparent 100%) left bottom / 10px 5px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% 10px no-repeat, radial-gradient(circle 5px at 5px 0, #000 97%, transparent 100%) left bottom / 10px 5px repeat-x;
+}
 .awning-name { font-family: var(--font-display); font-size: 12px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 5px; }
-.awning.is-house .awning-canvas { background: repeating-linear-gradient(90deg, var(--rule) 0 9px, var(--muted) 9px 18px); }
+.awning.is-house { background: var(--house-lift); }
+.awning.is-house .awning-canvas { --sa: var(--muted); }
 .awning.is-house .awning-name { color: var(--muted); }
-.awning-house { position: absolute; top: 1px; right: 3px; font-size: 8px; background: var(--muted); color: var(--bg); border-radius: 2px; padding: 0 2px; font-weight: 700; }
+.awning-house { position: absolute; bottom: 5px; right: 4px; font-size: 10px; letter-spacing: 0.06em; line-height: 1.3; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 0 3px; font-weight: 700; }
+.awning.is-house .awning-name { padding-right: 46px; }
 .more { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
 .line { margin: 0; font-size: 14px; }
 .counts { margin: 0; font-size: 13px; }
-.ticket-cta { background: var(--paper); color: var(--paper-ink); border: 0; border-radius: 8px; padding: 12px; font-size: 16px; background-image: radial-gradient(circle at 0 50%, var(--bg) 6px, transparent 6.5px), radial-gradient(circle at 100% 50%, var(--bg) 6px, transparent 6.5px); }
+.ticket-cta { min-height: 50px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 12px 26px -14px rgba(255, 181, 71, 0.6); background-color: var(--paper); color: var(--paper-ink); border: 0; border-radius: 8px; padding: 12px; font-size: 16px; background-image: radial-gradient(circle at 0 50%, var(--bg) 6px, transparent 6.5px), radial-gradient(circle at 100% 50%, var(--bg) 6px, transparent 6.5px); }
 .ticket-cta { transition: transform 120ms ease-out; }
 .ticket-cta:active { transform: translateY(1px); }
 .keep { background: transparent; color: var(--after); border: 1px solid var(--after); border-radius: 8px; padding: 14px 8px; min-height: 44px; font-size: 12px; transition: background 120ms ease-out, opacity 120ms ease-out; }
@@ -37,7 +47,7 @@ html, body { height: 100%; overflow: hidden; }
 .footer { margin: 0; font-size: 12px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .ls-glass { animation: none; } .ticket-cta, .keep { transition: none; } }
 @media (hover: hover) { .ticket-cta:hover { transform: translateY(-2px); } .keep:hover { background: rgba(255, 181, 71, 0.12); } }
-.tonight { margin: 0; font-size: 12px; line-height: 1.35; letter-spacing: 0.04em; color: var(--muted); }
-.tonight b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--after); }
+.tonight { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.tonight b { display: block; margin-bottom: 1px; font-family: var(--font-display); font-weight: 400; letter-spacing: 0.04em; color: var(--after); }
 .retry { background: none; border: 0; padding: 10px 4px; margin: -10px 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 .retry:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

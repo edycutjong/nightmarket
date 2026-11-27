@@ -17,12 +17,19 @@
   --act-guard: #7c8cc4;
   --act-share: #f2d16b;
   --act-steal: #e2543b;
+  /* derived for paper: a state colour is never ink on the ticket (design.md §4 stamp rule), so the steal stamp prints in a
+     deeper chili (5.6:1 on --paper) and house awnings sit one step under --bg-lift */
+  --steal-on-paper: #a8321f;
+  --house-lift: #2b2440;
+  --canvas-seam: #64586f; /* the awning's dark stripe: --rule lifted 22% toward --paper so it reads on --bg-lift */
   --font-display: "Bungee", "Arial Black", sans-serif;
   --font-body: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
   --font-data: "Martian Mono", ui-monospace, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+html { scrollbar-color: var(--rule) transparent; caret-color: var(--after); accent-color: var(--after); -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--after); color: var(--paper-ink); }
 button { font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--after); outline-offset: 2px; }
 .display { font-family: var(--font-display); letter-spacing: 0.02em; }

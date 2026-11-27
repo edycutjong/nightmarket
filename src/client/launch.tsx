@@ -66,11 +66,11 @@ function Launch() {
       <header className="card-top">
         <span className="display brand">SEMALAM · NIGHT {night ?? "…"}</span>
         {s && (
-          <span className="data clock">{s.counting ? resultsBy(s.closesAt, now) : `◖${countdown(s.closesAt, now)}◗`}</span>
+          <span className="data clock">{s.counting ? resultsBy(s.closesAt, now) : `${countdown(s.closesAt, now)} left`}</span>
         )}
       </header>
       <p className="tagline">Set your stall's rules before bed. Wake up to see who robbed you.</p>
-      {s && <p className="data tonight"><b>TONIGHT · {tableLabel(s.tableId)}</b> {tableTail(s.tableId)}</p>}
+      {s && <p className="tonight"><b>TONIGHT · {tableLabel(s.tableId)}</b> {tableTail(s.tableId)}</p>}
       <LampString lamps={s?.street?.lamps ?? Array.from({ length: 30 }, () => ({ h: 1 as const, b: 3 }))} />
       <div className="awnings">
         {awn.map((a, i) => (
