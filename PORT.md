@@ -1,0 +1,60 @@
+# PORT.md — Night Market is a declared port of Semalam
+
+**Semalam: Night Market** ports the game engine of **Semalam** (World Is Flat hackathon, 2026), a nightly
+strategy game by the same author, to Reddit's Developer Platform (Devvit Web).
+
+| | |
+|---|---|
+| Source repo | https://github.com/edycutjong/semalam |
+| Source commit | `fad2f2b6fca3d1921fdd8be651d70cd2b630354b` (2026-11-12) |
+| Licence | MIT, "Copyright (c) 2026 Edy Cu Tjong" (same author; `LICENSE` copied unchanged) |
+| Copied by | copy, never symlink; the engine files below are byte-identical to the source except import paths |
+
+## What was copied (the engine)
+
+| Source | Here | Change |
+|---|---|---|
+| `packages/sim/src/index.ts` | `src/shared/sim/index.ts` | one import path (`@semalam/policy` → `../policy/index.ts`); `SIM_VERSION` stays `semalam-sim/1` |
+| `packages/sim/src/house.ts` | `src/shared/sim/house.ts` | two import paths |
+| `house/house-set.json` | `src/shared/sim/house-set.json` | none (byte-identical; `HOUSE_SET_HASH` unchanged) |
+| `packages/policy/src/index.ts` | `src/shared/policy/index.ts` | none (byte-identical) |
+| `packages/sim/src/round.ts` `policySetHash()` | `src/shared/night.ts` | re-implemented (same ABI encoding): `round.ts` imports the drand beacon, which the port drops |
+
+Added beside the engine, never inside it: `src/shared/sim/house-names.ts` (display names for the 30 house stalls; their
+ids and policies are untouched) and `src/shared/night.ts` (Reddit identities, the 08:00 UTC nightly clock, the four
+market tickets mapped onto Semalam's own presets).
+
+## Tests carried over
+
+The source states sim 48 + policy 25 = 73 tests. 33 run here unchanged except imports (`node:test` → `vitest`) in
+`src/shared/__tests__/`; the other 40 test code this port removes:
+
+| Source suite | Source tests | Here | Dropped because |
+|---|---|---|---|
+| `sim/test/sim.test.ts` | 8 | 8 | — |
+| `sim/test/vectors.test.ts` | 6 | 6 | — |
+| `sim/test/cov-sim.test.ts` | 20 | 12 | 8 cover `round.ts` (chain commit selection, tlock decryption) |
+| `sim/test/rules.test.ts` | 4 | 3 | 1 replays golden on-chain rounds through the drand beacon |
+| `sim/test/pins.test.ts` | 2 | 1 | 1 reads the Solidity deploy script |
+| `sim/test/round.test.ts` | 8 | 0 | all 8 test the chain/beacon round clock |
+| `policy/test/policy.test.ts` | 9 | 3 | 6 test the LLM orders compiler |
+| `policy/test/cov-compile.test.ts` | 16 | 0 | all 16 test the LLM orders compiler |
+
+The golden vectors (`fixtures/golden/vectors.json`, copied) still pass: the ported engine produces the same hashes
+as the original.
+
+## What was removed (half of the significant update)
+
+- `contracts/` (Solidity commit/reveal + results), `packages/beacon` (drand randomness), `scripts/settle`, the token.
+- `packages/policy/src/compile.ts`: the LLM that turned free-text orders into a policy. Players now pick one of four
+  tickets (and, later, edit rule chips): no model in the product.
+- `packages/cli`, and the web app's wallet, relay, scrimmage and verify paths.
+
+## What was added (the other half: the Reddit layer)
+
+- A Devvit Web app: an interactive post per night, a launch card in the feed, the market in expanded view.
+- Nightly settle on the Devvit scheduler (close cron at 08:00 UTC plus a 15-minute catch-up), Redis storage of seals,
+  fields, results, leaderboards and streaks, and one new post per night, created by the app itself.
+- Reddit identity: a player's stall id is derived from their Reddit user id; the awning shows their username.
+- Randomness: a per-night 32-byte seed, committed (keccak256) when the night opens and revealed when it closes, in place
+  of the drand beacon. Anyone can re-run a settled night from `/api/night/:n` and get the same result hash.
