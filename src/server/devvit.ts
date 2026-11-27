@@ -2,7 +2,7 @@
 import { reddit, redis, context } from "@devvit/web/server";
 import type { KV, RedditPort } from "./market.ts";
 
-export const kv: KV = redis as unknown as KV;
+export const kv: KV = redis;
 
 export function redditPort(): RedditPort {
   const subredditName = context.subredditName;

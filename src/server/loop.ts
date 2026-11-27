@@ -101,6 +101,7 @@ export async function afterSeal(
       await kv.set(KEYS.flairAt(n), String(o.now));
       const text = `NIGHT ${n} · ${await kv.hLen(KEYS.seals(n))} SEALED`;
       await rd.setPostFlair(meta.postId, text);
+      await kv.set(KEYS.flairText(n), text); // the tick's reconcile skips an unchanged line
       out.postFlair = text;
     }
   } catch (e) {

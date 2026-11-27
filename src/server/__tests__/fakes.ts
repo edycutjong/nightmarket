@@ -43,6 +43,7 @@ export class FakeKV implements KV {
   async hDel(k: string, fs: string[]) { let n = 0; for (const f of fs) if (this.h.get(k)?.delete(f)) n++; return n; }
   async hLen(k: string) { return this.h.get(k)?.size ?? 0; }
   async zAdd(k: string, ...ms: { member: string; score: number }[]) {
+    this.trip("zAdd", k);
     const m = this.z.get(k) ?? new Map();
     for (const x of ms) m.set(x.member, x.score);
     this.z.set(k, m);
@@ -80,7 +81,9 @@ export class FakeReddit implements RedditPort {
     return { id };
   }
   async findPost(prefix: string) { return this.posts.find((p) => p.title.startsWith(prefix))?.id; }
+  flairWrites = 0;
   async setPostFlair(postId: string, text: string) {
+    this.flairWrites++;
     if (this.failFlair > 0) { this.failFlair--; throw new Error("flair 403"); }
     const p = this.posts.find((x) => x.id === postId);
     if (p) p.flair = text;

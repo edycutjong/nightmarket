@@ -14,7 +14,7 @@ import {
   playerId,
   type FieldStall,
 } from "../shared/night.ts";
-import { tableIdFor } from "../shared/tables.ts";
+import { tableIdFor, tableLabel } from "../shared/tables.ts";
 import { Policy } from "../shared/policy/index.ts";
 
 /** The subset of Devvit's redis client the market uses. */
@@ -102,7 +102,9 @@ const K = {
   flairDone: (n: number) => `flair:done:${n}`,
   board: (n: number) => `board:${n}`,
   tries: (n: number) => `tries:${n}`,
+  countTries: (n: number) => `tries:count:${n}`,
   flairAt: (n: number) => `flair:post:${n}:at`,
+  flairText: (n: number) => `flair:post:${n}:text`,
   stall: (u: string) => `stall:${u}`,
   stats: (u: string) => `user:${u}:stats`,
   streak: (u: string, y: number) => `streak:${u}:${y}`,
@@ -117,6 +119,10 @@ export const MAX_REDDITOR_STALLS = 470;
 const MAX_SEAL_WALK = 21;
 const FAST_CLOSE_MS = 60_000; // playtest close-every-tick: a night closes 60 s after it opens (next tick settles it)
 const RECONCILE_CAP = 8;
+/** after RECONCILE_CAP failed tries in a row, the settled flair + board line retry once an hour (every 4th tick), never stop */
+const RECONCILE_EVERY = 4;
+/** failed counts (one per tick) that may retry a derived write before the night settles without it: 45 min */
+const DERIVED_RETRIES = 3;
 
 const defaultSeed = (): Hex => {
   const b = new Uint8Array(32);
@@ -152,10 +158,16 @@ export async function readMeta(kv: KV, n: number): Promise<Meta | undefined> {
 
 const isOverdue = (m: Meta, o: MarketOpts) => o.force === true || o.now >= m.closesAt;
 
-export const postTitle = (n: number, prev?: StoredResult | null): string => {
-  if (n === 1 || !prev) return `Night ${n} · the market opens · be the first awning`;
-  if (!prev.lantern || prev.lantern.house) return `Night ${n} · the house held the lantern · be the first awning`;
-  return `Night ${n} · ${prev.lantern.label} held the lantern${prev.lantern.carried ? " · lamp left on" : ""}`;
+export const postTitle = (n: number, prev?: StoredResult | null, tableId?: string): string => {
+  // every title carries tonight's market, so eight daily posts never read the same; the "Night n ·" prefix is the lookup key
+  const tonight = `tonight: ${tableLabel(tableId)}`;
+  if (n === 1 || !prev) return `Night ${n} · the market opens · ${tonight} · be the first awning`;
+  if (!prev.lantern) return `Night ${n} · ${tonight} · be the first awning`;
+  if (prev.lantern.house) {
+    const k = prev.redditors;
+    return `Night ${n} · house stall ${prev.lantern.label} held the lantern · ${k ? `${k} redditor${k === 1 ? "" : "s"} traded` : "be the first awning"} · ${tonight}`;
+  }
+  return `Night ${n} · ${prev.lantern.label} held the lantern${prev.lantern.carried ? " · lamp left on" : ""} · ${tonight}`;
 };
 
 /**
@@ -219,7 +231,7 @@ async function createOrRecoverPost(kv: KV, rd: RedditPort, n: number, o: MarketO
     tableId: meta.tableId,
     seedCommit: meta.seedCommit,
   };
-  const post = await rd.submitPost({ title: postTitle(n, prev), postData, entry: "default" });
+  const post = await rd.submitPost({ title: postTitle(n, prev, meta.tableId), postData, entry: "default" });
   await kv.hSet(K.meta(n), { postId: post.id });
   o.log?.(`POST night-${n} created ${post.id}`);
   return post.id;
@@ -305,12 +317,20 @@ async function countNight(kv: KV, n: number, meta: Meta, o: MarketOpts): Promise
     lantern: n === 0 || !topStall ? null : { id: topStall.id, label: topStall.label, carried: topStall.carried, house: topStall.house },
   };
   await kv.set(K.result(n), JSON.stringify(stored));
-  if (redditorRows.length) {
-    await kv.zAdd(K.lb(n), ...redditorRows.map((r, i) => ({ member: byId.get(r.id.toLowerCase())!.userId!, score: i + 1 })));
+  // derived writes (leaderboard, player records): a transient failure retries the count (per-user idempotent), but after
+  // DERIVED_RETRIES failed counts they stop blocking the night — a deterministic error must never hold the market forever
+  const attempt = await kv.incrBy(K.countTries(n), 1);
+  let derivedErr: unknown = null;
+  try {
+    if (redditorRows.length) {
+      await kv.zAdd(K.lb(n), ...redditorRows.map((r, i) => ({ member: byId.get(r.id.toLowerCase())!.userId!, score: i + 1 })));
+    }
+  } catch (e) {
+    derivedErr ??= e;
   }
   // per-user idempotent: a retry after a crash mid-loop finishes the rest and never counts anyone twice
-  {
-    for (const [i, r] of redditorRows.entries()) {
+  for (const [i, r] of redditorRows.entries()) {
+    try {
       const u = byId.get(r.id.toLowerCase())!.userId!;
       const st = await kv.hGetAll(K.stats(u));
       if (st.lastNight === String(n)) continue;
@@ -323,8 +343,12 @@ async function countNight(kv: KV, n: number, meta: Meta, o: MarketOpts): Promise
         lastRank: String(rank),
         lastNight: String(n),
       });
+    } catch (e) {
+      derivedErr ??= e;
     }
   }
+  if (derivedErr && attempt <= DERIVED_RETRIES) throw derivedErr;
+  if (derivedErr) o.log?.(`DERIVED night-${n} leaderboard/player records incomplete after ${attempt} counts, settling anyway: ${msg(derivedErr)}`);
   await kv.hSet(K.meta(n), { status: "counted", settleMs: String(settleMs) });
   o.log?.(
     `EVIDENCE night-${n} ${JSON.stringify({
@@ -353,7 +377,11 @@ export async function reconcile(kv: KV, rd: RedditPort, n: number, o: MarketOpts
     }
     try {
       const meta = await readMeta(kv, n);
-      if (meta?.postId) await rd.setPostFlair(meta.postId, `NIGHT ${n} · ${await sealedCount(kv, n)} SEALED`);
+      const text = `NIGHT ${n} · ${await sealedCount(kv, n)} SEALED`;
+      if (meta?.postId && (await kv.get(K.flairText(n))) !== text) {
+        await rd.setPostFlair(meta.postId, text);
+        await kv.set(K.flairText(n), text);
+      }
     } catch (e) {
       notes.push(`openFlair(${n}) failed: ${msg(e)}`);
     }
@@ -366,8 +394,8 @@ export async function reconcile(kv: KV, rd: RedditPort, n: number, o: MarketOpts
   const needBoard = !(await kv.exists(K.board(m)));
   if (!needFlair && !needBoard) return;
   const tries = await kv.incrBy(K.tries(m), 1);
-  if (tries > RECONCILE_CAP) {
-    if (tries === RECONCILE_CAP + 1) o.log?.(`RECONCILE night-${m} gave up after ${RECONCILE_CAP} tries (flair:${needFlair} board:${needBoard})`);
+  if (tries > RECONCILE_CAP && (tries - RECONCILE_CAP) % RECONCILE_EVERY !== 0) {
+    if (tries === RECONCILE_CAP + 1) o.log?.(`RECONCILE night-${m} slowed to hourly after ${RECONCILE_CAP} tries (flair:${needFlair} board:${needBoard})`);
     return;
   }
   if (needFlair) {
@@ -378,14 +406,14 @@ export async function reconcile(kv: KV, rd: RedditPort, n: number, o: MarketOpts
       notes.push(`settledFlair(${m}) failed: ${msg(e)}`);
     }
   }
-  if (needBoard && (await claim(kv, K.board(m), 600))) {
+  if (needBoard && (await claim(kv, K.board(m)))) {
     let comment: { id: string } | undefined;
     try {
       const res = await readResult(kv, m);
-      const holder = res?.lantern && !res.lantern.house ? `${res.lantern.label} held the lantern` : "the house held the lantern";
-      comment = await rd.comment(meta.postId, `Night ${m} settled · ${res?.redditors ?? 0} redditors + ${res?.house ?? 30} house · ${holder} · the replay is in the post`);
+      const holder = !res?.lantern ? "the house held the lantern" : res.lantern.house ? `house stall ${res.lantern.label} held the lantern` : `${res.lantern.label} held the lantern`;
+      comment = await rd.comment(meta.postId, `Night ${m} settled · ${res?.redditors ?? 0} redditors + ${res?.house ?? 30} house · ${holder} · ${tableLabel(res?.tableId ?? meta.tableId)} night · the replay is in the post`);
     } catch (e) {
-      await kv.del(K.board(m)); // only a failed comment releases the claim (a pending claim also expires after 600 s)
+      await kv.del(K.board(m)); // only a failed comment releases the claim; it has no TTL, so a lost id write never re-posts
       notes.push(`board(${m}) failed: ${msg(e)}`);
     }
     if (comment) {
@@ -407,9 +435,16 @@ export async function bootstrap(kv: KV, o: MarketOpts): Promise<number> {
   // Night 0: a labelled house-only rehearsal so Night 1 has a "last night".
   await openNight(kv, 0, Math.min(o.now, anchor - 86_400_000), o);
   const m0 = await readMeta(kv, 0);
-  if (m0 && m0.status === "open" && (await claim(kv, K.lock(0), 600)) !== null) {
-    await countNight(kv, 0, m0, o);
-    await kv.hSet(K.meta(0), { status: "settled" });
+  if (m0 && m0.status === "open") {
+    const lock0 = await claim(kv, K.lock(0), 600);
+    if (lock0 !== null) {
+      try {
+        await countNight(kv, 0, m0, o);
+        await kv.hSet(K.meta(0), { status: "settled" });
+      } finally {
+        await release(kv, K.lock(0), lock0); // a failed count retries on the next tick instead of waiting out the TTL
+      }
+    }
   }
   await openNight(kv, 1, anchor, o);
   await kv.set(K.current, "1", { nx: true });
@@ -432,6 +467,11 @@ export async function tick(kv: KV, rd: RedditPort, o: MarketOpts): Promise<TickR
     n += 1;
     await kv.set(K.current, String(n));
     notes.push(`self-heal: night:current → ${n}`);
+  }
+  if (n <= 2 && !bootstrapped && (await readMeta(kv, 0))?.status === "open") {
+    // repair: a racing bootstrap advanced night:current while the one counting the Night-0 rehearsal failed
+    await bootstrap(kv, o);
+    notes.push("repair: re-ran the Night-0 rehearsal");
   }
   if (!(await kv.exists(K.meta(n)))) {
     // repair: a crash between advancing night:current and writing the night's meta

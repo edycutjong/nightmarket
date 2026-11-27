@@ -43,7 +43,7 @@ describe("(a) bootstrap on an empty market", () => {
     expect(r0?.lantern).toBeNull();
     expect((await readMeta(kv, 0))?.status).toBe("settled");
     expect(rd.posts).toHaveLength(1);
-    expect(rd.posts[0].title).toBe("Night 1 · the market opens · be the first awning");
+    expect(rd.posts[0].title).toBe("Night 1 · the market opens · tonight: LANTERN SALE · be the first awning");
     expect(rd.posts[0].flair).toBe("NIGHT 1 · 0 SEALED");
     expect(Object.keys(rd.posts[0].postData).sort()).toEqual(["lantern", "night", "redditors", "sealed", "seedCommit", "tableId"]);
     // a second tick (cron + install racing) never makes a second Night 1 post
@@ -88,7 +88,7 @@ describe("(c) overdue settle", () => {
     expect((await readMeta(kv, 1))?.status).toBe("settled");
     const m2 = (await readMeta(kv, 2))!;
     expect(m2.closesAt).toBe(close + DAY_MS);
-    expect(rd.posts[0].title).toBe(`Night 2 · ${res.lantern!.label} held the lantern`);
+    expect(rd.posts[0].title).toBe(`Night 2 · ${res.lantern!.label} held the lantern · tonight: QUIET NIGHT`);
     expect(rd.posts[1].flair).toBe("NIGHT 1 · SETTLED");
     expect(rd.comments).toHaveLength(1);
     expect(rd.comments[0].text).toMatch(/^Night 1 settled · 2 redditors \+ 30 house · u\/(ana|bob) held the lantern/);
@@ -114,7 +114,47 @@ describe("(c) overdue settle", () => {
     const { kv, rd, o } = mk();
     await tick(kv, rd, o(T0));
     await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
-    expect(rd.posts[0].title).toBe("Night 2 · the house held the lantern · be the first awning");
+    const r1 = await readResult(kv, 1);
+    expect(r1?.lantern?.house).toBe(true);
+    // a fresh title every night: the house stall's own name + tonight's market, never a repeated stock line
+    expect(rd.posts[0].title).toBe(`Night 2 · house stall ${r1!.lantern!.label} held the lantern · be the first awning · tonight: QUIET NIGHT`);
+    expect(rd.comments[0].text).toBe(`Night 1 settled · 0 redditors + 30 house · house stall ${r1!.lantern!.label} held the lantern · LANTERN SALE night · the replay is in the post`);
+  });
+
+  test("a leaderboard write that keeps failing never holds the night (derived writes are best-effort)", async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 60_000));
+    kv.fault = { op: "zAdd", key: /^lb:night:1$/, times: 100 };
+    // three ticks retry the count (a transient error heals here), the fourth settles without the leaderboard
+    for (let i = 0; i < 3; i++) await expect(tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1 + 15 * i)))).rejects.toThrow(/injected zAdd/);
+    expect(await kv.get(KEYS.current)).toBe("1");
+    const r = await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 46)));
+    expect(r.action).toBe("settled");
+    expect((await readMeta(kv, 1))?.status).toBe("settled");
+    expect(await kv.get(KEYS.current)).toBe("2");
+    expect(logs.some((l) => l.startsWith("DERIVED night-1 leaderboard/player records incomplete after 4 counts"))).toBe(true);
+  });
+
+  test("a failed Night-0 rehearsal count releases its lock: the next tick settles it", async () => {
+    const { kv, rd, o } = mk();
+    kv.fault = { op: "set", key: /^night:0:result$/, times: 1 };
+    await expect(tick(kv, rd, o(T0))).rejects.toThrow(/injected set/);
+    await tick(kv, rd, o(T0 + 60_000));
+    expect((await readMeta(kv, 0))?.status).toBe("settled");
+    expect(await kv.get(KEYS.current)).toBe("1");
+  });
+
+  test("the open post's flair is written only when its sealed count changes", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const after1 = rd.flairWrites;
+    await tick(kv, rd, o(T0 + 15 * 60_000));
+    await tick(kv, rd, o(T0 + 30 * 60_000));
+    expect(rd.flairWrites).toBe(after1);
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 31 * 60_000));
+    await tick(kv, rd, o(T0 + 45 * 60_000));
+    expect(rd.flairWrites).toBe(after1 + 1);
   });
 });
 
@@ -198,13 +238,16 @@ describe("(g) board line claim", () => {
     expect(rd.comments).toHaveLength(1);
   });
 
-  test("reconcile gives up after 8 tries", async () => {
+  test("reconcile slows to hourly after 8 failed tries and keeps retrying", async () => {
     const { kv, rd, o, logs } = mk();
     await tick(kv, rd, o(T0));
     rd.failComment = 100;
     for (let i = 0; i < 11; i++) await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1) + i * 15 * 60_000));
     expect(rd.failComment).toBe(100 - 8);
-    expect(logs.some((l) => l.startsWith("RECONCILE night-1 gave up"))).toBe(true);
+    expect(logs.some((l) => l.startsWith("RECONCILE night-1 slowed to hourly"))).toBe(true);
+    rd.failComment = 0; // Reddit recovers: the next hourly retry posts the board line once
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1) + 11 * 15 * 60_000));
+    expect(rd.comments).toHaveLength(1);
   });
 });
 
@@ -220,7 +263,7 @@ describe("(h) carry-over, re-seal while counting, close", () => {
     const ana = f2.find((s) => s.userId === "t2_ana")!;
     expect(ana.carried).toBe(true);
     expect(ana.sealedNight).toBe(1);
-    expect(rd.posts[0].title).toBe("Night 3 · u/ana held the lantern · lamp left on");
+    expect(rd.posts[0].title).toBe("Night 3 · u/ana held the lantern · lamp left on · tonight: OPENING BELL");
   });
 
   test("re-seal while counting: Night N keeps the old policy, N+1 gets the new", async () => {
