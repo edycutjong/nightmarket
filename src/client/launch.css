@@ -5,9 +5,16 @@ html, body { height: 100%; overflow: hidden; }
 .brand { color: var(--after); font-size: 18px; }
 .clock { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .tagline { margin: 0; font-size: 15px; line-height: 1.35; }
-.lamp-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.lamp { width: 7px; height: 7px; border-radius: 50%; background: var(--after); box-shadow: 0 0 6px var(--after); animation: flicker 2.4s ease-in-out infinite; }
-.lamp.h { background: var(--paper); box-shadow: none; animation: none; }
+/* launch art: the street as a string of petromax lamps (LampString.tsx; same drawing as the app icon) */
+.lamp-string { display: block; width: 100%; height: 30px; flex: none; overflow: visible; }
+.ls-wire { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: 0.8; }
+.ls-hook { stroke: var(--muted); stroke-width: 1.2; }
+.ls-metal { fill: var(--muted); }
+.ls-tank { fill: var(--rule); }
+.ls-glass { fill: var(--after); filter: drop-shadow(0 0 2.5px var(--after)); animation: flicker 2.4s ease-in-out infinite; }
+.ls-mantle { fill: var(--paper); opacity: 0.75; }
+.ls-lamp.h .ls-glass { fill: var(--paper); filter: none; animation: none; }
+.ls-lamp.h .ls-mantle { fill: var(--muted); opacity: 0.5; }
 @keyframes flicker { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(0.7); } }
 /* 2 per row: a 12-character name fits at 320 px (Bungee 12 px caps, measured in the street-grid spike) */
 .awnings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: center; }
@@ -27,7 +34,7 @@ html, body { height: 100%; overflow: hidden; }
 .keep:active { opacity: 0.7; }
 .keep:disabled { opacity: 0.6; }
 .footer { margin: 0; font-size: 12px; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .lamp { animation: none; } .ticket-cta, .keep { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ls-glass { animation: none; } .ticket-cta, .keep { transition: none; } }
 @media (hover: hover) { .ticket-cta:hover { transform: translateY(-2px); } .keep:hover { background: rgba(255, 181, 71, 0.12); } }
 .tonight { margin: 0; font-size: 12px; line-height: 1.35; letter-spacing: 0.04em; color: var(--muted); }
 .tonight b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--after); }
