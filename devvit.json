@@ -98,6 +98,11 @@
   },
   "settings": {
     "subreddit": {
+      "userFlairStreak": {
+        "type": "boolean",
+        "label": "Show each player's streak in their user flair here (replaces their flair text in this sub)",
+        "defaultValue": true
+      },
       "allowManualSettle": {
         "type": "boolean",
         "label": "Playtest only: allow settle-now and TEST stalls",

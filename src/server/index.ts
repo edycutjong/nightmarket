@@ -9,6 +9,14 @@ import type { Hex } from "viem";
 import { isPlaytestSub } from "./guards.ts";
 import { SuggestBusy, afterSeal, initView, precomputeSuggestions, suggestionFor } from "./loop.ts";
 
+/** The Reddit port for a seal/keep. A mod can switch the streak user flair off (setting userFlairStreak): it replaces a
+ *  player's flair text in the sub, so a community with its own flair keeps it. No setUserFlair → afterSeal writes none. */
+async function sealPort() {
+  const rp = redditPort();
+  const on = await settings.get<boolean>("userFlairStreak").catch(() => undefined);
+  return on === false ? { ...rp, setUserFlair: undefined } : rp;
+}
+
 const app = new Hono();
 const log = (line: string) => console.log(line);
 
@@ -66,7 +74,7 @@ app.post("/api/seal", async (c) => {
   const username = context.username ?? (await reddit.getCurrentUsername().catch(() => undefined)) ?? "redditor";
   const o = await opts();
   const r = await seal(kv, userId, username, policy, o);
-  const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
+  const flair = await afterSeal(kv, await sealPort(), userId, username, r.night, o);
   return c.json({ ok: true, ...r, streak: flair.streak, userFlair: flair.userFlair ?? null });
 });
 
@@ -84,7 +92,7 @@ app.post("/api/keep", async (c) => {
     return c.json({ error: "your saved stall could not be read — pick a ticket and seal again" }, 400);
   }
   const r = await seal(kv, userId, username, policy, o);
-  const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
+  const flair = await afterSeal(kv, await sealPort(), userId, username, r.night, o);
   return c.json({ ok: true, ...r, streak: flair.streak, userFlair: flair.userFlair ?? null });
 });
 

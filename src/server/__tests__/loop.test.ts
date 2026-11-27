@@ -215,6 +215,19 @@ describe("flair after a seal (M12 post line, M16 user flair)", () => {
     expect(await kv.hGet(KEYS.seals(2), "t2_cici")).toBeTruthy();
   });
 
+  test("a mod's flair opt-out (port without setUserFlair) keeps the player's own flair; streak + post line still work", async () => {
+    const { kv, rd, o } = await oneNight();
+    rd.userFlair.set("dewi", "Bakso enjoyer"); // the flair the player chose in this sub
+    const noFlair = new Proxy(rd, { get: (t, k) => (k === "setUserFlair" ? undefined : Reflect.get(t, k)) });
+    const r = await seal(kv, "t2_dewi", "dewi", presetPolicy("haggler"), o(CLOSE1 + 10_000));
+    const a = await afterSeal(kv, noFlair, "t2_dewi", "dewi", r.night, o(CLOSE1 + 10_000));
+    expect(a.userFlair).toBeUndefined();
+    expect(rd.userFlair.get("dewi")).toBe("Bakso enjoyer");
+    expect(a.streak).toBeGreaterThan(0);
+    expect(a.postFlair).toBe("NIGHT 2 · 1 SEALED");
+    expect(a.notes).toHaveLength(0);
+  });
+
   test("userFlairText reads like the card", () => {
     expect(userFlairText(1, null)).toBe("🏮 1 night");
     expect(userFlairText(7, 3)).toBe("🏮 7 nights · #3");
