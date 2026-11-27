@@ -93,12 +93,12 @@ export type NightOutcome = {
 };
 
 /** Runs one night on the ported engine: redditors + the 30 house stalls, seed = the night's revealed seed. */
-export function runNight(n: number, seed: Hex, field: FieldStall[], now: () => number = Date.now): NightOutcome {
+export function runNight(n: number, seed: Hex, field: FieldStall[], now: () => number = Date.now, trace = false): NightOutcome {
   const redditors = field.filter((s) => !s.house);
   const psh = policySetHash(redditors.map((s) => ({ account: s.id, policyHash: policyHash(s.policy) })));
   const agents: Agent[] = [...redditors.map((s) => ({ id: s.id, policy: s.policy })), ...houseAgents()];
   const t0 = now();
-  const result = run(agents, seed, { round: BigInt(n), drandRound: 0n, policySetHash: psh, houseSetHash: HOUSE_SET_HASH });
+  const result = run(agents, seed, { round: BigInt(n), drandRound: 0n, policySetHash: psh, houseSetHash: HOUSE_SET_HASH, trace });
   return { result, policySetHash: psh, settleMs: now() - t0 };
 }
 
