@@ -59,7 +59,7 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
       <div className="street" role="list" aria-label="the street: every stall last night">
         {shown.map((x, k) => (
           <Fragment key={x.s!.id}>
-          {k > 0 && x.i - shown[k - 1]!.i > 1 && <div role="listitem" className="street-gap muted small">⋯ {x.i - shown[k - 1]!.i - 1} more stalls ⋯</div>}
+          {k > 0 && x.i - shown[k - 1]!.i > 1 && <div role="listitem" className="street-gap muted small" aria-label={`${x.i - shown[k - 1]!.i - 1} more stalls hidden`}><span aria-hidden="true">⋯ {x.i - shown[k - 1]!.i - 1} more stalls ⋯</span></div>}
           <div role="listitem">
             <Awning
               text={x.text}
