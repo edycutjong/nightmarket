@@ -1,6 +1,6 @@
 // Local preview of the built webview (dist/client) against the REAL market code on an in-memory Redis — for layout and
 // flow checks before the app is on Reddit. It is not the Reddit runtime: no Devvit context, no flair, no real redditors.
-// The fixture stalls below are local test data only (seed-data.md: never shown in a live night).
+// The fixture stalls below are local test data only (never shown in a live night).
 //   npx vite build && npx tsx scripts/preview.ts [port]      then open http://localhost:<port>/game.html
 //   GET /__as/<name>  switch the viewer (t2_<name>); /__as/- = logged out.  GET /__settle  settles the open night.
 import { createServer } from "node:http";

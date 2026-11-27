@@ -13,10 +13,10 @@ export type Change =
   | { kind: "toggle"; index: number };
 export type Candidate = { change: Change; policy: Policy };
 
-/** `turn_after` takes one of these n when it is added (seed-data.md: n ∈ {100, 200}). */
+/** `turn_after` takes one of these n when it is added (n ∈ {100, 200} by design). */
 export const TURN_AFTER_N = [100, 200] as const;
 
-/** The exact candidate set (seed-data.md "Guarantee, not hope"), in a fixed order; schema-invalid or shadowed ones skipped. */
+/** The exact candidate set (a guarantee, not a hope), in a fixed order; schema-invalid or shadowed ones skipped. */
 export function candidates(p: Policy): Candidate[] {
   const out: Candidate[] = [];
   const push = (change: Change, next: Policy) => {
