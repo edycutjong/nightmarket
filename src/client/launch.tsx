@@ -1,46 +1,108 @@
-// Inline feed card: CSS only, no engine. One tap opens the market (expanded "game" entry).
+// S0 inline feed card: CSS only, no engine, no scroll capture. Every value is read live from /api/init (postData is only
+// the first paint), so a post opened days later shows tonight's market. One tap opens the market (expanded "game" entry).
 import "./tokens.css";
+import "./launch.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { requestExpandedMode } from "@devvit/web/client";
-import { countdown, getInit, type InitState } from "./api.ts";
+import { context, requestExpandedMode, showToast } from "@devvit/web/client";
+import { awningLabels } from "../shared/awning.ts";
+import { countdown, getInit, postKeep, resultsBy, type InitState } from "./api.ts";
+
+type PostData = { night?: number; sealed?: number; redditors?: number; lantern?: string | null };
+const safe = <T,>(f: () => T, fallback: T): T => {
+  try {
+    return f();
+  } catch {
+    return fallback;
+  }
+};
+const plain = (l: string) => l.replace(/^u\//, "");
 
 function Launch() {
+  const pd = safe(() => (context.postData ?? {}) as PostData, {} as PostData);
   const [s, setS] = useState<InitState | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(0);
+  const load = () => getInit().then(setS).catch((e) => setErr(String(e.message ?? e)));
   useEffect(() => {
-    getInit().then(setS).catch((e) => setErr(String(e.message ?? e)));
+    load();
+    const id = setInterval(() => setTick((x) => x + 1), 30_000);
+    return () => clearInterval(id);
   }, []);
+  const now = s ? s.now + tick * 30_000 : Date.now();
+  const night = s?.night ?? pd.night;
   const lantern = s?.last?.lantern;
+  const me = s?.me;
+  const inLast = !!(me && me.lastRank);
+  const cta = !s ? "OPEN THE MARKET" : inLast && !me?.sealedTonight ? "SEE WHO ROBBED YOU →" : me?.sealedTonight ? "YOUR STALL IS SEALED ✓" : "OPEN YOUR STALL →";
+  const awn = s?.street?.awnings ?? [];
+  const labels = awningLabels(awn);
+  const oldPost = pd.night && s && pd.night < s.night;
+
+  async function keep() {
+    setBusy(true);
+    const r = await postKeep().catch((e) => ({ error: String(e) }) as { error: string; night?: number });
+    setBusy(false);
+    safe(() => showToast(r.error ?? `kept for Night ${r.night}`), undefined);
+    load();
+  }
+
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 16, textAlign: "center" }}>
-      <div>
-        <p className="muted" style={{ margin: 0, fontSize: 13, letterSpacing: "0.12em" }}>SEMALAM · NIGHT MARKET</p>
-        <h1 className="display" style={{ margin: "8px 0", fontSize: 30, color: "var(--after)" }}>
-          {s ? `NIGHT ${s.night}` : err ? "MARKET" : "…"}
-        </h1>
+    <main className="card">
+      <header className="card-top">
+        <span className="display brand">SEMALAM · NIGHT {night ?? "…"}</span>
         {s && (
-          <p style={{ margin: "0 0 4px" }}>
-            <span className="data">{s.sealed}</span> sealed ·{" "}
-            {s.counting ? "the market is counting" : <>closes in <span className="data">{countdown(s.closesAt, s.now)}</span></>}
-          </p>
+          <span className="data clock">{s.counting ? `results by ${resultsBy(s.closesAt)}` : `◖${countdown(s.closesAt, now)}◗`}</span>
         )}
-        {s?.last && (
-          <p className="muted" style={{ margin: "0 0 16px", fontSize: 14 }}>
-            last night: {s.last.redditors} redditors + {s.last.house} house ·{" "}
-            {lantern && !lantern.house ? `${lantern.label} held the lantern` : s.last.night === 0 ? "house rehearsal" : "the house held the lantern"}
-          </p>
-        )}
-        {err && <p className="muted">{err}</p>}
-        <button
-          onClick={(e) => requestExpandedMode(e.nativeEvent, "game")}
-          style={{ background: "var(--after)", color: "var(--paper-ink)", border: 0, borderRadius: 10, padding: "12px 22px", fontFamily: "var(--font-display)", fontSize: 16 }}
-        >
-          OPEN THE MARKET
-        </button>
+      </header>
+      <p className="tagline">Set your stall's rules before bed. Wake up to see who robbed you.</p>
+      <div className="lamp-row" aria-hidden="true">
+        {(s?.street?.lamps ?? Array.from({ length: 30 }, () => ({ h: 1 as const, b: 3 }))).slice(0, 44).map((l, i) => (
+          <span key={i} className={`lamp${l.h ? " h" : ""}`} style={{ opacity: 0.2 + l.b * 0.09, animationDelay: `${(i * 137) % 2000}ms` }} />
+        ))}
       </div>
+      <div className="awnings">
+        {awn.map((a, i) => (
+          <div key={i} className={`awning${a.house ? " is-house" : ""}`}>
+            <span className="awning-canvas" aria-hidden="true" />
+            <span className="awning-name">{labels[i]}</span>
+            {a.house && <span className="awning-house">HOUSE</span>}
+          </div>
+        ))}
+        {s?.street && s.street.size > awn.length && <span className="more data">+{s.street.size - awn.length}</span>}
+      </div>
+      {s?.last && (
+        <p className="line">
+          {s.last.night === 0
+            ? "Last night: the house rehearsal (30 house stalls)"
+            : lantern && !lantern.house
+              ? `Last night: ${plain(lantern.label)} held the lantern${lantern.carried ? " · lamp left on" : ""}`
+              : "Last night: the house held the lantern"}
+        </p>
+      )}
+      {s && (
+        <p className="muted counts">
+          <span className="data">{s.last?.redditors ?? 0}</span> redditors · <span className="data">{s.last?.house ?? 30}</span> house ·{" "}
+          <span className="data">{s.sealed}</span> sealed tonight
+        </p>
+      )}
+      {err && <p className="muted counts">{err}</p>}
+      <button type="button" className="ticket-cta display" onClick={(e) => requestExpandedMode(e.nativeEvent, "game")}>
+        {cta}
+      </button>
+      {me?.keepable && me.lampLeftOn && !me.sealedTonight && (
+        <button type="button" className="keep display" disabled={busy} onClick={keep}>
+          {busy ? "KEEPING…" : `KEEP MY STALL · lamp left on · night ${me.lampLeftOn}`}
+        </button>
+      )}
+      {oldPost && <p className="muted footer">Night {pd.night}'s thread</p>}
     </main>
   );
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><Launch /></StrictMode>);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Launch />
+  </StrictMode>,
+);

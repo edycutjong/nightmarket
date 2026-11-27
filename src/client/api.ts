@@ -1,3 +1,9 @@
+import type { Hex } from "viem";
+import type { PublicStall } from "../shared/night.ts";
+import type { Policy } from "../shared/policy/index.ts";
+import type { Suggestion } from "../shared/whatif.ts";
+
+export type Awning = { label: string; house: boolean; rank: number; coins: number };
 export type InitState = {
   night: number;
   status: "open" | "counted" | "settled" | null;
@@ -7,22 +13,55 @@ export type InitState = {
   seedCommit: string | null;
   postId: string | null;
   last: { night: number; redditors: number; house: number; lantern: { label: string; house: boolean; carried: boolean } | null; resultHash: string; settleMs: number | null } | null;
-  me: { sealedTonight: boolean; sealedNext: boolean; lastSealedNight: number | null; lastRank: number | null } | null;
+  me: {
+    id: Hex;
+    sealedTonight: boolean;
+    sealedNext: boolean;
+    lastSealedNight: number | null;
+    lastRank: number | null;
+    policy: Policy | null;
+    streak: number;
+    closed: boolean;
+    lampLeftOn: number | null;
+    keepable: boolean;
+  } | null;
+  street: { awnings: Awning[]; lamps: { h: 0 | 1; b: number }[]; size: number } | null;
   username: string | null;
   loggedIn: boolean;
   now: number;
 };
 
-export async function getInit(): Promise<InitState> {
-  const r = await fetch("/api/init");
-  if (!r.ok) throw new Error(`init ${r.status}`);
-  return r.json();
+export type NightRecord = {
+  night: number;
+  meta: { seedCommit: Hex; closesAt: number; status: string; tableId: string };
+  seed: Hex;
+  field: PublicStall[];
+  result: { ranking: { id: Hex; coins: number; steals: number; rank: number; house: boolean }[]; resultHash: Hex; redditors: number; house: number; lantern: { id: Hex; label: string; house: boolean; carried: boolean } | null } | null;
+};
+
+export type SealReply = { ok?: boolean; night?: number; counting?: boolean; streakDay?: number; userFlair?: string | null; error?: string };
+
+async function json<T>(r: Response, what: string): Promise<T> {
+  if (!r.ok) {
+    const body = (await r.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `${what} ${r.status}`);
+  }
+  return r.json() as Promise<T>;
 }
 
-export async function postSeal(preset: string): Promise<{ ok?: boolean; night?: number; counting?: boolean; error?: string }> {
-  const r = await fetch("/api/seal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ preset }) });
-  return r.json();
-}
+export const getInit = () => fetch("/api/init").then((r) => json<InitState>(r, "init"));
+export const getNight = (n: number) => fetch(`/api/night/${n}`).then((r) => json<NightRecord>(r, "night"));
+export const getSuggest = (preset: string) =>
+  fetch(`/api/suggest?preset=${encodeURIComponent(preset)}`).then((r) => json<Suggestion & { night: number; preset: string }>(r, "suggest"));
+
+const post = (path: string, body?: unknown) =>
+  fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) }).then((r) =>
+    r.json().catch(() => ({ error: `${path} ${r.status}` })),
+  ) as Promise<SealReply>;
+
+export const postSeal = (b: { preset?: string; policy?: Policy }) => post("/api/seal", b);
+export const postKeep = () => post("/api/keep");
+export const postClose = () => post("/api/close");
 
 export function countdown(closesAt: number | null, now: number): string {
   if (!closesAt) return "";
@@ -31,3 +70,7 @@ export function countdown(closesAt: number | null, now: number): string {
   const m = Math.floor((ms % 3_600_000) / 60_000);
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
 }
+
+/** close + 15 min in the viewer's local time ("results by 3:15 PM") */
+export const resultsBy = (closesAt: number | null) =>
+  closesAt ? new Date(closesAt + 15 * 60_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "soon";

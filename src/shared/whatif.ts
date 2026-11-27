@@ -89,35 +89,55 @@ export type Suggestion =
 /**
  * The best single-rule change for stall `policy` in night `n` (field = N's field, your stall placed by practiceField).
  * Ties → the first candidate in the fixed order. No candidate gains → the best preset that does; none → "hold".
+ * A generator: it yields after every full re-run so a caller can spread the search over frames (suggestAsync).
  */
-export function suggest(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, onProgress?: (done: number, total: number) => void): Suggestion {
+export function* suggestSteps(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null): Generator<[number, number], Suggestion> {
   const place = (p: Policy) => practiceField(baseField, n, p, myId);
   const base = place(policy);
   const from = rankIn(n, seed, base.field, base.id).rank;
   const cs = candidates(policy);
+  const total = cs.length + PRESET_KEYS.length;
   let best: { c: Candidate; rank: number } | null = null;
-  cs.forEach((c, k) => {
+  for (const [k, c] of cs.entries()) {
     const pf = place(c.policy);
     const r = rankIn(n, seed, pf.field, pf.id).rank;
     if (r < from && (!best || r < best.rank)) best = { c, rank: r };
-    onProgress?.(k + 1, cs.length);
-  });
-  if (best) {
-    const b = best as { c: Candidate; rank: number };
-    return { kind: "chip", chip: changeChip(policy, b.c), policy: b.c.policy, from, to: b.rank, tried: cs.length };
+    yield [k + 1, total];
   }
+  if (best) return { kind: "chip", chip: changeChip(policy, best.c), policy: best.c.policy, from, to: best.rank, tried: cs.length };
   let bestPreset: { k: PresetKey; p: Policy; rank: number } | null = null;
-  for (const k of PRESET_KEYS) {
+  for (const [j, k] of PRESET_KEYS.entries()) {
     const p = presetPolicy(k);
     const pf = place(p);
     const r = rankIn(n, seed, pf.field, pf.id).rank;
     if (r < from && (!bestPreset || r < bestPreset.rank)) bestPreset = { k, p, rank: r };
+    yield [cs.length + j + 1, total];
   }
-  if (bestPreset) {
-    const b = bestPreset as { k: PresetKey; p: Policy; rank: number };
-    return { kind: "preset", preset: b.k, label: PRESET_LABEL[b.k], policy: b.p, from, to: b.rank, tried: cs.length + PRESET_KEYS.length };
+  if (bestPreset) return { kind: "preset", preset: bestPreset.k, label: PRESET_LABEL[bestPreset.k], policy: bestPreset.p, from, to: bestPreset.rank, tried: total };
+  return { kind: "hold", from, tried: total };
+}
+
+export function suggest(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, onProgress?: (done: number, total: number) => void): Suggestion {
+  const it = suggestSteps(n, seed, baseField, policy, myId);
+  for (;;) {
+    const step = it.next();
+    if (step.done) return step.value;
+    onProgress?.(...step.value);
   }
-  return { kind: "hold", from, tried: cs.length + PRESET_KEYS.length };
+}
+
+/** The same search, yielding to the event loop every few re-runs (the fallback when a Web Worker is unavailable). */
+export async function suggestAsync(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, budgetMs = 12): Promise<Suggestion> {
+  const it = suggestSteps(n, seed, baseField, policy, myId);
+  let t0 = Date.now();
+  for (;;) {
+    const step = it.next();
+    if (step.done) return step.value;
+    if (Date.now() - t0 > budgetMs) {
+      await new Promise((r) => setTimeout(r, 0));
+      t0 = Date.now();
+    }
+  }
 }
 
 export type { RuleT as RuleShape };
