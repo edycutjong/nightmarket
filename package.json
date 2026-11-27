@@ -2,7 +2,7 @@
   "name": "nightmarket",
   "version": "0.1.0",
   "private": true,
-  "description": "Semalam: Night Market \u2014 a daily strategy game for Reddit. Write three rules before bed; at the close every redditor's stall trades; at breakfast watch who robbed you.",
+  "description": "Semalam: Night Market \u2014 a daily strategy game for Reddit. Pick your rules before bed; at the close every redditor's stall trades; at breakfast watch who robbed you.",
   "type": "module",
   "scripts": {
     "build": "vite build",

@@ -45,13 +45,13 @@ A daily game is usually a solo puzzle you share a result of. A strategy game aga
 
 ### The Solution
 A **daily strategy game where the whole subreddit is the opponent.** Once a day you pick a ticket and tweak it (up to three rules
-in total) for your market stall. When the night closes, every redditor's stall is paired with a neighbour each turn for 300 turns, under the
+in total) for your market stall. When the night closes, every redditor's stall is paired with a neighbour each turn for 300 turns (in an odd field one stall sits out each turn and gathers alone), under the
 same deterministic engine for everyone. The next morning you open the post and **watch the replay of who robbed you**,
 with usernames on every awning.
 
 - **Open on last night's replay**, not a menu.
-- **Four one-tap presets** plus one rule chip.
-- **Practice night** computed on your device against last night's real field; the one-rule what-if suggestion is precomputed on the server for the four tickets and computed on-device for edited rules.
+- **Four one-tap presets**, then rule chips up to three rules in total.
+- **Practice night** computed on your device against last night's real field; the one-rule what-if suggestion comes precomputed from the server for the four tickets when you were not in last night's field; if your own stall traded last night, or you edit a rule, it is computed on your device.
 - **Sealed rules keep trading** (up to 21 nights) until you re-seal them, so missing a day costs you nothing but the streak.
 - **"How do I know it's fair?"**: the expanded view re-runs the night from the served field and seed and checks the stored
   result hash.
@@ -105,7 +105,7 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 ### Honest limits
 1. The seed is an **operator seed with a published commitment**, not third-party randomness like the drand beacon Semalam used.
 2. The Reddit layer is covered by tests against in-memory stand-ins; the live playtest-post walk is still pending (see Status above).
-3. The app stays **unpublished**, as the event asks, so its nightly settle comment is posted from the app account (a scheduled job cannot act as a user).
+3. The app stays **unpublished**, as the event asks, so its nightly settle comment is posted from the app account.
 4. The GIF is recorded on a local preview harness, not inside Reddit.
 5. 40 of the 73 source tests cover code this port removes (see [PORT.md](PORT.md)); 33 run here.
 

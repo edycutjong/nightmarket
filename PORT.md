@@ -54,7 +54,7 @@ as the original.
 
 - `contracts/` (Solidity commit/reveal + results), `packages/beacon` (drand randomness), `scripts/settle`, the token.
 - `packages/policy/src/compile.ts`: the LLM that turned free-text orders into a policy. Players now pick one of four
-  tickets plus one rule chip: no model in the product.
+  tickets and edit up to three rules: no model in the product.
 - `packages/cli`, and the web app's wallet, relay, scrimmage and verify paths.
 
 ## What was added (the other half: the Reddit layer)
