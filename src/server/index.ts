@@ -132,7 +132,7 @@ app.post("/internal/menu/export-night", async (c) => {
   if (n < 0) return toast(c, "no settled night yet");
   const [res, field, seed] = await Promise.all([readResult(kv, n), readField(kv, n), kv.get(KEYS.seed(n))]);
   if (!res || !seed) return toast(c, `night ${n} has no result`);
-  const ok = verifyNight(n, seed as Hex, field, res.resultHash);
+  const ok = verifyNight(n, seed as Hex, field, res.resultHash, res.tableId);
   log(`EVIDENCE-EXPORT night-${n} ${JSON.stringify({ redditors: res.redditors, house: res.house, resultHash: res.resultHash, recomputed: ok })}`);
   const blob = Buffer.from(JSON.stringify({ night: n, seed, field: publicField(field), resultHash: res.resultHash })).toString("base64");
   const parts = Math.ceil(blob.length / 4000);

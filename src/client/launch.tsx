@@ -6,6 +6,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { context, requestExpandedMode, showToast } from "@devvit/web/client";
 import { awningLabels } from "../shared/awning.ts";
+import { tableLine } from "../shared/tables.ts";
 import { countdown, getInit, postKeep, resultsBy, type InitState } from "./api.ts";
 
 type PostData = { night?: number; sealed?: number; redditors?: number; lantern?: string | null };
@@ -58,6 +59,7 @@ function Launch() {
         )}
       </header>
       <p className="tagline">Set your stall's rules before bed. Wake up to see who robbed you.</p>
+      {s && <p className="data tonight">TONIGHT: {tableLine(s.tableId)}</p>}
       <div className="lamp-row" aria-hidden="true">
         {(s?.street?.lamps ?? Array.from({ length: 30 }, () => ({ h: 1 as const, b: 3 }))).slice(0, 44).map((l, i) => (
           <span key={i} className={`lamp${l.h ? " h" : ""}`} style={{ opacity: 0.2 + l.b * 0.09, animationDelay: `${(i * 137) % 2000}ms` }} />

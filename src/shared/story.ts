@@ -37,8 +37,8 @@ export type Story = {
 const plain = (label: string) => label.replace(/^u\//, "");
 
 /** Runs a night with the trace on (same field, same seed → the same resultHash as the settle). */
-export function traceNight(n: number, seed: Hex, field: PublicStall[]): NightResult {
-  return runNight(n, seed, field, Date.now, true).result;
+export function traceNight(n: number, seed: Hex, field: PublicStall[], tableId?: string): NightResult {
+  return runNight(n, seed, field, Date.now, true, tableId).result;
 }
 
 function bump(m: Map<string, Encounter>, s: PublicStall, t: number, coins: number) {

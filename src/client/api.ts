@@ -11,6 +11,7 @@ export type InitState = {
   counting: boolean;
   sealed: number;
   seedCommit: string | null;
+  tableId: string;
   postId: string | null;
   last: { night: number; redditors: number; house: number; lantern: { label: string; house: boolean; carried: boolean } | null; resultHash: string; settleMs: number | null } | null;
   me: {

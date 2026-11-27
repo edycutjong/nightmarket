@@ -103,3 +103,5 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
 .ticket .muted { color: var(--paper-ink); opacity: 0.72; }
 .sealed-line { text-align: center; color: var(--before); }
 .sealed-line .display { color: var(--before); margin-right: 4px; }
+.top { flex-wrap: wrap; }
+.top .tonight { flex-basis: 100%; font-size: 12px; letter-spacing: 0.04em; color: var(--after); }

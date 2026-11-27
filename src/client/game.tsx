@@ -10,6 +10,7 @@ import { PRESET_KEYS, PRESET_LABEL, PRESET_READBACK, presetPolicy, type PresetKe
 import { ACTIONS, CONDITIONS, Policy, canonical, shadowed } from "../shared/policy/index.ts";
 import type { NightResult } from "../shared/sim/index.ts";
 import { effectLine, practiceField, reportLine, robbedLine, robberLine, storyOf, theftCaptions, traceNight, type Story } from "../shared/story.ts";
+import { tableLine } from "../shared/tables.ts";
 import { ACTION_CHIP, ruleChip, suggestAsync, TURN_AFTER_N, type Suggestion } from "../shared/whatif.ts";
 import WhatIfWorker from "./whatif.worker.ts?worker&inline";
 import { countdown, getInit, getNight, getSuggest, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
@@ -43,7 +44,7 @@ const safe = <T,>(f: () => T, fallback: T): T => {
 function runPractice(rec: NightRecord, policy: Policy, myId: Hex | null, label: string): Run {
   const t0 = performance.now();
   const { field, id } = practiceField(rec.field, rec.night, policy, myId, label);
-  const res = traceNight(rec.night, rec.seed, field);
+  const res = traceNight(rec.night, rec.seed, field, rec.meta.tableId);
   const story = storyOf(res, field, id);
   const ms = Math.round(performance.now() - t0); // measured on this device: the practice night's cost (HUMAN phone check)
   console.log(`PRACTICE night-${rec.night} ${field.length} stalls ${ms} ms`);
@@ -64,7 +65,7 @@ let workerBroken = false;
 let job = 0;
 /** Worker first (inlined into the bundle); if the webview refuses it, the same search on the main thread, yielding. */
 function searchInWorker(rec: NightRecord, policy: Policy, myId: Hex | null): Promise<Suggestion> {
-  const fallback = () => suggestAsync(rec.night, rec.seed, rec.field, policy, myId);
+  const fallback = () => suggestAsync(rec.night, rec.seed, rec.field, policy, myId, undefined, rec.meta.tableId);
   if (workerBroken) return fallback();
   return new Promise((resolve) => {
     try {
@@ -92,7 +93,7 @@ function searchInWorker(rec: NightRecord, policy: Policy, myId: Hex | null): Pro
     };
     worker.addEventListener("message", onMsg);
     worker.addEventListener("error", onErr);
-    worker.postMessage({ job: mine, n: rec.night, seed: rec.seed, field: rec.field, policy, myId });
+    worker.postMessage({ job: mine, n: rec.night, seed: rec.seed, field: rec.field, policy, myId, tableId: rec.meta.tableId });
   });
 }
 
@@ -140,7 +141,7 @@ function Game() {
       }
       const r = await getNight(s.last.night);
       setRec(r);
-      const res = traceNight(r.night, r.seed, r.field);
+      const res = traceNight(r.night, r.seed, r.field, r.meta.tableId);
       const ok = !!r.result && res.resultHash === r.result.resultHash;
       setReplayOk(ok);
       setLastRes(res);
@@ -152,7 +153,7 @@ function Game() {
       if (data.stall && typeof data.n === "number") {
         try {
           const sr = data.n === r.night ? r : await getNight(data.n);
-          const sres = data.n === r.night ? res : traceNight(sr.night, sr.seed, sr.field);
+          const sres = data.n === r.night ? res : traceNight(sr.night, sr.seed, sr.field, sr.meta.tableId);
           if (sr.field.some((x) => x.id.toLowerCase() === data.stall!.toLowerCase())) {
             setShared({ rec: sr, res: sres, story: storyOf(sres, sr.field, data.stall as Hex) });
             return setScreen("shared");
@@ -327,6 +328,7 @@ function Game() {
           </>
         )}
       </span>
+      <span className="data tonight">TONIGHT: {tableLine(init.tableId)}</span>
     </header>
   );
 
@@ -500,6 +502,7 @@ function Game() {
                 : cold
                 ? "practice uses last night's real stalls, with your edited stall in it"
                 : "last night's market, with you in it"}
+            {!breakfast && init && rec.meta.tableId !== init.tableId && ` · played on last night's table: ${tableLine(rec.meta.tableId)}`}
           </p>
           <p className={`robber${st.topRobber ? "" : " kind"}`}>{st.topRobber ? "" : "🏮 "}{robberLine(st)}</p>
           <p>{breakfast ? robbedLine(st) : effectLine(st)}</p>

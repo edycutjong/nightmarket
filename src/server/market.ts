@@ -14,6 +14,7 @@ import {
   playerId,
   type FieldStall,
 } from "../shared/night.ts";
+import { tableIdFor } from "../shared/tables.ts";
 import { Policy } from "../shared/policy/index.ts";
 
 /** The subset of Devvit's redis client the market uses. */
@@ -170,7 +171,7 @@ async function openNight(kv: KV, n: number, closesAtMs: number, o: MarketOpts): 
     opensAt: String(o.now),
     closesAt: String(closesAtMs),
     seedCommit: seedCommit(seed),
-    tableId: "base",
+    tableId: tableIdFor(closesAtMs),
     status: "open",
   });
 }
@@ -288,7 +289,7 @@ async function countNight(kv: KV, n: number, meta: Meta, o: MarketOpts): Promise
     await kv.set(K.field(n), JSON.stringify(await buildField(kv, n, meta.closesAt, o.log)), { nx: true });
     field = JSON.parse((await kv.get(K.field(n)))!) as FieldStall[];
   }
-  const { result, policySetHash, settleMs } = runNight(n, seed, field);
+  const { result, policySetHash, settleMs } = runNight(n, seed, field, Date.now, false, meta.tableId);
   const byId = new Map(field.map((s) => [s.id.toLowerCase(), s]));
   const ranking = result.ranking.map((s, i) => ({ id: s.id, coins: s.coins, steals: s.steals, rank: i + 1, house: s.house }));
   const redditorRows = ranking.filter((r) => !r.house);
@@ -580,6 +581,7 @@ export async function initState(kv: KV, userId: string | undefined, o: MarketOpt
     counting: meta ? meta.status !== "open" || isOverdue(meta, o) : false,
     sealed: n ? await sealedCount(kv, n) : 0,
     seedCommit: meta?.seedCommit ?? null,
+    tableId: meta?.tableId ?? "base",
     postId: meta?.postId ?? null,
     last: last
       ? {
@@ -610,7 +612,7 @@ export async function nightRecord(kv: KV, n: number) {
 export const publicField = (field: FieldStall[]) => field.map(({ userId: _u, sealedAt: _s, ...rest }) => rest);
 
 /** Evidence check: the stored result re-runs to the same hash from the public field + revealed seed. */
-export function verifyNight(n: number, seed: Hex, field: FieldStall[], expectedHash: Hex): boolean {
-  return runNight(n, seed, field).result.resultHash === expectedHash;
+export function verifyNight(n: number, seed: Hex, field: FieldStall[], expectedHash: Hex, tableId?: string): boolean {
+  return runNight(n, seed, field, Date.now, false, tableId).result.resultHash === expectedHash;
 }
 

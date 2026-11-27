@@ -25,3 +25,4 @@ html, body { height: 100%; overflow: hidden; }
 .keep { background: transparent; color: var(--after); border: 1px solid var(--after); border-radius: 8px; padding: 8px; font-size: 12px; }
 .footer { margin: 0; font-size: 12px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .lamp { animation: none; } }
+.tonight { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--after); }

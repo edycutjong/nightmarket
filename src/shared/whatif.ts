@@ -76,8 +76,8 @@ export function changeChip(base: Policy, c: Candidate): string {
 // ---------- the search ----------
 export type Ranked = { rank: number; resultHash: Hex; fieldSize: number };
 
-export function rankIn(n: number, seed: Hex, field: PublicStall[], id: Hex): Ranked {
-  const { result } = runNight(n, seed, field);
+export function rankIn(n: number, seed: Hex, field: PublicStall[], id: Hex, tableId?: string): Ranked {
+  const { result } = runNight(n, seed, field, Date.now, false, tableId);
   return { rank: result.ranking.findIndex((r) => r.id.toLowerCase() === id.toLowerCase()) + 1, resultHash: result.resultHash, fieldSize: result.ranking.length };
 }
 
@@ -91,16 +91,16 @@ export type Suggestion =
  * Ties → the first candidate in the fixed order. No candidate gains → the best preset that does; none → "hold".
  * A generator: it yields after every full re-run so a caller can spread the search over frames (suggestAsync).
  */
-export function* suggestSteps(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null): Generator<[number, number], Suggestion> {
+export function* suggestSteps(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, tableId?: string): Generator<[number, number], Suggestion> {
   const place = (p: Policy) => practiceField(baseField, n, p, myId);
   const base = place(policy);
-  const from = rankIn(n, seed, base.field, base.id).rank;
+  const from = rankIn(n, seed, base.field, base.id, tableId).rank;
   const cs = candidates(policy);
   const total = cs.length + PRESET_KEYS.length;
   let best: { c: Candidate; rank: number } | null = null;
   for (const [k, c] of cs.entries()) {
     const pf = place(c.policy);
-    const r = rankIn(n, seed, pf.field, pf.id).rank;
+    const r = rankIn(n, seed, pf.field, pf.id, tableId).rank;
     if (r < from && (!best || r < best.rank)) best = { c, rank: r };
     yield [k + 1, total];
   }
@@ -109,7 +109,7 @@ export function* suggestSteps(n: number, seed: Hex, baseField: PublicStall[], po
   for (const [j, k] of PRESET_KEYS.entries()) {
     const p = presetPolicy(k);
     const pf = place(p);
-    const r = rankIn(n, seed, pf.field, pf.id).rank;
+    const r = rankIn(n, seed, pf.field, pf.id, tableId).rank;
     if (r < from && (!bestPreset || r < bestPreset.rank)) bestPreset = { k, p, rank: r };
     yield [cs.length + j + 1, total];
   }
@@ -117,8 +117,8 @@ export function* suggestSteps(n: number, seed: Hex, baseField: PublicStall[], po
   return { kind: "hold", from, tried: total };
 }
 
-export function suggest(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, onProgress?: (done: number, total: number) => void): Suggestion {
-  const it = suggestSteps(n, seed, baseField, policy, myId);
+export function suggest(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, onProgress?: (done: number, total: number) => void, tableId?: string): Suggestion {
+  const it = suggestSteps(n, seed, baseField, policy, myId, tableId);
   for (;;) {
     const step = it.next();
     if (step.done) return step.value;
@@ -127,8 +127,8 @@ export function suggest(n: number, seed: Hex, baseField: PublicStall[], policy: 
 }
 
 /** The same search, yielding to the event loop every few re-runs (the fallback when a Web Worker is unavailable). */
-export async function suggestAsync(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, budgetMs = 12): Promise<Suggestion> {
-  const it = suggestSteps(n, seed, baseField, policy, myId);
+export async function suggestAsync(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, budgetMs = 12, tableId?: string): Promise<Suggestion> {
+  const it = suggestSteps(n, seed, baseField, policy, myId, tableId);
   let t0 = Date.now();
   for (;;) {
     const step = it.next();

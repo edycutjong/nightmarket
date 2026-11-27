@@ -34,9 +34,10 @@ export async function suggestionFor(kv: KV, preset: PresetKey, o: Pick<MarketOpt
   const seed = (await kv.get(KEYS.seed(n))) as Hex | undefined;
   if (!seed) return null;
   const field = await readField(kv, n);
+  const tableId = (await readMeta(kv, n))?.tableId;
   const clock = o.clock ?? Date.now;
   const t0 = clock();
-  const s = suggest(n, seed, field, presetPolicy(preset), null);
+  const s = suggest(n, seed, field, presetPolicy(preset), null, undefined, tableId);
   const out: CachedSuggestion = { ...s, night: n, preset, ms: clock() - t0 };
   await kv.set(SUGGEST_KEY(n, preset), JSON.stringify(out), { nx: true });
   return JSON.parse((await kv.get(SUGGEST_KEY(n, preset))) ?? JSON.stringify(out)) as CachedSuggestion;

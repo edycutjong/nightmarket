@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { FakeKV, FakeReddit, seq } from "./fakes.ts";
-import { KEYS, readField, seal, tick, nightRecord, closeStall, type MarketOpts } from "../market.ts";
+import { KEYS, readField, readMeta, seal, tick, nightRecord, closeStall, type MarketOpts } from "../market.ts";
 import { POST_FLAIR_THROTTLE_MS, SUGGEST_KEY, afterSeal, initView, precomputeSuggestions, suggestionFor, streakOf, userFlairText, latestSettled } from "../loop.ts";
 import { DAY_MS, PRESET_KEYS, playerId, presetPolicy } from "../../shared/night.ts";
 import { practiceField, storyOf, traceNight, robberLine } from "../../shared/story.ts";
@@ -38,15 +38,16 @@ describe("suggestions for the shared practice stall (M5)", () => {
     for (const k of PRESET_KEYS) expect(await kv.get(SUGGEST_KEY(1, k))).toBeTruthy();
     const seed = (await kv.get(KEYS.seed(1))) as Hex;
     const field = await readField(kv, 1);
+    const tid = (await readMeta(kv, 1))!.tableId;
     for (const k of PRESET_KEYS) {
       const s = (await suggestionFor(kv, k, o(CLOSE1 + 3000)))!;
       expect(s.night).toBe(1);
       expect(s.preset).toBe(k);
       const base = practiceField(field, 1, presetPolicy(k), null);
-      expect(rankIn(1, seed, base.field, base.id).rank).toBe(s.from);
+      expect(rankIn(1, seed, base.field, base.id, tid).rank).toBe(s.from);
       if (s.kind !== "hold") {
         const pf = practiceField(field, 1, s.policy, null);
-        expect(rankIn(1, seed, pf.field, pf.id).rank).toBe(s.to);
+        expect(rankIn(1, seed, pf.field, pf.id, tid).rank).toBe(s.to);
         expect(s.to).toBeLessThan(s.from);
       }
     }
@@ -80,7 +81,7 @@ describe("breakfast from the stored night (M3 values, agent-test)", () => {
     const rec = await nightRecord(kv, 1);
     expect(rec.status).toBe(200);
     const body = (rec as unknown as { body: { seed: Hex; field: never[]; result: { resultHash: Hex; ranking: { id: Hex; rank: number }[] } } }).body;
-    const res = traceNight(1, body.seed, body.field);
+    const res = traceNight(1, body.seed, body.field, (rec as unknown as { body: { meta: { tableId: string } } }).body.meta.tableId);
     expect(res.resultHash).toBe(body.result.resultHash);
     for (const n of NAMES) {
       const st = storyOf(res, body.field, playerId(`t2_${n}`));

@@ -97,7 +97,7 @@ describe("(c) overdue settle", () => {
     const rec = await nightRecord(kv, 1);
     expect(rec.status).toBe(200);
     const seed = (await kv.get(KEYS.seed(1))) as Hex;
-    expect(verifyNight(1, seed, await readField(kv, 1), res.resultHash)).toBe(true);
+    expect(verifyNight(1, seed, await readField(kv, 1), res.resultHash, (await readMeta(kv, 1))!.tableId)).toBe(true);
     // stats + leaderboard, house excluded
     expect(kv.z.get(KEYS.lb(1))?.size).toBe(2);
     expect((await kv.hGetAll(KEYS.stats("t2_ana"))).nights).toBe("1");
@@ -429,7 +429,7 @@ describe("round-1 QA: crash, race and window paths", () => {
     const rec = await nightRecord(kv, 1);
     if (rec.status !== 200) throw new Error("expected 200");
     expect(JSON.stringify(rec.body.field)).not.toMatch(/t2_ana|sealedAt/);
-    expect(verifyNight(1, rec.body.seed as Hex, rec.body.field as never, rec.body.result!.resultHash)).toBe(true);
+    expect(verifyNight(1, rec.body.seed as Hex, rec.body.field as never, rec.body.result!.resultHash, rec.body.meta.tableId)).toBe(true);
   });
 
   test("an invalid stored policy is dropped at settle, never holding the night", async () => {
