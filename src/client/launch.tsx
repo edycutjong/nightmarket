@@ -80,7 +80,7 @@ function Launch() {
             {a.house && <span className="awning-house">HOUSE</span>}
           </div>
         ))}
-        {s?.street && s.street.size > awn.length && <span className="more data">+{s.street.size - awn.length} more stalls on the street</span>}
+        {s?.street && s.street.size > awn.length && <span className="more"><span className="data">+{s.street.size - awn.length}</span> more stalls on the street</span>}
       </div>
       {s?.last && (
         <p className="line">
