@@ -41,7 +41,7 @@ const baseChip = (p: Policy) =>
 /** A settled stall's rules, shown when you tap its awning: rules are public once a night has closed. */
 const rulesLine = (s: PublicStall) => {
   const k = presetOf(s.policy);
-  return `${k ? `${PRESET_LABEL[k]} · ` : ""}${baseChip(s.policy)}${s.policy.rules.map((r) => ` · ${ruleChip(r, s.policy.grudge)}`).join("")}`;
+  return `rules: ${k ? `${PRESET_LABEL[k]} · ` : ""}${baseChip(s.policy)}${s.policy.rules.map((r) => ` · ${ruleChip(r, s.policy.grudge)}`).join("")}`;
 };
 const postUrl = (postId: string | null) => (postId ? `https://www.reddit.com/comments/${postId.replace(/^t3_/, "")}` : null);
 const safe = <T,>(f: () => T, fallback: T): T => {
@@ -413,7 +413,7 @@ function Game() {
     const holder = l && !l.house ? rec.field.find((s) => s.id.toLowerCase() === l.id.toLowerCase()) : undefined;
     if (rec.night === 0) return "Night 0 · house rehearsal · 30 house stalls";
     return `Night ${rec.night} · ${rec.result.redditors} redditor${rec.result.redditors === 1 ? "" : "s"} · ${rec.result.house} house · ${
-      holder ? `${plain(holder.label)} held the lantern as top redditor, with ${nameOf(holder.policy)}` : "the house held the lantern"
+      holder ? `${plain(holder.label)} held the lantern (best redditor stall, playing ${nameOf(holder.policy)})` : "the house held the lantern"
     }`;
   })();
 
@@ -442,7 +442,7 @@ function Game() {
   const sealNote = init?.loggedIn ? (
     <ul className="facts small" aria-label="how sealing works">
       <li><b>Hidden</b> new or changed rules stay secret until the close, then play under your name in the replay.</li>
-      <li><b>Kept</b> your stall trades every night, rules public after its first close, until you re-seal or close it (21 nights at most).</li>
+      <li><b>Kept</b> your rules trade every night, public after their first close, until you re-seal or close (21 nights at most); KEEP MY STREAK re-seals the same rules and keeps your streak.</li>
       <li><b>Named</b> last night's top redditor stall goes in the next post's title.</li>
     </ul>
   ) : (
@@ -533,7 +533,7 @@ function Game() {
         <h2 className="section">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</h2>
         <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} onEnd={() => setStageDone(true)} />
         <p className="muted small opener-why">Pick a ticket tonight and tweak up to three rules. At the nightly close every sealed or kept stall plays 300 turns; breakfast shows who robbed you.</p>
-        <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
+        <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A TICKET →</button>
         {stageDone && (
           <>
             <p className="lantern-line">{lanternLine}</p>
@@ -554,7 +554,7 @@ function Game() {
             <StreetGrid res={null} field={rec.field} limit={12} describe={rulesLine} />
           </>
         )}
-        <h2 className="section">pick a stall · it trades last night's real market</h2>
+        <h2 className="section">pick a ticket · it plays last night's real market</h2>
         <div className="tickets">
           {PRESET_KEYS.map((k) => (
             <button key={k} type="button" className="ticket preset" onClick={() => startPractice(rec, presetPolicy(k), inLast ? myId : null, myLabel)}>

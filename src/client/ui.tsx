@@ -84,7 +84,7 @@ export function StreetGrid({ res, field, youId, limit, collapsible, describe }: 
       )}
       {full && (
         <p className="full-name" role="status">
-          {full} <button type="button" className="link" onClick={() => setFull(null)}>ok</button>
+          {full} <button type="button" className="link" onClick={() => setFull(null)}>close</button>
         </p>
       )}
     </div>
