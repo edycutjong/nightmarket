@@ -26,7 +26,10 @@ market tickets mapped onto Semalam's own presets).
 
 Carried over outside the engine, the look: `src/client/tokens.css` reuses Semalam's palette (from
 `apps/web/app/globals.css`) and its three fonts (Bungee, Atkinson Hyperlegible, Martian Mono, from
-`apps/web/app/layout.tsx`), bundled here with @fontsource instead of next/font.
+`apps/web/app/layout.tsx`), bundled here with @fontsource instead of next/font. Test helpers copied beside the suites:
+`src/shared/__tests__/opts.ts` (byte-identical), `fixture.ts` and `golden-cli.ts` (import paths only). The
+practice-night history keeps Semalam's `MAX_VARIANTS` of 3 (`src/client/game.tsx`). The paper tickets, stamps and
+petromax lamps follow Semalam's look but are new code.
 
 ## Tests carried over
 
