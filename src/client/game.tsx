@@ -596,7 +596,8 @@ function Game() {
           {breakfast && <p className="muted small">{reportLine(st)}</p>}
         </Ticket>
 
-        <WhatIf policy={run.policy} sugg={sugg} onTry={tryPolicy} onUndo={history.length ? undo : undefined} />
+        {/* practice: experiment, then seal · breakfast: the keep/seal decision first, the what-if after it */}
+        {!breakfast && <WhatIf policy={run.policy} sugg={sugg} onTry={tryPolicy} onUndo={history.length ? undo : undefined} />}
 
         {resultLine}
         {(init?.me?.sealedTonight || init?.me?.sealedNext) && (
@@ -623,6 +624,7 @@ function Game() {
               <button type="button" className="btn2" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
             </div>
             {copyFallback && <p className="copy-fallback data" tabIndex={0}>{copyFallback}</p>}
+            <WhatIf policy={run.policy} sugg={sugg} onTry={tryPolicy} onUndo={history.length ? undo : undefined} />
             <div className="quiet-row">
               {postUrl(init?.postId ?? null) && (
                 <button type="button" className="link" onClick={() => safe(() => navigateTo(postUrl(init?.postId ?? null)!), undefined)}>Talk it over in the thread</button>
