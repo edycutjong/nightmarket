@@ -112,5 +112,8 @@
   },
   "scripts": {
     "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "semalam_market_dev"
   }
 }
