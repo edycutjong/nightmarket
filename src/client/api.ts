@@ -50,7 +50,15 @@ async function json<T>(r: Response, what: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export const getInit = () => fetch("/api/init").then((r) => json<InitState>(r, "init"));
+// The HTML starts /api/init before the bundle has parsed (window.__nmInit); consume it once, then always fetch fresh.
+type EarlyInit = Promise<Response | null>;
+export const getInit = () => {
+  const w = window as unknown as { __nmInit?: EarlyInit };
+  const early = w.__nmInit;
+  w.__nmInit = undefined;
+  const fresh = () => fetch("/api/init");
+  return (early ? early.then((r) => (r && r.ok ? r : fresh())) : fresh()).then((r) => json<InitState>(r, "init"));
+};
 export const getNight = (n: number) => fetch(`/api/night/${n}`).then((r) => json<NightRecord>(r, "night"));
 export const getSuggest = (preset: string, night?: number) =>
   fetch(`/api/suggest?preset=${encodeURIComponent(preset)}${night !== undefined ? `&night=${night}` : ""}`).then((r) => json<Suggestion & { night: number; preset: string }>(r, "suggest"));
