@@ -1,0 +1,147 @@
+{
+ "what": "the night the marketing art depicts: 30 house stalls + one practice stall lettered YOU",
+ "selection": "first night (presets in PRESET_KEYS order, seeds keccak256(\"nightmarket:art:<i>\") i=0..39) where a house stall robbed YOU and YOU finished in the top third",
+ "tried": 3,
+ "night": 1,
+ "seed": "0x11f90fa5bbf7a4bba22a8ae15ca13f0b642ab42305da66db5578c188f33f262b",
+ "preset": "haggler",
+ "simVersion": "semalam-sim/1",
+ "houseSetHash": "0x85305c0278d44fb4d5d20df919cc4acd594e75612564eee4c4fbaa574f800fbc",
+ "turns": 300,
+ "rank": 4,
+ "fieldSize": 31,
+ "coins": 983,
+ "topRobber": {
+  "label": "Phone Cases",
+  "worstTurn": 52,
+  "worstCoins": 2,
+  "count": 1,
+  "coins": 2
+ },
+ "robbedBy": [
+  {
+   "label": "Phone Cases",
+   "count": 1,
+   "coins": 2,
+   "worstTurn": 52
+  },
+  {
+   "label": "Terang Bulan",
+   "count": 1,
+   "coins": 2,
+   "worstTurn": 101
+  }
+ ],
+ "caption": "HOUSE · Phone Cases robbed you 1×, worst at turn 52",
+ "thiefSharePct": 14,
+ "coinLineEvery25": [
+  129,
+  254,
+  297,
+  364,
+  422,
+  484,
+  582,
+  683,
+  784,
+  883,
+  933,
+  983
+ ],
+ "finalCoinsInFieldOrder": [
+  {
+   "label": "Rice Seller"
+  },
+  {
+   "label": "Kopi Tubruk"
+  },
+  {
+   "label": "Lamp Mender"
+  },
+  {
+   "label": "Kerak Telor"
+  },
+  {
+   "label": "Batik Scarves"
+  },
+  {
+   "label": "Phone Cases"
+  },
+  {
+   "label": "Martabak Manis"
+  },
+  {
+   "label": "Sate Ayam"
+  },
+  {
+   "label": "Es Cendol"
+  },
+  {
+   "label": "Pisang Goreng"
+  },
+  {
+   "label": "Kue Putu"
+  },
+  {
+   "label": "Bakso Cart"
+  },
+  {
+   "label": "Jamu Lady"
+  },
+  {
+   "label": "Siomay"
+  },
+  {
+   "label": "Terang Bulan"
+  },
+  {
+   "label": "Gold Scales"
+  },
+  {
+   "label": "Toy Stall"
+  },
+  {
+   "label": "Durian King"
+  },
+  {
+   "label": "Fortune Teller"
+  },
+  {
+   "label": "Kite Seller"
+  },
+  {
+   "label": "Ring Toss"
+  },
+  {
+   "label": "Watch Repair"
+  },
+  {
+   "label": "Night Fish"
+  },
+  {
+   "label": "Late Noodles"
+  },
+  {
+   "label": "Last Bus Snacks"
+  },
+  {
+   "label": "Candle Seller"
+  },
+  {
+   "label": "Moon Cakes"
+  },
+  {
+   "label": "Dawn Bread"
+  },
+  {
+   "label": "Sleepy Cat Café"
+  },
+  {
+   "label": "Closing Bell"
+  },
+  {
+   "label": "YOU"
+  }
+ ],
+ "resultHash": "0xe19dfde4c10aa5345a071ae1f25a3b288208b38a9aac24a7ee5eeb087f604ad2"
+}
