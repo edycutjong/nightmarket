@@ -447,7 +447,7 @@ function Game() {
             <StreetGrid res={lastRes} field={rec.field} limit={12} />
           </>
         )}
-        <p className="muted small opener-why">Write a few rules tonight. At the 08:00 UTC close every redditor's stall trades 300 turns; breakfast shows who robbed you.</p>
+        <p className="muted small opener-why">Write a few rules tonight. At the nightly close every redditor's stall trades 300 turns; breakfast shows who robbed you.</p>
         <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
       </main>
     );
@@ -546,10 +546,13 @@ function Game() {
               {/* the real night only — never a what-if rank */}
               <button type="button" className="link" onClick={() => share({ n: rec.night, stall: (baseRun ?? run).id }, `I finished #${(baseRun ?? run).story.rank} of ${(baseRun ?? run).story.fieldSize} in the night market`)}>Share</button>
               <button type="button" className="link" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
+              {postUrl(init?.postId ?? null) && (
+                <button type="button" className="link" onClick={() => safe(() => navigateTo(postUrl(init?.postId ?? null)!), undefined)}>Talk it over in the thread</button>
+              )}
               {(init?.me?.lampLeftOn || init?.me?.sealedTonight || init?.me?.sealedNext || init?.me?.keepable) && !init?.me?.closed && (
                 <button type="button" className="link" onClick={async () => { await onClose(); }}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
               )}
-              <button type="button" className="link" onClick={() => setScreen("pick")}>try another ticket</button>
+              <button type="button" className="link" onClick={() => setScreen("pick")}>practice another ticket</button>
             </div>
             {copyFallback && <p className="copy-fallback data" tabIndex={0}>{copyFallback}</p>}
             <StreetGrid res={run.res} field={rec.field} youId={run.id} limit={12} collapsible />
@@ -695,7 +698,7 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
           </p>
         )}
         {sugg && typeof sugg === "object" && sugg.kind === "hold" && <p className="small">nothing beats your stall on this night — hold it</p>}
-        {sugg && typeof sugg === "object" && <p className="muted tiny">{sugg.tried} single changes tried, each a full re-run of the same night</p>}
+        {sugg && typeof sugg === "object" && <p className="muted tiny">Tried {sugg.tried} one-rule changes on this exact night</p>}
       </div>
       {onUndo && <button type="button" className="link" onClick={onUndo}>undo</button>}
     </section>

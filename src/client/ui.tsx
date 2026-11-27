@@ -1,6 +1,6 @@
 // Night-market pieces: awnings, the street grid, the lamp string, paper tickets with filled-block stamps, and the stage
 // that time-lapses one stall's night (slowing on the beats). Pure presentation: every number comes from the engine trace.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { START_COINS, type NightResult } from "../shared/sim/index.ts";
 import type { PublicStall } from "../shared/night.ts";
@@ -52,12 +52,15 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
   }, [res, field]);
   // collapsed: the top `limit` plus your row and its 3 neighbours each side (spec M18 fallback), the rest behind one tap
   const mine = youId ? rows.findIndex((x) => x.s!.id.toLowerCase() === youId.toLowerCase()) : -1;
-  const shown = !limit || (collapsible && all) ? rows : rows.filter((_, i) => i < limit || (collapsible && mine >= 0 && Math.abs(i - mine) <= 3));
+  const keep = (i: number) => !limit || (collapsible && all) || i < limit || (collapsible && mine >= 0 && Math.abs(i - mine) <= 3);
+  const shown = rows.map((x, i) => ({ ...x, i })).filter((x) => keep(x.i));
   return (
     <div className="street-wrap">
       <div className="street" role="list" aria-label="the street: every stall last night">
-        {shown.map((x) => (
-          <div role="listitem" key={x.s!.id}>
+        {shown.map((x, k) => (
+          <Fragment key={x.s!.id}>
+          {k > 0 && x.i - shown[k - 1]!.i > 1 && <div role="listitem" className="street-gap muted small">⋯ {x.i - shown[k - 1]!.i - 1} more stalls ⋯</div>}
+          <div role="listitem">
             <Awning
               text={x.text}
               house={x.s!.house}
@@ -68,6 +71,7 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
               onTap={() => setFull(x.s!.house ? `HOUSE · ${x.s!.label}` : x.s!.label)}
             />
           </div>
+          </Fragment>
         ))}
       </div>
       {limit && rows.length > shown.length &&
@@ -76,6 +80,9 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
         ) : (
           <p className="muted small">+{rows.length - shown.length} more stalls</p>
         ))}
+      {collapsible && limit && all && rows.length > limit + 1 && (
+        <button type="button" className="link" onClick={() => setAll(false)}>Show fewer</button>
+      )}
       {full && (
         <p className="full-name" role="status">
           {full} <button type="button" className="link" onClick={() => setFull(null)}>ok</button>
