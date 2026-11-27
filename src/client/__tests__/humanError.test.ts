@@ -28,3 +28,12 @@ describe("a2a r03: honest copy when the settle runs late, no zod text in toasts"
     expect(resultsBy(null, close)).toBe("results soon");
   });
 });
+
+describe("a2a r04: our own transport strings never reach a toast", () => {
+  const fb = "Your stall could not be sealed";
+  it.each(["/api/seal 500", "init 500", "night 403", "suggest 503"])("%s becomes the fallback", (e) => {
+    expect(humanError(e, fb)).toContain(fb);
+    expect(humanError(e, fb)).not.toContain(e);
+  });
+  it("a server sentence that merely contains a number still passes", () => expect(humanError("Night 12 is still open", fb)).toBe("Night 12 is still open"));
+});

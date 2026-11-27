@@ -92,7 +92,8 @@ export const resultsBy = (closesAt: number | null, now: number = Date.now()) => 
 /** A server/network error string becomes a sentence a player can act on: the server's own short sentences pass through; technical or validation text (stack-ish, network, JSON, status codes, zod) becomes the fallback. */
 export function humanError(e: string | undefined, fallback: string): string {
   if (!e) return fallback;
-  if (/^(Error|TypeError)|fetch|network|failed to|json|abort|^\W*\d{3}\b/i.test(e)) return `${fallback} — check your connection and tap again.`;
+  // a status code at either end is our own transport text ("/api/seal 500", "init 500", "night 403"), never a sentence
+  if (/^(Error|TypeError)|fetch|network|failed to|json|abort|^\W*\d{3}\b|\b[1-5]\d\d$/i.test(e)) return `${fallback} — check your connection and tap again.`;
   if (/^invalid policy/i.test(e)) return fallback; // zod detail is for the log, not the player
   return e.length <= 100 && /\s/.test(e) ? e : fallback;
 }
