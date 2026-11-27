@@ -46,7 +46,7 @@
   <path d="M230 254 A26 26 0 0 1 282 254" fill="none" style="stroke:var(--paper, #F7E9CC)" stroke-width="8" stroke-linecap="round"/>
   <rect x="240" y="252" width="32" height="20" rx="4" style="fill:var(--paper, #F7E9CC)"/>
   <path d="M214 270 H298 L320 298 H192 Z" style="fill:var(--paper, #F7E9CC)"/>
-  <rect x="206" y="298" width="100" height="104" rx="28" fill="#63699A"/>
+  <rect x="206" y="298" width="100" height="104" rx="28" fill="#7C8CC4"/>
   <rect x="206" y="298" width="100" height="104" rx="28" fill="url(#nm-glass)" opacity="0" data-story="beat-3"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.34;0.46;0.88;0.96;1"/></rect>
   <ellipse class="flick" cx="256" cy="346" rx="20" ry="28" style="fill:var(--paper, #F7E9CC)" opacity="0.9"/>
   <line x1="198" y1="298" x2="198" y2="404" style="stroke:var(--paper, #F7E9CC)" stroke-width="7" stroke-linecap="round"/>
