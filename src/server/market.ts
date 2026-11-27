@@ -110,6 +110,8 @@ export const KEYS = K;
 
 /** most redditor stalls one night trades (+ the 30 house stalls): bench p50 16.5 ms at 230; this bounds a hostile flood */
 export const MAX_REDDITOR_STALLS = 470;
+/** how many nights past N a post-close seal may walk to find a night whose close is ahead (a safety bound) */
+const MAX_SEAL_WALK = 21;
 const FAST_CLOSE_MS = 60_000; // playtest close-every-tick: a night closes 60 s after it opens (next tick settles it)
 const RECONCILE_CAP = 8;
 
@@ -238,6 +240,9 @@ export async function buildField(kv: KV, n: number, closesAtMs: number, log?: (l
   for (const [userId, raw] of Object.entries(seals)) {
     const s = JSON.parse(raw) as { policy: Policy; username: string; sealedAt: number };
     sealedUsers.add(userId);
+    // a "Close my stall" tap after this seal and before this night's close keeps it out (same test as carry-over)
+    const closedAt = Number((await kv.hGet(K.stall(userId), "closedAt")) ?? 0);
+    if (closedAt && closedAt > s.sealedAt && closedAt < closesAtMs) continue;
     if (!Policy.safeParse(s.policy).success) {
       log?.(`FIELD night-${n} dropped an invalid stored policy for ${userId}`);
       continue;
@@ -255,8 +260,15 @@ export async function buildField(kv: KV, n: number, closesAtMs: number, log?: (l
   }
   if (out.length > MAX_REDDITOR_STALLS) {
     // fresh seals first (earliest sealer wins), then the most recently sealed carried stalls
-    out.sort((a, b) => Number(a.carried) - Number(b.carried) || (a.carried ? b.sealedNight - a.sealedNight : 0) || a.sealedAt - b.sealedAt || (a.id < b.id ? -1 : 1));
-    log?.(`FIELD night-${n} capped ${out.length} redditor stalls at ${MAX_REDDITOR_STALLS}`);
+    // sort key: fresh before carried → newer carried (higher sealedNight) first → earlier seal → id (ids are unique)
+    const key = (x: FieldStall) => [x.carried ? 1 : 0, x.carried ? -x.sealedNight : 0, x.sealedAt] as const;
+    out.sort((a, b) => {
+      const ka = key(a), kb = key(b);
+      for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    });
+    const dropped = out.slice(MAX_REDDITOR_STALLS).map((x) => x.userId);
+    log?.(`FIELD night-${n} capped ${out.length} redditor stalls at ${MAX_REDDITOR_STALLS}; dropped ${dropped.length}: ${dropped.slice(0, 20).join(",")}${dropped.length > 20 ? ",…" : ""}`);
     out.length = MAX_REDDITOR_STALLS;
   }
   return [...out, ...houseField()];
@@ -475,13 +487,14 @@ export async function seal(
   let close = meta?.closesAt ?? o.now;
   if (target !== n) {
     // the first night after n whose close is still ahead: during a scheduler backlog N+1 may already be past its close
-    // (it settles on the next tick), and a seal must never land in a night that closed before it was made
+    // (it settles on the next tick), so a seal does not land in a night that closed before it was made
     const anchor = Number((await kv.get(K.anchor)) ?? 0);
     for (;;) {
       const nextMeta = await readMeta(kv, target);
       close = nextMeta?.closesAt ?? (o.closeEveryTick ? o.now + FAST_CLOSE_MS : closeOf(anchor, target));
-      // no stored meta and no anchor (pre-bootstrap / self-heal pending): keep N+1, the settle re-anchors it
-      if (close > o.now || (!nextMeta && !anchor && !o.closeEveryTick) || target >= n + CARRY_CAP) break;
+      // no stored meta and no anchor (pre-bootstrap / self-heal pending): keep N+1 with a near close, as tick does
+      if (!nextMeta && !anchor && !o.closeEveryTick) { close = o.now + FAST_CLOSE_MS; break; }
+      if (close > o.now || target >= n + MAX_SEAL_WALK) break; // bounded: a backlog over MAX_SEAL_WALK nights cannot happen on a 15-min cron
       target++;
     }
   }
@@ -523,7 +536,9 @@ export async function closeStall(kv: KV, userId: string, o: MarketOpts): Promise
     const meta = await readMeta(kv, n);
     // night n leaves only while it is still open; once closed (counting), the tap affects n+1 onward
     if (meta && meta.status === "open" && !isOverdue(meta, o)) await kv.hDel(K.seals(n), [userId]);
-    await kv.hDel(K.seals(n + 1), [userId]);
+    // a backlog seal may sit past n+1 (seal walks forward): clear every future night up to its last seal
+    const lastSealed = Number((await kv.hGet(K.stall(userId), "lastSealedNight")) ?? 0);
+    for (let m = n + 1; m <= Math.max(n + 1, Math.min(lastSealed, n + MAX_SEAL_WALK)); m++) await kv.hDel(K.seals(m), [userId]);
   }
 }
 
@@ -538,7 +553,9 @@ export async function initState(kv: KV, userId: string | undefined, o: MarketOpt
     const stall = await kv.hGetAll(K.stall(userId));
     const stats = await kv.hGetAll(K.stats(userId));
     const sealedTonight = n ? Boolean(await kv.hGet(K.seals(n), userId)) : false;
-    const sealedNext = n ? Boolean(await kv.hGet(K.seals(n + 1), userId)) : false;
+    // the next night this stall is sealed for: n+1, or later when a backlog seal walked forward
+    const nextTarget = Math.max(n + 1, Number(stall.lastSealedNight ?? 0));
+    const sealedNext = n ? Boolean(await kv.hGet(K.seals(nextTarget), userId)) : false;
     let lastRank: number | null = null;
     if (last) {
       const pid = playerId(userId).toLowerCase();

@@ -544,4 +544,69 @@ describe("P1a open lows: backlog seal target, field cap, clock-skew re-check", (
     expect(await kv.hGet(KEYS.seals(2), "t2_ana")).toBeDefined();
     expect((await readMeta(kv, 1))!.status).toBe("open");
   });
+
+  test("a backlog seal at N+2 is fully recorded: ack, stall, active score, streak of N+2's close, init sealedNext", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const now = close1 + DAY_MS + 1000;
+    const s = await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(now));
+    expect(s.night).toBe(3);
+    expect(await kv.hGet(KEYS.stall("t2_ana"), "lastSealedNight")).toBe("3");
+    expect(kv.z.get(KEYS.active)?.get("t2_ana")).toBe(3);
+    const close3 = close1 + 2 * DAY_MS;
+    const slot = streakSlot(close3);
+    expect(s.streakDay).toBe(slot.day);
+    expect((await kv.bitfield(KEYS.streak("t2_ana", slot.year), "get", "u1", slot.day))[0]).toBe(1);
+    const init = await initState(kv, "t2_ana", o(now + 1));
+    expect(init.me).toMatchObject({ sealedTonight: false, sealedNext: true, lastSealedNight: 3 });
+  });
+
+  test("backlog seal at N+2, then Close my stall: it trades in no later night", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const now = close1 + DAY_MS + 1000;
+    expect((await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(now))).night).toBe(3);
+    await closeStall(kv, "t2_ana", o(now + 1000));
+    expect(await kv.hGet(KEYS.seals(3), "t2_ana")).toBeUndefined();
+    await tick(kv, rd, o(now + 2000));
+    await tick(kv, rd, o(now + 16 * 60_000));
+    await tick(kv, rd, o(close1 + 2 * DAY_MS + 1000));
+    for (const m of [1, 2, 3]) expect((await readField(kv, m)).some((x) => x.userId === "t2_ana")).toBe(false);
+  });
+
+  test("buildField drops a fresh seal whose owner closed after sealing and before the close (defence in depth)", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    await kv.hSet(KEYS.stall("t2_ana"), { closedAt: String(T0 + 2000) }); // closedAt written, seal row left behind
+    await tick(kv, rd, o(close1 + 1000));
+    expect((await readField(kv, 1)).some((x) => x.userId === "t2_ana")).toBe(false);
+  });
+
+  test("cap with fresh + carried: every fresh seal kept, then the newest carried, sealedAt ties broken by id", async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    // Night 1's frozen field: 200 stalls sealed for Night 1 and 100 older ones (sealedNight 0)
+    const frozen = [] as Record<string, unknown>[];
+    for (let i = 0; i < 300; i++) {
+      const userId = `t2_c${i}`;
+      frozen.push({ id: playerId(userId), policy: presetPolicy("steady-hand"), label: `u/c${i}`, house: false, carried: i >= 200, sealedNight: i < 200 ? 1 : 0, sealedAt: i < 200 ? T0 + 1000 + i : T0 + i - 200, userId }); // older = earlier
+    }
+    await kv.set(KEYS.field(1), JSON.stringify(frozen));
+    await tick(kv, rd, o(close1 + 1000)); // settles Night 1 on the frozen field
+    // Night 2: 300 fresh seals, all at the SAME instant (tie on sealedAt), later than every carried stall's seal
+    const entries: Record<string, string> = {};
+    for (let i = 0; i < 300; i++) entries[`t2_f${i}`] = JSON.stringify({ policy: presetPolicy("haggler"), username: `f${i}`, sealedAt: close1 + 5000 });
+    await kv.hSet(KEYS.seals(2), entries);
+    await tick(kv, rd, o(close1 + DAY_MS + 1000));
+    const f2 = (await readField(kv, 2)).filter((x) => !x.house);
+    expect(f2).toHaveLength(MAX_REDDITOR_STALLS);
+    expect(f2.filter((x) => !x.carried)).toHaveLength(300); // all fresh kept
+    const carried = f2.filter((x) => x.carried);
+    expect(carried).toHaveLength(MAX_REDDITOR_STALLS - 300);
+    expect(carried.every((x) => x.sealedNight === 1)).toBe(true); // newer carried beat the sealedNight-0 ones
+    const freshIds = f2.filter((x) => !x.carried).map((x) => x.id);
+    expect(freshIds).toEqual([...freshIds].sort()); // equal sealedAt → ordered by id, deterministic
+    expect(logs.some((l) => /capped 600 redditor stalls at 470; dropped 130: t2_c/.test(l))).toBe(true);
+  });
 });
