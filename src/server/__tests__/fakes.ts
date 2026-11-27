@@ -7,9 +7,10 @@ export class FakeKV implements KV {
   z = new Map<string, Map<string, number>>();
   bits = new Map<string, Set<number>>();
   /** fault injection: the next `times` calls of `op` on a key matching `key` throw */
-  fault: { op: string; key: RegExp; times: number } | null = null;
+  fault: { op: string; key: RegExp; times: number; skip?: number } | null = null;
   private trip(op: string, k: string) {
     if (this.fault && this.fault.op === op && this.fault.key.test(k) && this.fault.times > 0) {
+      if (this.fault.skip) { this.fault.skip--; return; }
       this.fault.times--;
       throw new Error(`injected ${op} ${k}`);
     }

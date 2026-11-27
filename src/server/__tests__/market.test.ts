@@ -296,7 +296,7 @@ describe("seal, streak, init, identity", () => {
     expect((await tick(kv, rd, o(T0 + 30_000, { closeEveryTick: true }))).action).toBe("idle");
     const r = await tick(kv, rd, o(T0 + 15 * 60_000, { closeEveryTick: true }));
     expect(r).toMatchObject({ action: "settled", settled: 1 });
-    expect((await readMeta(kv, 2))!.closesAt).toBe(T0 + 30 * 60_000);
+    expect((await readMeta(kv, 2))!.closesAt).toBe(T0 + 15 * 60_000 + 60_000);
   });
 
   test("playtest-only guard", () => {
@@ -348,12 +348,18 @@ describe("round-1 QA: crash, race and window paths", () => {
     const { kv, rd, o } = mk();
     await tick(kv, rd, o(T0));
     for (const u of ["ana", "bob", "cat"]) await seal(kv, `t2_${u}`, u, presetPolicy("haggler"), o(T0 + 1000));
-    kv.fault = { op: "hSet", key: /^user:t2_bob:stats$/, times: 1 };
+    // the THIRD stats write throws: two players are already counted when the tick dies
+    kv.fault = { op: "hSet", key: /^user:t2_.*:stats$/, times: 1, skip: 2 };
     await expect(tick(kv, rd, o(close1 + 1000))).rejects.toThrow(/injected/);
-    // a seal arriving after the close must not change Night 1 on the retry (field is frozen)
-    await seal(kv, "t2_dan", "dan", presetPolicy("pickpocket"), o(close1 + 2000));
+    const counted = ["ana", "bob", "cat"].filter((u) => kv.h.get(KEYS.stats(`t2_${u}`))?.get("nights") === "1");
+    expect(counted).toHaveLength(2);
+    // a seal begun before the close lands in seals(1) only now (after the crash); the frozen field must ignore it
+    const late = await seal(kv, "t2_dan", "dan", presetPolicy("pickpocket"), { ...o(close1 - 1), clock: () => close1 + 1500 });
+    expect(late.night).toBe(2);
     await tick(kv, rd, o(close1 + 16 * 60_000));
     for (const u of ["ana", "bob", "cat"]) expect((await kv.hGetAll(KEYS.stats(`t2_${u}`))).nights).toBe("1");
+    expect((await readField(kv, 1)).some((s) => s.userId === "t2_dan")).toBe(false);
+    expect(await kv.hGet(KEYS.seals(2), "t2_dan")).toBeDefined();
     expect((await readResult(kv, 1))!.redditors).toBe(3);
     expect(kv.z.get(KEYS.lb(1))?.size).toBe(3);
   });
@@ -432,5 +438,43 @@ describe("round-1 QA: crash, race and window paths", () => {
     const r = await tick(kv, rd, o(close1 + 1000));
     expect(r.action).toBe("settled");
     expect(logs.some((l) => l.includes("dropped an invalid stored policy for t2_bad"))).toBe(true);
+  });
+
+  test("board comment posted but its id not stored: never posted twice", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    kv.fault = { op: "set", key: /^board:1$/, times: 1, skip: 1 }; // the claim succeeds, storing the id fails
+    await tick(kv, rd, o(close1 + 1000));
+    await tick(kv, rd, o(close1 + 16 * 60_000));
+    await tick(kv, rd, o(close1 + 31 * 60_000));
+    expect(rd.comments).toHaveLength(1);
+  });
+
+  test("a lock is released only by its owner", async () => {
+    const { kv } = mk();
+    const { claim, release } = await import("../market.ts");
+    const mine = await claim(kv, "lock:x", 600);
+    expect(mine).not.toBeNull();
+    expect(await claim(kv, "lock:x", 600)).toBeNull();
+    await kv.set("lock:x", "next-holder"); // my TTL ran out and someone else took it
+    await release(kv, "lock:x", mine);
+    expect(await kv.get("lock:x")).toBe("next-holder");
+  });
+
+  test("settle-now (force) settles an open night before its close, and only once", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const r = await tick(kv, rd, o(T0 + 1000, { force: true }));
+    expect(r).toMatchObject({ action: "settled", settled: 1 });
+    expect((await readMeta(kv, 1))?.status).toBe("settled");
+  });
+
+  test("a mirrored seal keeps the streak day of the night it started in", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    kv.afterHGetAll = { key: KEYS.seals(1), fn: async () => { await seal(kv, "t2_late", "late", presetPolicy("haggler"), { ...o(close1 - 1), clock: () => close1 + 1500 }); } };
+    await tick(kv, rd, o(close1 + 1000));
+    const d1 = streakSlot(close1), d2 = streakSlot(close1 + DAY_MS);
+    expect(await kv.bitfield(`streak:t2_late:${d1.year}`, "get", "u1", d1.day, "get", "u1", d2.day)).toEqual([1, 1]);
   });
 });

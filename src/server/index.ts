@@ -3,7 +3,7 @@ import type { Context as HonoContext } from "hono";
 import { getRequestListener } from "@hono/node-server";
 import { context, createServer, getServerPort, reddit, scheduler, settings } from "@devvit/web/server";
 import { kv, redditPort } from "./devvit.ts";
-import { closeStall, initState, nightRecord, readResult, readField, seal, tick, verifyNight, KEYS, type MarketOpts } from "./market.ts";
+import { closeStall, initState, nightRecord, publicField, readResult, readField, seal, tick, verifyNight, KEYS, type MarketOpts, type TickReport } from "./market.ts";
 import { PRESET_KEYS, presetPolicy, parsePolicy, type PresetKey } from "../shared/night.ts";
 import type { Hex } from "viem";
 import { isPlaytestSub } from "./guards.ts";
@@ -65,11 +65,17 @@ app.post("/api/close", async (c) => {
 });
 
 // ---------- scheduler ----------
-async function runTick(source: string) {
-  const o = await opts();
-  const r = await tick(kv, redditPort(), o);
-  log(`TICK ${source} ${JSON.stringify({ ...r, at: new Date(o.now).toISOString(), fast: !!o.closeEveryTick })}`);
-  return r;
+async function runTick(source: string, extra: Partial<MarketOpts> = {}): Promise<TickReport | { action: "error"; night: number; error: string }> {
+  const o = { ...(await opts()), ...extra };
+  try {
+    const r = await tick(kv, redditPort(), o);
+    log(`TICK ${source} ${JSON.stringify({ ...r, at: new Date(o.now).toISOString(), fast: !!o.closeEveryTick })}`);
+    return r;
+  } catch (e) {
+    const error = String((e as Error)?.message ?? e).slice(0, 300);
+    log(`TICK ${source} error ${JSON.stringify({ error, at: new Date(o.now).toISOString() })}`);
+    return { action: "error", night: Number((await kv.get(KEYS.current)) ?? 0), error };
+  }
 }
 
 app.post("/internal/scheduler/settle", async (c) => {
@@ -90,16 +96,15 @@ app.post("/internal/triggers/upgrade", async (c) => {
 // ---------- moderator menu ----------
 app.post("/internal/menu/open-now", async (c) => {
   const r = await runTick("menu");
+  if (r.action === "error") return toast(c, `holding at Night ${r.night}: ${r.error.slice(0, 80)}`);
   return toast(c, r.action === "settled" ? `Night ${r.settled} settled · Night ${r.opened} is open` : `Night ${r.night} is open`, "success");
 });
 
 app.post("/internal/menu/settle-now", async (c) => {
   if (!isPlaytestSub(context.subredditName) || (await settings.get<boolean>("allowManualSettle")) !== true)
     return toast(c, "settle-now runs only in a playtest sub with allowManualSettle on");
-  const o = await opts();
-  const r = await tick(kv, redditPort(), { ...o, closeEveryTick: true, now: Date.now() + 120_000 });
-  log(`TICK settle-now ${JSON.stringify(r)}`);
-  return toast(c, `settle-now: ${r.action} (night ${r.night})`, "success");
+  const r = await runTick("settle-now", { force: true });
+  return toast(c, `settle-now: ${r.action} (night ${r.night})`, r.action === "error" ? "neutral" : "success");
 });
 
 app.post("/internal/menu/export-night", async (c) => {
@@ -109,7 +114,7 @@ app.post("/internal/menu/export-night", async (c) => {
   if (!res || !seed) return toast(c, `night ${n} has no result`);
   const ok = verifyNight(n, seed as Hex, field, res.resultHash);
   log(`EVIDENCE-EXPORT night-${n} ${JSON.stringify({ redditors: res.redditors, house: res.house, resultHash: res.resultHash, recomputed: ok })}`);
-  const blob = Buffer.from(JSON.stringify({ night: n, seed, field, resultHash: res.resultHash })).toString("base64");
+  const blob = Buffer.from(JSON.stringify({ night: n, seed, field: publicField(field), resultHash: res.resultHash })).toString("base64");
   const parts = Math.ceil(blob.length / 4000);
   for (let i = 0; i < parts; i++) log(`EVIDENCE-FIELD night-${n} ${i + 1}/${parts} ${blob.slice(i * 4000, (i + 1) * 4000)}`);
   return toast(c, `night ${n} exported (${parts} chunks, recompute ${ok ? "matches" : "MISMATCH"})`, "success");
