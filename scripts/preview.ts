@@ -3,6 +3,7 @@
 // The fixture stalls below are local test data only (never shown in a live night).
 //   npx vite build && npx tsx scripts/preview.ts [port]      then open http://localhost:<port>/game.html
 //   GET /__as/<name>  switch the viewer (t2_<name>); /__as/- = logged out.  GET /__settle  settles the open night.
+//   PREVIEW_FIELD=house  seeds no fixture stalls: the 30 house stalls only, as on a real first night (README b-roll capture).
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
@@ -33,8 +34,11 @@ async function settle() {
   return tick(kv, rd, o());
 }
 
+const HOUSE_ONLY = process.env.PREVIEW_FIELD === "house";
+
 async function seedMarket() {
   await tick(kv, rd, o());
+  if (HOUSE_ONLY) return;
   for (const [i, [name, preset]] of FIXTURE.entries()) {
     clock += 1000;
     await seal(kv, `t2_${name}`, name, presetPolicy(preset), o());
@@ -107,5 +111,5 @@ createServer(async (req, res) => {
   }
 }).listen(port, async () => {
   await seedMarket();
-  console.log(`PREVIEW http://localhost:${port}/game.html  (night ${await kv.get(KEYS.current)}, ${FIXTURE.length} fixture stalls)`);
+  console.log(`PREVIEW http://localhost:${port}/game.html  (night ${await kv.get(KEYS.current)}, ${HOUSE_ONLY ? 0 : FIXTURE.length} fixture stalls)`);
 });
