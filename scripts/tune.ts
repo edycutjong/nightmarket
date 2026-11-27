@@ -35,7 +35,7 @@ const selection = runSet("selection");
 const heldOut = runSet("held-out");
 const bar = 24;
 const pass = [selection, heldOut].every((s) => Object.values(s).every((v) => (v as { top3_of_48: number }).top3_of_48 <= bar));
-const swapLog = "First run used thief-hunter as the 4th ticket (Night Watch): top-3 on 25/48 selection and 27/48 held-out seeds, over the 24 bar. Swapped, per seed-data.md, for the SEMALAM preset tit-for-tat (top-3 6/48 and 5/48 in the candidate run; night-nurse, copy-the-winner, late-bloomer also cleared the bar). Rules of every preset unchanged from SEMALAM; no seed or payoff was tuned.";
+const swapLog = "First run used thief-hunter as the 4th ticket (Night Watch): top-3 on 25/48 selection and 27/48 held-out seeds, over the 24 bar. Swapped, per seed-data.md, for the SEMALAM preset tit-for-tat (see the distributions below; night-nurse, copy-the-winner, late-bloomer also cleared the bar). Rules of every preset unchanged from SEMALAM; no seed or payoff was tuned.";
 const report = { what: "preset balance: 4 presets + 30 house, 48 seeds per set, field size 34", bar: `no preset top-3 on more than ${bar} of 48 seeds`, pass, swap_log: swapLog, selection, held_out: heldOut, at: new Date().toISOString() };
 mkdirSync("evidence", { recursive: true });
 writeFileSync("evidence/preset-balance.json", JSON.stringify(report, null, 2) + "\n");
