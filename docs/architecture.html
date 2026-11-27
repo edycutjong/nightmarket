@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semalam: Night Market · architecture</title>
+<meta name="description" content="How Semalam: Night Market runs on Reddit: webview, Hono server, Redis, Reddit API, scheduler and the engine ported from Semalam. Drawn from the code as built.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&amp;family=Bungee&amp;family=Martian+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: #1b1530; color: #f7e9cc; }
+body { font-family: 'Atkinson Hyperlegible', 'Segoe UI', sans-serif; }
+.frame { max-width: 1104px; margin: 0 auto; }
+/* The SVG keeps its readable width (min-width = viewBox width); narrow screens scroll it here, not the page. */
+.diagram-container { width: 100%; overflow-x: auto; }
+svg { width: 100%; min-width: 1104px; display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media print {
+  .diagram-container { overflow-x: visible; }
+  svg { min-width: 0; }
+}
+</style>
+</head>
+<body>
+<main class="frame">
+<h1 class="sr-only">How the Night Market runs: architecture as built</h1>
+<div class="diagram-container">
+<svg viewBox="0 0 1104 960" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+  <title id="architecture-title">How the Night Market runs: architecture as built</title>
+  <desc id="architecture-desc">Architecture of Semalam: Night Market, a Devvit Web app. Inside the Reddit post, a launch card and an expanded React game view call the server&#x27;s webview API. On the Devvit server, a Hono app routes those calls and the platform&#x27;s scheduler, install triggers and moderator menu into the nightly market, which settles each night at 08:00 UTC: it freezes the field, runs the night on the game engine ported from Semalam, opens the next night and its post, then sets the SETTLED flair and posts the board comment through the Reddit API, storing seals, fields, seeds, results, leaderboards and streaks in Redis. The game view runs the same engine to replay last night and check the result hash. Solidity contracts, the drand beacon and the LLM orders compiler stayed behind in Semalam.</desc>
+  <defs>
+    <marker id="nm-arrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#a89c8a"/>
+    </marker>
+    <marker id="nm-arrow-link" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#7c8cc4"/>
+    </marker>
+    <marker id="nm-arrow-ink" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0 0, 10 4, 0 8" fill="#f7e9cc"/>
+    </marker>
+  </defs>
+  <rect width="1104" height="960" fill="#1b1530"/>
+  <text x="24" y="52" fill="#a89c8a" font-size="11" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.14em">SEMALAM: NIGHT MARKET · ARCHITECTURE AS BUILT · 28 NOV 2026</text>
+  <text x="22" y="94" fill="#f7e9cc" font-size="32" font-family="'Bungee', 'Arial Black', sans-serif" letter-spacing="0.01em">How the night market runs</text>
+  <text x="24" y="126" fill="#a89c8a" font-size="15" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">One Devvit Web app: a React webview inside the post, a Hono server, Redis and the Reddit API, all around the game engine ported from Semalam.</text>
+  <rect x="24" y="184" width="256" height="340" rx="8" fill="#241c3e" stroke="#3a2f55" stroke-width="1" data-zone="client"/>
+  <text x="40" y="201" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.14em">IN THE POST · WEBVIEW</text>
+  <rect x="376" y="184" width="312" height="652" rx="8" fill="#241c3e" stroke="#3a2f55" stroke-width="1" data-zone="server"/>
+  <text x="392" y="201" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.14em">DEVVIT SERVER · HONO</text>
+  <rect x="784" y="184" width="296" height="652" rx="8" fill="#241c3e" stroke="#3a2f55" stroke-width="1" data-zone="platform"/>
+  <text x="800" y="201" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.14em">DEVVIT PLATFORM</text>
+  <rect x="24" y="564" width="256" height="208" rx="8" fill="none" stroke="rgba(247,233,204,0.42)" stroke-width="1" stroke-dasharray="6,4" data-zone="port"/>
+  <text x="40" y="581" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.14em">PORT BOUNDARY · MIT</text>
+  <path d="M 1032,220 V 168 Q 1032,160 1024,160 H 240 Q 232,160 232,168 V 220" fill="none" stroke="#7c8cc4" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#nm-arrow-link)" data-arrow="reddit-to-launch"/>
+  <rect x="573" y="138" width="118" height="16" rx="2" fill="#1b1530" data-label-mask="TONIGHT&#x27;S POST"/>
+  <text x="632" y="149.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TONIGHT&#x27;S POST</text>
+  <path d="M 152,332 V 396" fill="none" stroke="#a89c8a" stroke-width="1.4" marker-end="url(#nm-arrow)" data-arrow="launch-to-game"/>
+  <rect x="160" y="356" width="58" height="16" rx="2" fill="#241c3e" data-label-mask="EXPAND"/>
+  <text x="189" y="367.5" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EXPAND</text>
+  <path d="M 264,268 H 392" fill="none" stroke="#7c8cc4" stroke-width="1.4" marker-end="url(#nm-arrow-link)" data-arrow="launch-to-api"/>
+  <rect x="288" y="246" width="80" height="16" rx="2" fill="#1b1530" data-label-mask="INIT·KEEP"/>
+  <text x="328" y="257.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">INIT·KEEP</text>
+  <path d="M 264,444 H 304 Q 312,444 312,436 V 324 Q 312,316 320,316 H 392" fill="none" stroke="#7c8cc4" stroke-width="1.4" marker-end="url(#nm-arrow-link)" data-arrow="game-to-api"/>
+  <rect x="320" y="372" width="50" height="16" rx="2" fill="#1b1530" data-label-mask="FETCH"/>
+  <text x="345" y="383.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">FETCH</text>
+  <path d="M 532,348 V 396" fill="none" stroke="#a89c8a" stroke-width="1.4" marker-end="url(#nm-arrow)" data-arrow="api-to-market"/>
+  <path d="M 532,692 V 652" fill="none" stroke="#a89c8a" stroke-width="1.4" marker-end="url(#nm-arrow)" data-arrow="hooks-to-market"/>
+  <rect x="540" y="664" width="58" height="16" rx="2" fill="#241c3e" data-label-mask="TICK()"/>
+  <text x="569" y="675.5" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TICK()</text>
+  <path d="M 800,756 H 672" fill="none" stroke="#7c8cc4" stroke-width="1.4" marker-end="url(#nm-arrow-link)" data-arrow="scheduler-to-hooks"/>
+  <rect x="696" y="734" width="80" height="16" rx="2" fill="#1b1530" data-label-mask="HTTP POST"/>
+  <text x="736" y="745.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HTTP POST</text>
+  <path d="M 672,428 H 860 Q 868,428 868,420 V 348" fill="none" stroke="#7c8cc4" stroke-width="1.4" marker-end="url(#nm-arrow-link)" data-arrow="market-to-reddit"/>
+  <rect x="692" y="406" width="88" height="16" rx="2" fill="#1b1530" data-label-mask="POST·FLAIR"/>
+  <text x="736" y="417.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POST·FLAIR</text>
+  <path d="M 672,560 H 800" fill="none" stroke="#a89c8a" stroke-width="1.4" marker-end="url(#nm-arrow)" data-arrow="market-to-redis"/>
+  <rect x="692" y="538" width="88" height="16" rx="2" fill="#1b1530" data-label-mask="READ·WRITE"/>
+  <text x="736" y="549.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">READ·WRITE</text>
+  <path d="M 392,640 H 264" fill="none" stroke="#f7e9cc" stroke-width="1.6" marker-end="url(#nm-arrow-ink)" data-arrow="market-to-engine"/>
+  <rect x="299" y="618" width="58" height="16" rx="2" fill="#1b1530" data-label-mask="SETTLE"/>
+  <text x="328" y="629.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SETTLE</text>
+  <path d="M 208,508 V 600" fill="none" stroke="#f7e9cc" stroke-width="1.6" marker-end="url(#nm-arrow-ink)" data-arrow="game-to-engine"/>
+  <rect x="97" y="536" width="103" height="16" rx="2" fill="#1b1530" data-label-mask="REPLAY·CHECK"/>
+  <text x="148.5" y="547.5" fill="#b7ab98" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REPLAY·CHECK</text>
+  <g data-node="launch">
+  <rect x="40" y="220" width="224" height="112" rx="6" fill="#1b1530"/>
+  <rect x="40" y="220" width="224" height="112" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="52" y="232" width="55" height="16" rx="2" fill="none" stroke="rgba(247,233,204,0.72)" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="79.5" y="243.5" fill="rgba(247,233,204,0.72)" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">INLINE</text>
+  <text x="52" y="270" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Launch card</text>
+  <text x="52" y="292" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">launch.html</text>
+  <text x="52" y="310" fill="#c3b69f" font-size="13.5" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">inline card in tonight&#x27;s post</text>
+  </g>
+  <g data-node="game">
+  <rect x="40" y="396" width="224" height="112" rx="6" fill="#1b1530"/>
+  <rect x="40" y="396" width="224" height="112" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="52" y="408" width="70" height="16" rx="2" fill="none" stroke="rgba(247,233,204,0.72)" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="87.0" y="419.5" fill="rgba(247,233,204,0.72)" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">EXPANDED</text>
+  <text x="52" y="446" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Game view</text>
+  <text x="52" y="468" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">game.html · React</text>
+  <text x="52" y="486" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">whatif.worker.ts</text>
+  </g>
+  <g data-node="api">
+  <rect x="392" y="220" width="280" height="128" rx="6" fill="#1b1530"/>
+  <rect x="392" y="220" width="280" height="128" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="404" y="232" width="41" height="16" rx="2" fill="none" stroke="#7c8cc4" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="424.5" y="243.5" fill="#7c8cc4" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">HTTP</text>
+  <text x="404" y="270" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Webview API</text>
+  <text x="404" y="292" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">GET  /api/init /api/suggest</text>
+  <text x="404" y="310" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">GET  /api/night/:n</text>
+  <text x="404" y="328" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">POST /api/seal /keep /close</text>
+  </g>
+  <g data-node="market">
+  <rect x="392" y="396" width="280" height="256" rx="6" fill="#1b1530"/>
+  <rect x="392" y="396" width="280" height="256" rx="6" fill="#2e2335" stroke="#ffb547" stroke-width="1.6" data-role="bounds"/>
+  <rect x="404" y="408" width="62" height="16" rx="2" fill="none" stroke="#ffb547" stroke-opacity="0.7" stroke-width="0.9"/>
+  <text x="435.0" y="419.5" fill="#ffb547" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">NIGHTLY</text>
+  <text x="404" y="446" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Nightly market</text>
+  <text x="404" y="468" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace">market.ts · loop.ts</text>
+  <line x1="404" y1="484" x2="660" y2="484" stroke="rgba(255,181,71,0.30)" stroke-width="1"/>
+  <text x="404" y="506" fill="#ffb547" font-size="11" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.04em">08:00 UTC CLOSE · tick()</text>
+  <circle cx="413" cy="527.5" r="8.5" fill="none" stroke="#ffb547" stroke-width="1.1"/>
+  <text x="413" y="531.5" fill="#ffb547" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle">1</text>
+  <text x="430" y="532" fill="#f7e9cc" font-size="14" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">freeze the field, run the night</text>
+  <circle cx="413" cy="553.5" r="8.5" fill="none" stroke="#ffb547" stroke-width="1.1"/>
+  <text x="413" y="557.5" fill="#ffb547" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle">2</text>
+  <text x="430" y="558" fill="#f7e9cc" font-size="14" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">open Night N+1 and post it</text>
+  <circle cx="413" cy="579.5" r="8.5" fill="none" stroke="#ffb547" stroke-width="1.1"/>
+  <text x="413" y="583.5" fill="#ffb547" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle">3</text>
+  <text x="430" y="584" fill="#f7e9cc" font-size="14" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">SETTLED flair + board comment</text>
+  <line x1="404" y1="606" x2="660" y2="606" stroke="rgba(255,181,71,0.30)" stroke-width="1"/>
+  <text x="404" y="628" fill="#c3b69f" font-size="11" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.04em">PLAYERS · seal() · initView()</text>
+  </g>
+  <g data-node="hooks">
+  <rect x="392" y="692" width="280" height="128" rx="6" fill="#1b1530"/>
+  <rect x="392" y="692" width="280" height="128" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="404" y="704" width="48" height="16" rx="2" fill="none" stroke="rgba(247,233,204,0.72)" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="428.0" y="715.5" fill="rgba(247,233,204,0.72)" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">HOOKS</text>
+  <text x="404" y="742" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Platform endpoints</text>
+  <text x="404" y="764" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">/internal/scheduler/settle</text>
+  <text x="404" y="782" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">/internal/triggers/*</text>
+  <text x="404" y="800" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">/internal/menu/*</text>
+  </g>
+  <g data-node="reddit">
+  <rect x="800" y="220" width="264" height="128" rx="6" fill="#1b1530"/>
+  <rect x="800" y="220" width="264" height="128" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="812" y="232" width="55" height="16" rx="2" fill="none" stroke="#7c8cc4" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="839.5" y="243.5" fill="#7c8cc4" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">REDDIT</text>
+  <text x="812" y="270" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Reddit API</text>
+  <text x="812" y="292" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">submitCustomPost</text>
+  <text x="812" y="310" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">setPostFlair setUserFlair</text>
+  <text x="812" y="328" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">submitComment runAs APP</text>
+  </g>
+  <g data-node="redis">
+  <rect x="800" y="492" width="264" height="148" rx="6" fill="#1b1530"/>
+  <rect x="800" y="492" width="264" height="148" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="812" y="504" width="26" height="16" rx="2" fill="none" stroke="rgba(247,233,204,0.72)" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="825.0" y="515.5" fill="rgba(247,233,204,0.72)" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">KV</text>
+  <text x="812" y="542" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Redis</text>
+  <text x="812" y="564" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">night:{n}:seals · field</text>
+  <text x="812" y="582" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">night:{n}:seed · result</text>
+  <text x="812" y="600" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">stall:{u} · lb:night:{n}</text>
+  <text x="812" y="618" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">streak:{u}:{y} bitfield</text>
+  </g>
+  <g data-node="sched">
+  <rect x="800" y="692" width="264" height="128" rx="6" fill="#1b1530"/>
+  <rect x="800" y="692" width="264" height="128" rx="6" fill="#2b2248" stroke="rgba(247,233,204,0.30)" stroke-width="1" data-role="bounds"/>
+  <rect x="812" y="704" width="41" height="16" rx="2" fill="none" stroke="rgba(247,233,204,0.72)" stroke-opacity="0.55" stroke-width="0.9"/>
+  <text x="832.5" y="715.5" fill="rgba(247,233,204,0.72)" font-size="9" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.1em">CRON</text>
+  <text x="812" y="742" fill="#f7e9cc" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Scheduler + triggers</text>
+  <text x="812" y="764" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">settle-close   0 8 * * *</text>
+  <text x="812" y="782" fill="#c3b69f" font-size="12" font-family="'Martian Mono', ui-monospace, monospace" xml:space="preserve">settle-catchup */15 * * * *</text>
+  <text x="812" y="800" fill="#c3b69f" font-size="13.5" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">install + upgrade triggers, mod menu</text>
+  </g>
+  <g data-node="engine">
+  <rect x="40" y="600" width="224" height="156" rx="6" fill="#f7e9cc" data-role="bounds"/>
+  <line x1="50" y1="628" x2="254" y2="628" stroke="#2a2140" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="2,4"/>
+  <circle cx="40" cy="628" r="6" fill="#1b1530"/>
+  <circle cx="264" cy="628" r="6" fill="#1b1530"/>
+  <text x="152.0" y="618.5" fill="#2a2140" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">SEMALAM @ fad2f2b</text>
+  <text x="56" y="658" fill="#2a2140" font-size="18" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-weight="700">Semalam engine</text>
+  <text x="56" y="680" fill="#2a2140" font-size="12" font-family="'Martian Mono', ui-monospace, monospace">src/shared/sim</text>
+  <text x="56" y="698" fill="#2a2140" font-size="12" font-family="'Martian Mono', ui-monospace, monospace">src/shared/policy</text>
+  <text x="56" y="722" fill="#2a2140" font-size="13.5" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">300 turns · 30 house stalls</text>
+  <text x="56" y="740" fill="#2a2140" font-size="13.5" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif" font-style="italic">same seed → same result hash</text>
+  </g>
+  <text x="24" y="800" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.14em">LEFT BEHIND IN SEMALAM</text>
+  <text x="24" y="822" fill="#a89c8a" font-size="14" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">Solidity contracts · drand beacon</text>
+  <line x1="22" y1="817.5" x2="228.5" y2="817.5" stroke="#a89c8a" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="24" y="841" fill="#a89c8a" font-size="14" font-family="'Atkinson Hyperlegible', 'Segoe UI', sans-serif">LLM orders compiler</text>
+  <line x1="22" y1="836.5" x2="153.7" y2="836.5" stroke="#a89c8a" stroke-opacity="0.6" stroke-width="1"/>
+  <line x1="24" y1="876" x2="1080" y2="876" stroke="#3a2f55" stroke-width="1"/>
+  <line x1="24" y1="896" x2="50" y2="896" stroke="#7c8cc4" stroke-width="1.4"/>
+  <text x="60" y="900" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.08em">HTTP · REDDIT API</text>
+  <line x1="220.2" y1="896" x2="246.2" y2="896" stroke="#a89c8a" stroke-width="1.4"/>
+  <text x="256.2" y="900" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.08em">IN-PROCESS CALL</text>
+  <line x1="400.8" y1="896" x2="426.8" y2="896" stroke="#7c8cc4" stroke-width="1.2" stroke-dasharray="5,4"/>
+  <text x="436.8" y="900" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.08em">NEW POST IN FEED</text>
+  <line x1="589.2" y1="896" x2="615.2" y2="896" stroke="#f7e9cc" stroke-width="1.6"/>
+  <text x="625.2" y="900" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.08em">RUNS THE ENGINE</text>
+  <rect x="771.8" y="889" width="24" height="14" rx="3" fill="#2e2335" stroke="#ffb547" stroke-width="1.4"/>
+  <text x="805.8" y="900" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.08em">NIGHTLY SETTLE</text>
+  <rect x="944.6" y="889" width="24" height="14" rx="3" fill="none" stroke="rgba(247,233,204,0.42)" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="978.6" y="900" fill="#a89c8a" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.08em">PORT BOUNDARY</text>
+  <text x="24" y="936" fill="#8f8474" font-size="10" font-family="'Martian Mono', ui-monospace, monospace" letter-spacing="0.02em">Drawn from devvit.json · src/server/index.ts · market.ts · loop.ts · devvit.ts · src/client/*.tsx · PORT.md</text>
+</svg>
+</div>
+</main>
+</body>
+</html>
