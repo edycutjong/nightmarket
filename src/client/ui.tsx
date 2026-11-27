@@ -205,7 +205,7 @@ type StageProps = {
 };
 
 /** Turn schedule: the night plays in ~6.5 s and slows ×8 around the beats (the robberies against you + the decisive turn). */
-function schedule(beats: Beat[], turns: number) {
+export function schedule(beats: Beat[], turns: number) {
   const key = new Set<number>();
   const robbed = beats.filter((b) => b.kind === "robbed").sort((a, b) => a.delta - b.delta).slice(0, 5);
   for (const b of [...robbed, ...beats.filter((b) => b.kind === "decisive")]) for (let d = -2; d <= 3; d++) key.add(b.t + d);
@@ -213,6 +213,23 @@ function schedule(beats: Beat[], turns: number) {
   const cum: number[] = [];
   w.reduce((a, x, i) => ((cum[i] = a + x), a + x), 0);
   return { cum, total: cum[turns - 1] };
+}
+
+/** Photosensitivity guard (WCAG 2.3.1): a theft against you flashes the thief's lamp + the stage red, but a night with thefts on
+ *  consecutive turns would flash at up to ~30 Hz. Only robberies at least MIN_FLASH_MS of replay time apart flash (<= 3 Hz), and at
+ *  most MAX_FLASHES per night; the caption still names every theft. */
+export const MIN_FLASH_MS = 340;
+export const MAX_FLASHES = 8;
+export function flashTurns(beats: Beat[], sched: { cum: number[]; total: number }, durationMs: number): Set<number> {
+  const msAt = (turn: number) => ((sched.cum[turn - 1] ?? sched.total) / sched.total) * durationMs;
+  const keep = new Set<number>();
+  let last = -Infinity;
+  for (const b of beats.filter((x) => x.kind === "robbed").sort((x, y) => x.t - y.t)) {
+    if (keep.size >= MAX_FLASHES) break;
+    const ms = msAt(b.t);
+    if (ms - last >= MIN_FLASH_MS) keep.add(b.t), (last = ms);
+  }
+  return keep;
 }
 
 export function Stage({ res, field, youId, youText, beats, robber, onDone, durationMs = 6500 }: StageProps) {
@@ -225,6 +242,7 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
     return res.field.map((_, k) => ({ text: k === i ? youText : text[k], house: stalls[k].house }));
   }, [res, field, i, youText]);
   const sched = useMemo(() => schedule(beats, turns), [beats, turns]);
+  const flashes = useMemo(() => flashTurns(beats, sched, durationMs), [beats, sched, durationMs]);
   const [t, setT] = useState(() => (reducedMotion() ? turns : 1));
   const done = useRef(false);
   const raf = useRef(0);
@@ -262,6 +280,7 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
   const delta = row.coins[i] - prev;
   const beat = end ? undefined : beats.find((b) => b.t === t);
   const robbedNow = beat?.kind === "robbed";
+  const flashNow = robbedNow && flashes.has(t); // the red flash is rate-limited; the caption still names every theft
   const who = (k: number) => `${labels[k]?.house ? "HOUSE · " : ""}${labels[k]?.text}`;
   const caption = end
     ? worst && worst.p >= 0
@@ -283,8 +302,8 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
   };
   return (
     <section className={`stage-wrap${end ? " is-end" : ""}`} aria-label="your night, time-lapsed">
-      <LampCanopy res={res} t={t} you={i} flash={robbedNow || robberEnd ? [p] : undefined} />
-      <div className={`stage${robbedNow ? " is-robbed" : ""}`}>
+      <LampCanopy res={res} t={t} you={i} flash={flashNow || robberEnd ? [p] : undefined} />
+      <div className={`stage${flashNow ? " is-robbed" : ""}`}>
         <div className="stage-side">
           <Awning text={labels[i].text} house={false} you />
           {!end && <ActPill a={row.act[i]} />}
@@ -292,7 +311,7 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
         <div className="stage-side">
           {p >= 0 && (!end || robberEnd) ? (
             <>
-              <Awning text={labels[p].text} house={labels[p].house} robber={robbedNow || robberEnd} />
+              <Awning text={labels[p].text} house={labels[p].house} robber={flashNow || robberEnd} />
               {end ? <span className="act act-robbed display">ROBBED YOU</span> : <ActPill a={row.act[p]} />}
             </>
           ) : (
