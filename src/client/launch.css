@@ -21,8 +21,14 @@ html, body { height: 100%; overflow: hidden; }
 .line { margin: 0; font-size: 14px; }
 .counts { margin: 0; font-size: 13px; }
 .ticket-cta { background: var(--paper); color: var(--paper-ink); border: 0; border-radius: 8px; padding: 12px; font-size: 16px; background-image: radial-gradient(circle at 0 50%, var(--bg) 6px, transparent 6.5px), radial-gradient(circle at 100% 50%, var(--bg) 6px, transparent 6.5px); }
+.ticket-cta { transition: transform 120ms ease-out; }
 .ticket-cta:active { transform: translateY(1px); }
-.keep { background: transparent; color: var(--after); border: 1px solid var(--after); border-radius: 8px; padding: 8px; font-size: 12px; }
+.keep { background: transparent; color: var(--after); border: 1px solid var(--after); border-radius: 8px; padding: 14px 8px; min-height: 44px; font-size: 12px; transition: background 120ms ease-out, opacity 120ms ease-out; }
+.keep:active { opacity: 0.7; }
+.keep:disabled { opacity: 0.6; }
 .footer { margin: 0; font-size: 12px; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .lamp { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lamp { animation: none; } .ticket-cta, .keep { transition: none; } }
+@media (hover: hover) { .ticket-cta:hover { transform: translateY(-2px); } .keep:hover { background: rgba(255, 181, 71, 0.12); } }
 .tonight { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--after); }
+.tonight b { display: block; font-weight: 700; color: var(--after); }
+.tonight { color: var(--muted); }

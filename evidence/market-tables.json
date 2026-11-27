@@ -1,5 +1,5 @@
 {
-  "tuning": "Draft tables failed the bar (harvest 5, festival 3, payday 2, sale 2, quiet 2 of 48; base 1). Revised by trying a fixed short list of smaller variants per table on the same 48 derived seeds and keeping the first that passed: harvest [3,2,4,-2], festival [2,2,6,-3], payday [4,-4,7,-1], sale = harvest GATHER row + festival SHARE row, quiet = STEAL row [3,-2,5,-1] only. Selection on these 48 seeds is disclosed; the bar is a tuning screen, not a held-out claim. The base table is the frozen engine PAYOFF (1/48 here, matching its own record).",
+  "tuning": "Draft tables failed the bar (harvest 5, festival 3, payday 2, sale 2, quiet 2 of 48; base 1). Revised by trying a fixed short list of smaller variants per table on the same 48 derived seeds and keeping the first that passed: harvest [3,2,4,-2], festival [2,2,6,-3], payday [4,-4,7,-1], sale = harvest GATHER row + festival SHARE row, quiet = STEAL row [3,-2,5,-1] only. Selection on these 48 seeds is disclosed; the bar is a tuning screen, not a held-out claim. Round 2 (QA found Haggler top-3 on 27/48 selection seeds under harvest and sale, over the 24 bar used for tickets): harvest and sale GATHER row changed to [2,3,4,-2] (sale keeps SHARE [2,2,6,-3]); chosen by pure wins <= 1 on selection and Haggler/tickets <= 24 on both seed sets. Held-out pure-action wins are reported per table and are 1-3 of 48 (selection 1 each): the screen overfits a little, say so. The base table is the frozen engine PAYOFF (1/48 here, matching its own record).",
   "what": "tonight's market tables (N1): pure-action wins over 48 seeds, 30 house + the 8 SEMALAM presets",
   "bar": "pure-action stall wins at most 1 of 48 nights, per table",
   "pass": true,
@@ -8,6 +8,7 @@
       "label": "OPENING BELL",
       "line": "the usual market",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 2,
       "pass": true,
       "winners": {
         "thief-hunter": 8,
@@ -31,27 +32,30 @@
       "label": "HARVEST",
       "line": "gathering pays more",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 3,
       "pass": true,
       "winners": {
-        "house-13": 14,
-        "generous-neighbour": 6,
-        "thief-hunter": 5,
-        "house-09": 5,
-        "house-12": 5,
-        "house-25": 4,
-        "house-14": 3,
+        "house-13": 10,
+        "house-09": 8,
+        "house-12": 7,
+        "thief-hunter": 6,
+        "house-25": 5,
+        "generous-neighbour": 3,
         "late-bloomer": 2,
+        "house-14": 2,
         "house-03": 1,
         "tit-for-tat": 1,
         "house-27": 1,
+        "rob-the-rich": 1,
         "house-19": 1
       },
-      "distinct_winners": 12
+      "distinct_winners": 13
     },
     "watch": {
       "label": "NIGHT WATCH",
       "line": "guards get paid",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 2,
       "pass": true,
       "winners": {
         "thief-hunter": 11,
@@ -73,6 +77,7 @@
       "label": "FESTIVAL",
       "line": "sharing pays more",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 2,
       "pass": true,
       "winners": {
         "thief-hunter": 9,
@@ -95,6 +100,7 @@
       "label": "PAYDAY",
       "line": "thieves smell money",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 3,
       "pass": true,
       "winners": {
         "house-09": 8,
@@ -118,20 +124,21 @@
       "label": "LANTERN SALE",
       "line": "gathering and sharing both pay more",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 2,
       "pass": true,
       "winners": {
-        "house-13": 12,
-        "generous-neighbour": 7,
-        "thief-hunter": 6,
-        "house-09": 6,
-        "house-12": 6,
+        "house-12": 9,
+        "house-09": 9,
+        "house-13": 8,
+        "thief-hunter": 7,
         "house-25": 3,
-        "house-19": 2,
+        "generous-neighbour": 3,
+        "late-bloomer": 2,
+        "tit-for-tat": 2,
         "house-14": 2,
-        "late-bloomer": 1,
         "house-03": 1,
-        "tit-for-tat": 1,
-        "house-27": 1
+        "house-27": 1,
+        "house-19": 1
       },
       "distinct_winners": 12
     },
@@ -139,6 +146,7 @@
       "label": "QUIET NIGHT",
       "line": "thefts pay less",
       "pure_action_wins_of_48": 1,
+      "held_out_pure_action_wins_of_48": 2,
       "pass": true,
       "winners": {
         "thief-hunter": 8,
@@ -158,5 +166,5 @@
       "distinct_winners": 13
     }
   },
-  "at": "2026-11-27T14:58:51.629Z"
+  "at": "2026-11-27T15:15:17.397Z"
 }

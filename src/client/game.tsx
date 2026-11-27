@@ -10,7 +10,7 @@ import { PRESET_KEYS, PRESET_LABEL, PRESET_READBACK, presetPolicy, type PresetKe
 import { ACTIONS, CONDITIONS, Policy, canonical, shadowed } from "../shared/policy/index.ts";
 import type { NightResult } from "../shared/sim/index.ts";
 import { effectLine, practiceField, reportLine, robbedLine, robberLine, storyOf, theftCaptions, traceNight, type Story } from "../shared/story.ts";
-import { tableLine } from "../shared/tables.ts";
+import { tableLabel, tableTail } from "../shared/tables.ts";
 import { ACTION_CHIP, ruleChip, suggestAsync, TURN_AFTER_N, type Suggestion } from "../shared/whatif.ts";
 import WhatIfWorker from "./whatif.worker.ts?worker&inline";
 import { countdown, getInit, getNight, getSuggest, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
@@ -112,6 +112,7 @@ function Game() {
   const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number } | null>(null);
   const [closed, setClosed] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [origin, setOrigin] = useState<number | null>(null); // the rank before any what-if (the delta's baseline)
   const suggJob = useRef(0);
   const [suggMs, setSuggMs] = useState<number | null>(null);
@@ -263,6 +264,7 @@ function Game() {
     const r = await postSeal(k ? { preset: k } : { policy }).catch((e): SealReply => ({ error: String(e) }));
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(r.error ?? "seal failed"), undefined);
+    safe(() => sessionStorage.removeItem(DRAFT_KEY), undefined);
     setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0 });
     setClosed(false);
     setScreen("sealed");
@@ -284,7 +286,8 @@ function Game() {
     if (busy) return;
     if (!confirmClose) {
       setConfirmClose(true); // one-tap destructive → a second tap within 4 s confirms
-      setTimeout(() => setConfirmClose(false), 4000);
+      if (confirmTimer.current) clearTimeout(confirmTimer.current);
+      confirmTimer.current = setTimeout(() => setConfirmClose(false), 4000);
       return;
     }
     setConfirmClose(false);
@@ -328,7 +331,7 @@ function Game() {
           </>
         )}
       </span>
-      <span className="data tonight">TONIGHT: {tableLine(init.tableId)}</span>
+      <span className="data tonight"><b>TONIGHT · {tableLabel(init.tableId)}</b> {tableTail(init.tableId)}</span>
     </header>
   );
 
@@ -509,7 +512,7 @@ function Game() {
                 : cold
                 ? "practice uses last night's real stalls, with your edited stall in it"
                 : "last night's market, with you in it"}
-            {!breakfast && init && rec.meta.tableId !== init.tableId && ` · played on last night's table: ${tableLine(rec.meta.tableId)}`}
+            {!breakfast && init && rec.meta.tableId !== init.tableId && <><br />Played on last night's table ({tableLabel(rec.meta.tableId)}), not tonight's.</>}
           </p>
           <p className={`robber${st.topRobber ? "" : " kind"}`}>{st.topRobber ? "" : "🏮 "}{robberLine(st)}</p>
           <p>{breakfast ? robbedLine(st) : effectLine(st)}</p>
@@ -541,7 +544,7 @@ function Game() {
               {/* the real night only — never a what-if rank */}
               <button type="button" className="link" onClick={() => share({ n: rec.night, stall: (baseRun ?? run).id }, `I finished #${(baseRun ?? run).story.rank} of ${(baseRun ?? run).story.fieldSize} in the night market`)}>Share</button>
               <button type="button" className="link" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
-              {(init?.me?.lampLeftOn || init?.me?.sealedTonight || init?.me?.keepable) && !init?.me?.closed && (
+              {(init?.me?.lampLeftOn || init?.me?.sealedTonight || init?.me?.sealedNext || init?.me?.keepable) && !init?.me?.closed && (
                 <button type="button" className="link" onClick={async () => { await onClose(); }}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
               )}
               <button type="button" className="link" onClick={() => setScreen("pick")}>try another ticket</button>
@@ -594,14 +597,14 @@ function Game() {
               "seal tomorrow too to start a streak"
             )}
           </p>
-          <p className="muted">closes in <span className="data">{countdown(init.closesAt, now)}</span> · breakfast is the replay of who robbed you</p>
+          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.night - 1} is still being counted · results by {resultsBy(init.closesAt)}</> : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>} · breakfast is the replay of who robbed you</p>
         </Ticket>
         <button type="button" className="cta" onClick={() => share({ n: sealed.night, invite: 1 }, `I opened a stall for Night ${sealed.night}. Come rob me.`)}>
           SHARE AN INVITE
         </button>
         {sealNote}
         <div className="quiet-row">
-          <button type="button" className="link" onClick={() => context.subredditName && safe(() => navigateTo(`https://www.reddit.com/r/${context.subredditName}`), undefined)}>Join the sub</button>
+          <button type="button" className="link" onClick={() => (context.subredditName ? safe(() => navigateTo(`https://www.reddit.com/r/${context.subredditName}`), undefined) : safe(() => showToast("open this post from the subreddit to join it"), undefined))}>Join the sub</button>
           <button type="button" className="link" onClick={onClose}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
         </div>
       </main>

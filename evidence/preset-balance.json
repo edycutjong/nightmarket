@@ -63,5 +63,443 @@
       "mean_rank": 14.9
     }
   },
-  "at": "2026-11-27T14:57:12.130Z"
+  "per_table_note": "the bar is judged on base (spec); non-base tables are distributions",
+  "per_table_worst_top3_of_48": 18,
+  "per_table": {
+    "base": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 13,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 5.5
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 19,
+          "best": 4,
+          "worst": 34,
+          "mean_rank": 18.6
+        },
+        "pickpocket": {
+          "top3_of_48": 3,
+          "median_rank": 19,
+          "best": 2,
+          "worst": 34,
+          "mean_rank": 17.6
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 14,
+          "best": 1,
+          "worst": 31,
+          "mean_rank": 14.6
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 13,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 5.8
+        },
+        "steady-hand": {
+          "top3_of_48": 1,
+          "median_rank": 19,
+          "best": 3,
+          "worst": 33,
+          "mean_rank": 18
+        },
+        "pickpocket": {
+          "top3_of_48": 3,
+          "median_rank": 20,
+          "best": 3,
+          "worst": 34,
+          "mean_rank": 19.3
+        },
+        "tit-for-tat": {
+          "top3_of_48": 4,
+          "median_rank": 14,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 14.9
+        }
+      }
+    },
+    "harvest": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 18,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 19,
+          "mean_rank": 5.2
+        },
+        "steady-hand": {
+          "top3_of_48": 2,
+          "median_rank": 17,
+          "best": 2,
+          "worst": 33,
+          "mean_rank": 18
+        },
+        "pickpocket": {
+          "top3_of_48": 3,
+          "median_rank": 16,
+          "best": 2,
+          "worst": 34,
+          "mean_rank": 17.3
+        },
+        "tit-for-tat": {
+          "top3_of_48": 6,
+          "median_rank": 14,
+          "best": 1,
+          "worst": 31,
+          "mean_rank": 15.3
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 16,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 5.1
+        },
+        "steady-hand": {
+          "top3_of_48": 1,
+          "median_rank": 19,
+          "best": 3,
+          "worst": 32,
+          "mean_rank": 17.6
+        },
+        "pickpocket": {
+          "top3_of_48": 2,
+          "median_rank": 18,
+          "best": 3,
+          "worst": 34,
+          "mean_rank": 18.8
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 14,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 15.5
+        }
+      }
+    },
+    "watch": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 17,
+          "median_rank": 4,
+          "best": 1,
+          "worst": 20,
+          "mean_rank": 5.4
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 21,
+          "best": 4,
+          "worst": 34,
+          "mean_rank": 20.5
+        },
+        "pickpocket": {
+          "top3_of_48": 4,
+          "median_rank": 23,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 20.2
+        },
+        "tit-for-tat": {
+          "top3_of_48": 6,
+          "median_rank": 17,
+          "best": 1,
+          "worst": 31,
+          "mean_rank": 16
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 18,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 18,
+          "mean_rank": 5.9
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 22,
+          "best": 4,
+          "worst": 30,
+          "mean_rank": 20.6
+        },
+        "pickpocket": {
+          "top3_of_48": 3,
+          "median_rank": 23,
+          "best": 3,
+          "worst": 34,
+          "mean_rank": 21.5
+        },
+        "tit-for-tat": {
+          "top3_of_48": 4,
+          "median_rank": 14,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 15.4
+        }
+      }
+    },
+    "festival": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 15,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 19,
+          "mean_rank": 5.6
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 20,
+          "best": 5,
+          "worst": 34,
+          "mean_rank": 20
+        },
+        "pickpocket": {
+          "top3_of_48": 0,
+          "median_rank": 22,
+          "best": 4,
+          "worst": 34,
+          "mean_rank": 19.8
+        },
+        "tit-for-tat": {
+          "top3_of_48": 6,
+          "median_rank": 11,
+          "best": 1,
+          "worst": 31,
+          "mean_rank": 12.9
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 13,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 19,
+          "mean_rank": 6
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 20,
+          "best": 5,
+          "worst": 33,
+          "mean_rank": 19.3
+        },
+        "pickpocket": {
+          "top3_of_48": 0,
+          "median_rank": 22,
+          "best": 4,
+          "worst": 34,
+          "mean_rank": 21
+        },
+        "tit-for-tat": {
+          "top3_of_48": 6,
+          "median_rank": 11,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 12.6
+        }
+      }
+    },
+    "payday": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 14,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 5.4
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 18,
+          "best": 6,
+          "worst": 34,
+          "mean_rank": 18.6
+        },
+        "pickpocket": {
+          "top3_of_48": 3,
+          "median_rank": 14,
+          "best": 2,
+          "worst": 34,
+          "mean_rank": 17.4
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 14,
+          "best": 1,
+          "worst": 30,
+          "mean_rank": 14.3
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 13,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 6
+        },
+        "steady-hand": {
+          "top3_of_48": 1,
+          "median_rank": 19,
+          "best": 3,
+          "worst": 31,
+          "mean_rank": 18.1
+        },
+        "pickpocket": {
+          "top3_of_48": 2,
+          "median_rank": 20,
+          "best": 2,
+          "worst": 34,
+          "mean_rank": 19.4
+        },
+        "tit-for-tat": {
+          "top3_of_48": 4,
+          "median_rank": 13,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 14.6
+        }
+      }
+    },
+    "sale": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 18,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 18,
+          "mean_rank": 5.3
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 20,
+          "best": 6,
+          "worst": 33,
+          "mean_rank": 19.5
+        },
+        "pickpocket": {
+          "top3_of_48": 0,
+          "median_rank": 16,
+          "best": 4,
+          "worst": 34,
+          "mean_rank": 18
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 12,
+          "best": 1,
+          "worst": 31,
+          "mean_rank": 13.6
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 14,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 5.5
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 20,
+          "best": 4,
+          "worst": 32,
+          "mean_rank": 18.9
+        },
+        "pickpocket": {
+          "top3_of_48": 0,
+          "median_rank": 21,
+          "best": 5,
+          "worst": 34,
+          "mean_rank": 21.5
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 12,
+          "best": 1,
+          "worst": 34,
+          "mean_rank": 13.3
+        }
+      }
+    },
+    "quiet": {
+      "selection": {
+        "haggler": {
+          "top3_of_48": 17,
+          "median_rank": 5,
+          "best": 1,
+          "worst": 17,
+          "mean_rank": 5.1
+        },
+        "steady-hand": {
+          "top3_of_48": 0,
+          "median_rank": 18,
+          "best": 5,
+          "worst": 33,
+          "mean_rank": 18.6
+        },
+        "pickpocket": {
+          "top3_of_48": 1,
+          "median_rank": 19,
+          "best": 2,
+          "worst": 34,
+          "mean_rank": 18.9
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 13,
+          "best": 1,
+          "worst": 31,
+          "mean_rank": 14.7
+        }
+      },
+      "held_out": {
+        "haggler": {
+          "top3_of_48": 16,
+          "median_rank": 6,
+          "best": 1,
+          "worst": 15,
+          "mean_rank": 5.5
+        },
+        "steady-hand": {
+          "top3_of_48": 2,
+          "median_rank": 18,
+          "best": 3,
+          "worst": 31,
+          "mean_rank": 17.5
+        },
+        "pickpocket": {
+          "top3_of_48": 1,
+          "median_rank": 20,
+          "best": 3,
+          "worst": 34,
+          "mean_rank": 19.3
+        },
+        "tit-for-tat": {
+          "top3_of_48": 5,
+          "median_rank": 13,
+          "best": 1,
+          "worst": 32,
+          "mean_rank": 14.5
+        }
+      }
+    }
+  },
+  "at": "2026-11-27T15:15:19.395Z"
 }

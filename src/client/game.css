@@ -6,7 +6,8 @@
 .small { font-size: 13px; }
 .tiny { font-size: 11px; }
 p { margin: 0; line-height: 1.4; }
-.link { background: none; border: 0; color: var(--after); text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; min-height: 32px; }
+.link { background: none; border: 0; color: var(--after); text-decoration: underline; text-underline-offset: 3px; padding: 10px 6px; min-height: 44px; transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.link:active { opacity: 0.7; transform: translateY(1px); }
 .cta { width: 100%; background: var(--after); color: var(--paper-ink); border: 0; border-radius: 10px; padding: 14px 10px; font-family: var(--font-display); font-size: 16px; letter-spacing: 0.02em; box-shadow: 0 3px 0 #b97a1c; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
 .cta:active { transform: translateY(2px); box-shadow: 0 1px 0 #b97a1c; }
 .cta:disabled { opacity: 0.6; }
@@ -23,6 +24,8 @@ p { margin: 0; line-height: 1.4; }
 .awning.is-house .awning-name { color: var(--muted); }
 .awning.is-you { box-shadow: 0 0 0 2px var(--after); }
 .awning.is-you .awning-canvas { background: repeating-linear-gradient(90deg, var(--after) 0 10px, var(--paper) 10px 20px); }
+button.awning { transition: transform 120ms ease-out, filter 120ms ease-out; }
+button.awning:active { transform: scale(0.97); }
 button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2px; }
 
 .street { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -86,7 +89,8 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
 /* ---------- what-if ---------- */
 .whatif { display: flex; flex-direction: column; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { background: var(--bg-lift); color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 10px; font-size: 13px; min-height: 32px; }
+.chip { background: var(--bg-lift); color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 10px 12px; font-size: 13px; min-height: 44px; transition: transform 120ms ease-out, background 120ms ease-out, border-color 120ms ease-out; }
+.chip:active { transform: scale(0.97); }
 .chip.base { color: var(--muted); }
 .chip.add { border-style: dashed; }
 .chip.shadowed { text-decoration: line-through; opacity: 0.7; }
@@ -94,14 +98,24 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
 .chip.suggested { animation: chip-in 280ms ease-out both; }
 @keyframes chip-in { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 .add-rule { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
-.add-rule select { background: var(--bg-lift); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 6px; font: inherit; max-width: 100%; }
+.add-rule select { background: var(--bg-lift); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 8px; min-height: 44px; font: inherit; max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   .stamp, .chip.suggested { animation: none; }
-  .lamp, .cta, .ticket.preset { transition: none; }
+  .lamp, .cta, .ticket.preset, .link, .chip, button.awning, .stage { transition: none; }
 }
 .ticket .muted { color: var(--paper-ink); opacity: 0.72; }
 .sealed-line { text-align: center; color: var(--before); }
 .sealed-line .display { color: var(--before); margin-right: 4px; }
 .top { flex-wrap: wrap; }
-.top .tonight { flex-basis: 100%; font-size: 12px; letter-spacing: 0.04em; color: var(--after); }
+.top .tonight { flex-basis: 100%; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+
+/* hover feedback only where a real pointer exists (Reddit desktop); touch gets :active above */
+@media (hover: hover) {
+  .cta:hover:not(:disabled) { filter: brightness(1.08); }
+  .ticket.preset:hover, .ticket-cta:hover { transform: translateY(-2px); }
+  .link:hover { text-decoration-thickness: 2px; }
+  .chip:hover { border-color: var(--after); }
+  button.awning:hover { filter: brightness(1.12); }
+}
+.top .tonight b { display: block; font-weight: 700; color: var(--after); }

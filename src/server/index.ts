@@ -134,7 +134,7 @@ app.post("/internal/menu/export-night", async (c) => {
   if (!res || !seed) return toast(c, `night ${n} has no result`);
   const ok = verifyNight(n, seed as Hex, field, res.resultHash, res.tableId);
   log(`EVIDENCE-EXPORT night-${n} ${JSON.stringify({ redditors: res.redditors, house: res.house, resultHash: res.resultHash, recomputed: ok })}`);
-  const blob = Buffer.from(JSON.stringify({ night: n, seed, field: publicField(field), resultHash: res.resultHash })).toString("base64");
+  const blob = Buffer.from(JSON.stringify({ night: n, seed, tableId: res.tableId, field: publicField(field), resultHash: res.resultHash })).toString("base64");
   const parts = Math.ceil(blob.length / 4000);
   for (let i = 0; i < parts; i++) log(`EVIDENCE-FIELD night-${n} ${i + 1}/${parts} ${blob.slice(i * 4000, (i + 1) * 4000)}`);
   return toast(c, `night ${n} exported (${parts} chunks, recompute ${ok ? "matches" : "MISMATCH"})`, "success");
