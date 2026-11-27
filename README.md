@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/icon.svg" alt="Semalam: Night Market icon" width="144">
   <h1>Semalam: Night Market 🏮</h1>
-  <p><em>Write three rules before bed. At the nightly close every redditor's stall trades. At breakfast, watch who robbed you.</em></p>
+  <p><em>Pick your rules before bed. At the nightly close every redditor's stall trades. At breakfast, watch who robbed you.</em></p>
   <img src="docs/broll.gif" alt="Semalam: Night Market — recorded from the real build on a local preview, not filmed inside Reddit. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38×." width="100%">
   <p><sub>Recorded from the real built webview on a local preview harness with the house field (30 house stalls plus one player), at 1× speed. Not filmed inside Reddit.</sub></p>
 
@@ -45,7 +45,7 @@ A daily game is usually a solo puzzle you share a result of. A strategy game aga
 
 ### The Solution
 A **daily strategy game where the whole subreddit is the opponent.** Once a day you pick a ticket and tweak it (up to three rules
-in total) for your market stall. When the night closes, every redditor's stall trades against every other for 300 turns, using the
+in total) for your market stall. When the night closes, every redditor's stall is paired with a neighbour each turn for 300 turns, under the
 same deterministic engine for everyone. The next morning you open the post and **watch the replay of who robbed you**,
 with usernames on every awning.
 
