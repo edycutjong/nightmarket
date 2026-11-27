@@ -14,7 +14,7 @@ import {
   playerId,
   type FieldStall,
 } from "../shared/night.ts";
-import type { Policy } from "../shared/policy/index.ts";
+import { Policy } from "../shared/policy/index.ts";
 
 /** The subset of Devvit's redis client the market uses. */
 export interface KV {
@@ -49,6 +49,8 @@ export type MarketOpts = {
   closeEveryTick?: boolean;
   log?: (line: string) => void;
   randomSeed?: () => Hex;
+  /** a fresh clock for re-checks after awaits (defaults to the fixed `now`) */
+  clock?: () => number;
 };
 
 export type Meta = {
@@ -90,12 +92,11 @@ const K = {
   result: (n: number) => `night:${n}:result`,
   lb: (n: number) => `lb:night:${n}`,
   lock: (n: number) => `lock:settle:${n}`,
-  opening: (n: number) => `opening:${n}`,
+  postLock: (n: number) => `lock:post:${n}`,
   intent: (n: number) => `post-intent:${n}`,
   flairDone: (n: number) => `flair:done:${n}`,
   board: (n: number) => `board:${n}`,
   tries: (n: number) => `tries:${n}`,
-  statsApplied: (n: number) => `stats:applied:${n}`,
   flairAt: (n: number) => `flair:post:${n}:at`,
   stall: (u: string) => `stall:${u}`,
   stats: (u: string) => `user:${u}:stats`,
@@ -143,12 +144,15 @@ export const postTitle = (n: number, prev?: StoredResult | null): string => {
   return `Night ${n} · ${prev.lantern.label} held the lantern${prev.lantern.carried ? " · lamp left on" : ""}`;
 };
 
-/** Opens night n (meta + seed) exactly once; a retry reuses the stored seed + commit. */
+/**
+ * Opens night n (seed + meta). Safe to repeat and to race: the seed is SET NX and re-read, so every caller derives the
+ * same commit from the stored seed, and a crash between the two writes is repaired by the next call.
+ */
 async function openNight(kv: KV, n: number, closesAtMs: number, o: MarketOpts): Promise<void> {
   if (await kv.exists(K.meta(n))) return;
-  if (!(await claim(kv, K.opening(n)))) return;
-  const seed = (o.randomSeed ?? defaultSeed)();
-  await kv.set(K.seed(n), seed);
+  await kv.set(K.seed(n), (o.randomSeed ?? defaultSeed)(), { nx: true });
+  const seed = (await kv.get(K.seed(n))) as Hex;
+  if (await kv.exists(K.meta(n))) return;
   await kv.hSet(K.meta(n), {
     opensAt: String(o.now),
     closesAt: String(closesAtMs),
@@ -164,6 +168,19 @@ async function sealedCount(kv: KV, n: number) {
 
 /** Ensures night n has a post: post-intent guard + newest-posts lookup, so a retry never makes a second post. */
 async function ensurePost(kv: KV, rd: RedditPort, n: number, o: MarketOpts): Promise<string | undefined> {
+  const first = await readMeta(kv, n);
+  if (!first) return undefined;
+  if (first.postId) return first.postId;
+  // one creator at a time (install, upgrade, cron, menu can all race here for Night 1)
+  if (!(await claim(kv, K.postLock(n), 120))) return undefined;
+  try {
+    return await createOrRecoverPost(kv, rd, n, o);
+  } finally {
+    await kv.del(K.postLock(n));
+  }
+}
+
+async function createOrRecoverPost(kv: KV, rd: RedditPort, n: number, o: MarketOpts): Promise<string | undefined> {
   const meta = await readMeta(kv, n);
   if (!meta) return undefined;
   if (meta.postId) return meta.postId;
@@ -204,13 +221,17 @@ export async function readField(kv: KV, n: number): Promise<FieldStall[]> {
 }
 
 /** field(N) = fresh seals for N ∪ carried redditor stalls from the immutable night:{N-1}:field ∪ the 30 house stalls. */
-export async function buildField(kv: KV, n: number, closesAtMs: number): Promise<FieldStall[]> {
+export async function buildField(kv: KV, n: number, closesAtMs: number, log?: (l: string) => void): Promise<FieldStall[]> {
   const out: FieldStall[] = [];
   const seals = await kv.hGetAll(K.seals(n));
   const sealedUsers = new Set<string>();
   for (const [userId, raw] of Object.entries(seals)) {
     const s = JSON.parse(raw) as { policy: Policy; username: string; sealedAt: number };
     sealedUsers.add(userId);
+    if (!Policy.safeParse(s.policy).success) {
+      log?.(`FIELD night-${n} dropped an invalid stored policy for ${userId}`);
+      continue;
+    }
     out.push({ id: playerId(userId), policy: s.policy, label: `u/${s.username}`, house: false, carried: false, sealedNight: n, sealedAt: s.sealedAt, userId });
   }
   if (n > 0) {
@@ -229,7 +250,14 @@ export async function buildField(kv: KV, n: number, closesAtMs: number): Promise
 async function countNight(kv: KV, n: number, meta: Meta, o: MarketOpts): Promise<StoredResult> {
   const seed = (await kv.get(K.seed(n))) as Hex | undefined;
   if (!seed) throw new Error(`night ${n}: seed missing`);
-  const field = await buildField(kv, n, meta.closesAt);
+  // the field is frozen on the first count: a retry re-runs the same field, whatever arrived since
+  const frozen = await kv.get(K.field(n));
+  let field: FieldStall[];
+  if (frozen) field = JSON.parse(frozen) as FieldStall[];
+  else {
+    await kv.set(K.field(n), JSON.stringify(await buildField(kv, n, meta.closesAt, o.log)), { nx: true });
+    field = JSON.parse((await kv.get(K.field(n)))!) as FieldStall[];
+  }
   const { result, policySetHash, settleMs } = runNight(n, seed, field);
   const byId = new Map(field.map((s) => [s.id.toLowerCase(), s]));
   const ranking = result.ranking.map((s, i) => ({ id: s.id, coins: s.coins, steals: s.steals, rank: i + 1, house: s.house }));
@@ -245,15 +273,16 @@ async function countNight(kv: KV, n: number, meta: Meta, o: MarketOpts): Promise
     house: ranking.length - redditorRows.length,
     lantern: n === 0 || !topStall ? null : { id: topStall.id, label: topStall.label, carried: topStall.carried, house: topStall.house },
   };
-  await kv.set(K.field(n), JSON.stringify(field));
   await kv.set(K.result(n), JSON.stringify(stored));
   if (redditorRows.length) {
     await kv.zAdd(K.lb(n), ...redditorRows.map((r, i) => ({ member: byId.get(r.id.toLowerCase())!.userId!, score: i + 1 })));
   }
-  if (await claim(kv, K.statsApplied(n))) {
+  // per-user idempotent: a retry after a crash mid-loop finishes the rest and never counts anyone twice
+  {
     for (const [i, r] of redditorRows.entries()) {
       const u = byId.get(r.id.toLowerCase())!.userId!;
       const st = await kv.hGetAll(K.stats(u));
+      if (st.lastNight === String(n)) continue;
       const rank = i + 1;
       const best = st.bestRank ? Math.min(Number(st.bestRank), rank) : rank;
       await kv.hSet(K.stats(u), {
@@ -369,6 +398,12 @@ export async function tick(kv: KV, rd: RedditPort, o: MarketOpts): Promise<TickR
     await kv.set(K.current, String(n));
     notes.push(`self-heal: night:current → ${n}`);
   }
+  if (!(await kv.exists(K.meta(n)))) {
+    // repair: a crash between advancing night:current and writing the night's meta
+    const anchor = Number((await kv.get(K.anchor)) ?? 0);
+    await openNight(kv, n, o.closeEveryTick || !anchor ? o.now + TICK_MS : closeOf(anchor, n), o);
+    notes.push(`repair: opened missing night ${n}`);
+  }
   await reconcile(kv, rd, n, o, notes);
   const meta = await readMeta(kv, n);
   if (!meta) {
@@ -390,6 +425,7 @@ export async function tick(kv: KV, rd: RedditPort, o: MarketOpts): Promise<TickR
     await openNight(kv, n + 1, nextClose, o);
     // the loop advances only once the next night's post exists (a failing submitCustomPost holds the loop at n by design)
     postId = await ensurePost(kv, rd, n + 1, o);
+    if (!postId || !(await kv.exists(K.meta(n + 1)))) throw new Error(`night ${n + 1}: no post yet, holding at night ${n}`);
     await kv.hSet(K.meta(n), { status: "settled" });
     await kv.set(K.current, String(n + 1));
   } finally {
@@ -422,13 +458,28 @@ export async function seal(
     close = nextMeta?.closesAt ?? (o.closeEveryTick ? o.now + TICK_MS : closeOf(anchor, target));
   }
   const sealedAt = o.now;
-  await kv.hSet(K.seals(target), { [userId]: JSON.stringify({ policy, username, sealedAt }) });
-  await kv.hSet(K.stall(userId), { policy: JSON.stringify(policy), username, lastSealedNight: String(target) });
-  await kv.zAdd(K.active, { member: userId, score: target });
+  const entry = JSON.stringify({ policy, username, sealedAt });
+  await kv.hSet(K.seals(target), { [userId]: entry });
+  let finalTarget = target;
+  if (target === n) {
+    // the settle may have read seals(n) while we were writing: re-check on a fresh clock, and if the night is now
+    // overdue, also seal for n+1 (if night n picked it up too, it simply trades in both, like a carried stall)
+    const fresh = await readMeta(kv, n);
+    const later = { ...o, now: (o.clock ?? (() => o.now))() };
+    if (!fresh || fresh.status !== "open" || isOverdue(fresh, later) || (await kv.exists(K.field(n)))) {
+      await kv.hSet(K.seals(n + 1), { [userId]: entry });
+      finalTarget = n + 1;
+      const nextMeta = await readMeta(kv, n + 1);
+      const anchor = Number((await kv.get(K.anchor)) ?? 0);
+      close = nextMeta?.closesAt ?? (o.closeEveryTick ? later.now + TICK_MS : closeOf(anchor, n + 1));
+    }
+  }
+  await kv.hSet(K.stall(userId), { policy: JSON.stringify(policy), username, lastSealedNight: String(finalTarget) });
+  await kv.zAdd(K.active, { member: userId, score: finalTarget });
   await kv.hSet(K.sealers, { [userId]: String(sealedAt) });
   const { year, day } = streakSlot(close);
   await kv.bitfield(K.streak(userId, year), "set", "u1", day, 1);
-  return { night: target, counting, streakDay: day };
+  return { night: finalTarget, counting: counting || finalTarget !== target, streakDay: day };
 }
 
 /** Close my stall: in no night that closes after now. */
@@ -437,7 +488,9 @@ export async function closeStall(kv: KV, userId: string, o: MarketOpts): Promise
   await kv.hSet(K.stall(userId), { closedAt: String(o.now) });
   await kv.zRem(K.active, [userId]);
   if (n) {
-    await kv.hDel(K.seals(n), [userId]);
+    const meta = await readMeta(kv, n);
+    // night n leaves only while it is still open; once closed (counting), the tap affects n+1 onward
+    if (meta && meta.status === "open" && !isOverdue(meta, o)) await kv.hDel(K.seals(n), [userId]);
     await kv.hDel(K.seals(n + 1), [userId]);
   }
 }
@@ -498,7 +551,9 @@ export async function nightRecord(kv: KV, n: number) {
   if (!meta) return { status: 404 as const };
   if (meta.status === "open") return { status: 403 as const };
   const [seed, field, result] = await Promise.all([kv.get(K.seed(n)), readField(kv, n), readResult(kv, n)]);
-  return { status: 200 as const, body: { night: n, meta, seed, field, result } };
+  // public view: no Reddit user ids or seal timestamps
+  const pub = field.map(({ userId: _u, sealedAt: _s, ...rest }) => rest);
+  return { status: 200 as const, body: { night: n, meta, seed, field: pub, result } };
 }
 
 /** Evidence check: the stored result re-runs to the same hash from the public field + revealed seed. */

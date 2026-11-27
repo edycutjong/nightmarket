@@ -14,7 +14,7 @@ const log = (line: string) => console.log(line);
 
 async function opts(): Promise<MarketOpts> {
   const fast = isPlaytestSub(context.subredditName) && (await settings.get<boolean>("playtestCloseEveryTick")) === true;
-  return { now: Date.now(), closeEveryTick: fast, log };
+  return { now: Date.now(), clock: () => Date.now(), closeEveryTick: fast, log };
 }
 
 const toast = (c: HonoContext, text: string, appearance: "success" | "neutral" = "neutral") =>
@@ -126,6 +126,7 @@ app.post("/internal/menu/seed-test-stalls", async (c) => {
 
 // P1a spike: the platform calls the spec marks "unverified until P1a". Each result → one PROBE log line.
 app.post("/internal/menu/probe", async (c) => {
+  if (!isPlaytestSub(context.subredditName)) return toast(c, "probes run only in the playtest sub");
   const out: Record<string, unknown> = { sub: context.subredditName, appVersion: context.appVersion };
   const t = async (k: string, f: () => Promise<unknown>) => {
     try {

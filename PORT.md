@@ -52,9 +52,18 @@ as the original.
 
 ## What was added (the other half: the Reddit layer)
 
-- A Devvit Web app: an interactive post per night, a launch card in the feed, the market in expanded view.
-- Nightly settle on the Devvit scheduler (close cron at 08:00 UTC plus a 15-minute catch-up), Redis storage of seals,
-  fields, results, leaderboards and streaks, and one new post per night, created by the app itself.
-- Reddit identity: a player's stall id is derived from their Reddit user id; the awning shows their username.
-- Randomness: a per-night 32-byte seed, committed (keccak256) when the night opens and revealed when it closes, in place
-  of the drand beacon. Anyone can re-run a settled night from `/api/night/:n` and get the same result hash.
+**Status, 27 Nov 2026:** the Reddit layer below is written and covered by vitest against in-memory stand-ins for
+Devvit's Redis and Reddit APIs (`src/server/__tests__/`). It has **not yet run on Reddit**: the first upload of the
+(unpublished) app is pending. This file is updated when it has.
+
+- A Devvit Web app (`devvit.json`): one interactive post per night, a launch card in the feed, and an expanded view
+  that is, for now, a bare four-ticket seal screen.
+- Nightly settle on the Devvit scheduler (`src/server/market.ts`): a close cron at 08:00 UTC plus a 15-minute catch-up,
+  Redis storage of seals, fields, results, leaderboards and streaks, and one new post per night created by the app.
+- Reddit identity: a player's stall id is derived from their Reddit user id (`src/shared/night.ts` `playerId`); the
+  awning shows their username. Usernames never enter a hash.
+- Randomness: in place of the drand beacon, the app generates a 32-byte seed when a night opens and stores its
+  keccak256 commitment with the night; the seed is revealed once the night closes. This is an operator seed with a
+  published commitment, not third-party randomness like drand. `GET /api/night/:n` serves a closed night's field,
+  revealed seed and result; running the copied engine on them reproduces the stored result hash (`verifyNight` in
+  `src/server/market.ts`, checked by the tests).

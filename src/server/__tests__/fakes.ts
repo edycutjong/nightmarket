@@ -6,8 +6,19 @@ export class FakeKV implements KV {
   h = new Map<string, Map<string, string>>();
   z = new Map<string, Map<string, number>>();
   bits = new Map<string, Set<number>>();
+  /** fault injection: the next `times` calls of `op` on a key matching `key` throw */
+  fault: { op: string; key: RegExp; times: number } | null = null;
+  private trip(op: string, k: string) {
+    if (this.fault && this.fault.op === op && this.fault.key.test(k) && this.fault.times > 0) {
+      this.fault.times--;
+      throw new Error(`injected ${op} ${k}`);
+    }
+  }
+  /** test hook: runs once, right after the first hGetAll of `key` (to interleave a concurrent writer) */
+  afterHGetAll: { key: string; fn: () => Promise<void> } | null = null;
   async get(k: string) { return this.s.get(k); }
   async set(k: string, v: string, o?: { nx?: boolean }) {
+    this.trip("set", k);
     if (o?.nx && this.s.has(k)) return "";
     this.s.set(k, v);
     return "OK";
@@ -15,6 +26,7 @@ export class FakeKV implements KV {
   async del(...ks: string[]) { for (const k of ks) { this.s.delete(k); this.h.delete(k); this.z.delete(k); } }
   async exists(...ks: string[]) { return ks.filter((k) => this.s.has(k) || (this.h.get(k)?.size ?? 0) > 0 || this.z.has(k)).length; }
   async hSet(k: string, fv: Record<string, string>) {
+    this.trip("hSet", k);
     const m = this.h.get(k) ?? new Map();
     let added = 0;
     for (const [f, v] of Object.entries(fv)) { if (!m.has(f)) added++; m.set(f, v); }
@@ -22,7 +34,11 @@ export class FakeKV implements KV {
     return added;
   }
   async hGet(k: string, f: string) { return this.h.get(k)?.get(f); }
-  async hGetAll(k: string) { return Object.fromEntries(this.h.get(k) ?? []); }
+  async hGetAll(k: string) {
+    const out = Object.fromEntries(this.h.get(k) ?? []);
+    if (this.afterHGetAll?.key === k) { const f = this.afterHGetAll.fn; this.afterHGetAll = null; await f(); }
+    return out;
+  }
   async hDel(k: string, fs: string[]) { let n = 0; for (const f of fs) if (this.h.get(k)?.delete(f)) n++; return n; }
   async hLen(k: string) { return this.h.get(k)?.size ?? 0; }
   async zAdd(k: string, ...ms: { member: string; score: number }[]) {

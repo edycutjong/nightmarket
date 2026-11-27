@@ -141,7 +141,7 @@ describe("(d) post-intent recovery", () => {
     await expect(tick(kv, rd, o(close + 1000))).rejects.toThrow(/submitCustomPost/);
     expect((await readMeta(kv, 1))?.status).toBe("counted");
     const hash1 = (await readResult(kv, 1))!.resultHash;
-    await kv.del(KEYS.lock(1)); // the 600 s lock expires
+    expect(await kv.get(KEYS.lock(1))).toBeUndefined(); // the failed tick released its lock
     const r = await tick(kv, rd, o(close + 16 * 60_000));
     expect(r.action).toBe("settled");
     expect((await readResult(kv, 1))!.resultHash).toBe(hash1);
@@ -301,7 +301,136 @@ describe("seal, streak, init, identity", () => {
 
   test("playtest-only guard", () => {
     expect(isPlaytestSub("semalam_market_dev")).toBe(true);
+    expect(isPlaytestSub("Semalam_Market_Dev")).toBe(true);
     expect(isPlaytestSub("SemalamNightMarket")).toBe(false);
+    expect(isPlaytestSub("other_dev")).toBe(false); // a _dev suffix alone is not enough
     expect(isPlaytestSub(undefined)).toBe(false);
+  });
+});
+
+describe("round-1 QA: crash, race and window paths", () => {
+  const close1 = Date.UTC(2026, 10, 28, 8);
+
+  test("a crash between the seed and the meta write is repaired; the retry reuses the stored seed", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    kv.fault = { op: "hSet", key: /^night:2:meta$/, times: 1 };
+    await expect(tick(kv, rd, o(close1 + 1000))).rejects.toThrow(/injected/);
+    const seed = await kv.get(KEYS.seed(2));
+    expect(seed).toBeDefined();
+    expect(await kv.get(KEYS.current)).toBe("1");
+    const r = await tick(kv, rd, o(close1 + 16 * 60_000));
+    expect(r.action).toBe("settled");
+    expect(await kv.get(KEYS.seed(2))).toBe(seed);
+    expect((await readMeta(kv, 2))!.postId).toBeDefined();
+  });
+
+  test("night:current pointing at a night with no meta is repaired, not stuck", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await kv.set(KEYS.current, "2"); // as if an old build advanced without opening night 2
+    const r = await tick(kv, rd, o(T0 + 60_000));
+    expect(r.notes.join()).toMatch(/repair: opened missing night 2/);
+    expect((await readMeta(kv, 2))?.status).toBe("open");
+    expect(rd.posts.filter((p) => p.title.startsWith("Night 2 ·"))).toHaveLength(1);
+  });
+
+  test("settle never advances without the next night's post", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await kv.set(KEYS.postLock(2), "held-by-a-stuck-caller"); // ensurePost(2) cannot create
+    await expect(tick(kv, rd, o(close1 + 1000))).rejects.toThrow(/no post yet/);
+    expect(await kv.get(KEYS.current)).toBe("1");
+    expect((await readMeta(kv, 1))?.status).toBe("counted");
+  });
+
+  test("stats: a crash mid-loop is finished by the retry, nobody counted twice", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    for (const u of ["ana", "bob", "cat"]) await seal(kv, `t2_${u}`, u, presetPolicy("haggler"), o(T0 + 1000));
+    kv.fault = { op: "hSet", key: /^user:t2_bob:stats$/, times: 1 };
+    await expect(tick(kv, rd, o(close1 + 1000))).rejects.toThrow(/injected/);
+    // a seal arriving after the close must not change Night 1 on the retry (field is frozen)
+    await seal(kv, "t2_dan", "dan", presetPolicy("pickpocket"), o(close1 + 2000));
+    await tick(kv, rd, o(close1 + 16 * 60_000));
+    for (const u of ["ana", "bob", "cat"]) expect((await kv.hGetAll(KEYS.stats(`t2_${u}`))).nights).toBe("1");
+    expect((await readResult(kv, 1))!.redditors).toBe(3);
+    expect(kv.z.get(KEYS.lb(1))?.size).toBe(3);
+  });
+
+  test("a seal written while the settle reads seals(N) is not lost: it is also sealed for N+1", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    let ack: Awaited<ReturnType<typeof seal>> | undefined;
+    // the seal starts 1 ms before the close; its write lands after the settle has read seals(1)
+    kv.afterHGetAll = {
+      key: KEYS.seals(1),
+      fn: async () => { ack = await seal(kv, "t2_late", "late", presetPolicy("haggler"), { ...o(close1 - 1), clock: () => close1 + 1500 }); },
+    };
+    await tick(kv, rd, o(close1 + 1000));
+    expect(ack).toMatchObject({ night: 2, counting: true });
+    expect(await kv.hGet(KEYS.seals(2), "t2_late")).toBeDefined();
+    await tick(kv, rd, o(close1 + DAY_MS + 1000));
+    expect((await readField(kv, 2)).some((s) => s.userId === "t2_late")).toBe(true);
+  });
+
+  test("closing during the counting window keeps the stall in the already-closed night", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    await closeStall(kv, "t2_ana", o(close1 + 500)); // after the close, before the tick
+    await tick(kv, rd, o(close1 + 1000));
+    expect((await readField(kv, 1)).some((s) => s.userId === "t2_ana")).toBe(true);
+    await tick(kv, rd, o(close1 + DAY_MS + 1000));
+    expect((await readField(kv, 2)).some((s) => s.userId === "t2_ana")).toBe(false);
+  });
+
+  test("racing first ticks (install + cron + upgrade) make exactly one Night 1 post", async () => {
+    const { kv, rd, o } = mk();
+    await Promise.all([tick(kv, rd, o(T0)), tick(kv, rd, o(T0)), tick(kv, rd, o(T0 + 5))]);
+    await tick(kv, rd, o(T0 + 60_000));
+    expect(rd.posts.filter((p) => p.title.startsWith("Night 1 ·"))).toHaveLength(1);
+    expect((await readMeta(kv, 0))?.status).toBe("settled");
+  });
+
+  test("racing settle ticks (08:00 close cron + */15 catch-up) settle once and post once", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    const rs = await Promise.all([tick(kv, rd, o(close1)), tick(kv, rd, o(close1))]);
+    expect(rs.filter((r) => r.action === "settled")).toHaveLength(1);
+    await tick(kv, rd, o(close1 + 15 * 60_000));
+    expect(rd.posts.filter((p) => p.title.startsWith("Night 2 ·"))).toHaveLength(1);
+    expect(rd.comments).toHaveLength(1);
+    expect((await kv.hGetAll(KEYS.stats("t2_ana"))).nights).toBe("1");
+  });
+
+  test("a backlog of overdue nights settles one per tick, each with its own post", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const late = close1 + 3 * DAY_MS + 1000; // the scheduler was down for three closes
+    for (let i = 0; i < 4; i++) await tick(kv, rd, o(late + i * 60_000));
+    expect(await kv.get(KEYS.current)).toBe("5");
+    for (let n = 1; n <= 5; n++) expect(rd.posts.filter((p) => p.title.startsWith(`Night ${n} ·`))).toHaveLength(1);
+  });
+
+  test("the public night record carries no Reddit user ids or seal times, and still re-runs to the hash", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    await tick(kv, rd, o(close1 + 1000));
+    const rec = await nightRecord(kv, 1);
+    if (rec.status !== 200) throw new Error("expected 200");
+    expect(JSON.stringify(rec.body.field)).not.toMatch(/t2_ana|sealedAt/);
+    expect(verifyNight(1, rec.body.seed as Hex, rec.body.field as never, rec.body.result!.resultHash)).toBe(true);
+  });
+
+  test("an invalid stored policy is dropped at settle, never holding the night", async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    await kv.hSet(KEYS.seals(1), { t2_bad: JSON.stringify({ policy: { v: 9 }, username: "bad", sealedAt: T0 }) });
+    const r = await tick(kv, rd, o(close1 + 1000));
+    expect(r.action).toBe("settled");
+    expect(logs.some((l) => l.includes("dropped an invalid stored policy for t2_bad"))).toBe(true);
   });
 });
