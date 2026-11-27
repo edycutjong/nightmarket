@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { FakeKV, FakeReddit, seq } from "./fakes.ts";
 import {
   KEYS,
+  marketName,
   MAX_REDDITOR_STALLS,
   closeStall,
   initState,
@@ -16,6 +17,7 @@ import {
   type MarketOpts,
 } from "../market.ts";
 import { isPlaytestSub } from "../guards.ts";
+import { TABLES } from "../../shared/tables.ts";
 import { CARRY_CAP, DAY_MS, anchorFor, playerId, practiceId, presetPolicy, streakSlot } from "../../shared/night.ts";
 import type { Hex } from "viem";
 
@@ -43,7 +45,7 @@ describe("(a) bootstrap on an empty market", () => {
     expect(r0?.lantern).toBeNull();
     expect((await readMeta(kv, 0))?.status).toBe("settled");
     expect(rd.posts).toHaveLength(1);
-    expect(rd.posts[0].title).toBe("Night 1 · the market opens · tonight: LANTERN SALE · be the first awning");
+    expect(rd.posts[0].title).toBe("Night 1 · the market opens · lantern sale market · be the first awning");
     expect(rd.posts[0].flair).toBe("NIGHT 1 · 0 SEALED");
     expect(Object.keys(rd.posts[0].postData).sort()).toEqual(["lantern", "night", "redditors", "sealed", "seedCommit", "tableId"]);
     // a second tick (cron + install racing) never makes a second Night 1 post
@@ -88,10 +90,10 @@ describe("(c) overdue settle", () => {
     expect((await readMeta(kv, 1))?.status).toBe("settled");
     const m2 = (await readMeta(kv, 2))!;
     expect(m2.closesAt).toBe(close + DAY_MS);
-    expect(rd.posts[0].title).toBe(`Night 2 · ${res.lantern!.label} held the lantern · tonight: QUIET NIGHT`);
+    expect(rd.posts[0].title).toBe(`Night 2 · ${res.lantern!.label} held the lantern · quiet night market`);
     expect(rd.posts[1].flair).toBe("NIGHT 1 · SETTLED");
     expect(rd.comments).toHaveLength(1);
-    expect(rd.comments[0].text).toMatch(/^Night 1 settled · 2 redditors \+ 30 house · u\/(ana|bob) held the lantern/);
+    expect(rd.comments[0].text).toMatch(/^Night 1 settled \(lantern sale market\) · 2 redditors \+ 30 house · u\/(ana|bob) held the lantern/);
     expect(logs.some((l) => l.startsWith("EVIDENCE night-1 "))).toBe(true);
     // the public record re-runs to the same hash
     const rec = await nightRecord(kv, 1);
@@ -117,8 +119,8 @@ describe("(c) overdue settle", () => {
     const r1 = await readResult(kv, 1);
     expect(r1?.lantern?.house).toBe(true);
     // a fresh title every night: the house stall's own name + tonight's market, never a repeated stock line
-    expect(rd.posts[0].title).toBe(`Night 2 · house stall ${r1!.lantern!.label} held the lantern · be the first awning · tonight: QUIET NIGHT`);
-    expect(rd.comments[0].text).toBe(`Night 1 settled · 0 redditors + 30 house · house stall ${r1!.lantern!.label} held the lantern · LANTERN SALE night · the replay is in the post`);
+    expect(rd.posts[0].title).toBe(`Night 2 · house stall ${r1!.lantern!.label} held the lantern · be the first awning · quiet night market`);
+    expect(rd.comments[0].text).toBe(`Night 1 settled (lantern sale market) · 0 redditors + 30 house · house stall ${r1!.lantern!.label} held the lantern · the replay is in the post`);
   });
 
   test("a leaderboard write that keeps failing never holds the night (derived writes are best-effort)", async () => {
@@ -143,6 +145,36 @@ describe("(c) overdue settle", () => {
     await tick(kv, rd, o(T0 + 60_000));
     expect((await readMeta(kv, 0))?.status).toBe("settled");
     expect(await kv.get(KEYS.current)).toBe("1");
+  });
+
+  test("every weekday market reads cleanly in a title or comment (no 'quiet night night')", () => {
+    for (const k of Object.keys(TABLES)) {
+      const m = marketName(k);
+      expect(m).toBe(`${TABLES[k as keyof typeof TABLES].label.toLowerCase()} market`);
+      expect(m).not.toMatch(/night night|market market/);
+    }
+  });
+
+  test("Night-0 repair: a rehearsal left open after night:current advanced is settled by the next tick", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await kv.hSet(KEYS.meta(0), { status: "open" }); // as if a racing bootstrap set current = 1 while the count failed
+    await kv.del(KEYS.lock(0));
+    const r = await tick(kv, rd, o(T0 + 15 * 60_000));
+    expect(r.notes).toContain("repair: re-ran the Night-0 rehearsal");
+    expect((await readMeta(kv, 0))?.status).toBe("settled");
+  });
+
+  test("Night-0 repair that keeps failing never holds the live market", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 60_000));
+    await kv.hSet(KEYS.meta(0), { status: "open" });
+    await kv.del(KEYS.lock(0));
+    kv.fault = { op: "set", key: /^night:0:result$/, times: 100 };
+    const r = await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
+    expect(r.action).toBe("settled"); // Night 1 settled and Night 2 opened anyway
+    expect(r.notes.some((x) => x.startsWith("repair: Night-0 rehearsal still failing"))).toBe(true);
   });
 
   test("the open post's flair is written only when its sealed count changes", async () => {
@@ -263,7 +295,7 @@ describe("(h) carry-over, re-seal while counting, close", () => {
     const ana = f2.find((s) => s.userId === "t2_ana")!;
     expect(ana.carried).toBe(true);
     expect(ana.sealedNight).toBe(1);
-    expect(rd.posts[0].title).toBe("Night 3 · u/ana held the lantern · lamp left on · tonight: OPENING BELL");
+    expect(rd.posts[0].title).toBe("Night 3 · u/ana held the lantern · lamp left on · opening bell market");
   });
 
   test("re-seal while counting: Night N keeps the old policy, N+1 gets the new", async () => {

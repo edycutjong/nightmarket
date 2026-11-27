@@ -24,7 +24,9 @@ describe("a2a r03: honest copy when the settle runs late, no zod text in toasts"
     const close = Date.UTC(2026, 11, 9, 8);
     expect(resultsBy(close, close + 5 * 60_000)).toMatch(/^results by \d/);
     expect(resultsBy(close, close + 15 * 60_000)).toBe("results any minute now");
-    expect(resultsBy(close, close + 3 * 86_400_000)).toBe("results any minute now");
+    expect(resultsBy(close, close + 60 * 60_000)).toBe("results any minute now");
+    expect(resultsBy(close, close + 2 * 3_600_000)).toBe("results are running late"); // never a promise that stays on screen for days
+    expect(resultsBy(close, close + 3 * 86_400_000)).toBe("results are running late");
     expect(resultsBy(null, close)).toBe("results soon");
   });
 });
@@ -36,4 +38,17 @@ describe("a2a r04: our own transport strings never reach a toast", () => {
     expect(humanError(e, fb)).not.toContain(e);
   });
   it("a server sentence that merely contains a number still passes", () => expect(humanError("Night 12 is still open", fb)).toBe("Night 12 is still open"));
+});
+
+describe("a2a r03/r04: a busy server chip falls back to the webview's own search", () => {
+  it("getSuggest rejects on 503, which loadSuggestion's catch turns into the Worker search", async () => {
+    const { getSuggest } = await import("../api.ts");
+    const real = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error: "busy" }), { status: 503 })) as typeof fetch;
+    try {
+      await expect(getSuggest("haggler", 1)).rejects.toThrow("busy");
+    } finally {
+      globalThis.fetch = real;
+    }
+  });
 });

@@ -158,16 +158,19 @@ export async function readMeta(kv: KV, n: number): Promise<Meta | undefined> {
 
 const isOverdue = (m: Meta, o: MarketOpts) => o.force === true || o.now >= m.closesAt;
 
+/** "quiet night market", "payday market": the night's payoff table in a title or comment (labels are ALL-CAPS in the UI). */
+export const marketName = (tableId?: string) => `${tableLabel(tableId).toLowerCase()} market`;
+
 export const postTitle = (n: number, prev?: StoredResult | null, tableId?: string): string => {
-  // every title carries tonight's market, so eight daily posts never read the same; the "Night n ·" prefix is the lookup key
-  const tonight = `tonight: ${tableLabel(tableId)}`;
-  if (n === 1 || !prev) return `Night ${n} · the market opens · ${tonight} · be the first awning`;
-  if (!prev.lantern) return `Night ${n} · ${tonight} · be the first awning`;
+  // every title names the night's market, so eight daily posts never read the same; the "Night n ·" prefix is the lookup key
+  const market = marketName(tableId);
+  if (n === 1 || !prev) return `Night ${n} · the market opens · ${market} · be the first awning`;
+  if (!prev.lantern) return `Night ${n} · ${market} · be the first awning`;
   if (prev.lantern.house) {
     const k = prev.redditors;
-    return `Night ${n} · house stall ${prev.lantern.label} held the lantern · ${k ? `${k} redditor${k === 1 ? "" : "s"} traded` : "be the first awning"} · ${tonight}`;
+    return `Night ${n} · house stall ${prev.lantern.label} held the lantern · ${k ? `${k} redditor${k === 1 ? "" : "s"} traded` : "be the first awning"} · ${market}`;
   }
-  return `Night ${n} · ${prev.lantern.label} held the lantern${prev.lantern.carried ? " · lamp left on" : ""} · ${tonight}`;
+  return `Night ${n} · ${prev.lantern.label} held the lantern${prev.lantern.carried ? " · lamp left on" : ""} · ${market}`;
 };
 
 /**
@@ -417,7 +420,7 @@ export async function reconcile(kv: KV, rd: RedditPort, n: number, o: MarketOpts
     try {
       const res = await readResult(kv, m);
       const holder = !res?.lantern ? "the house held the lantern" : res.lantern.house ? `house stall ${res.lantern.label} held the lantern` : `${res.lantern.label} held the lantern`;
-      comment = await rd.comment(meta.postId, `Night ${m} settled · ${res?.redditors ?? 0} redditors + ${res?.house ?? 30} house · ${holder} · ${tableLabel(res?.tableId ?? meta.tableId)} night · the replay is in the post`);
+      comment = await rd.comment(meta.postId, `Night ${m} settled (${marketName(res?.tableId ?? meta.tableId)}) · ${res?.redditors ?? 0} redditors + ${res?.house ?? 30} house · ${holder} · the replay is in the post`);
     } catch (e) {
       await kv.del(K.board(m)); // only a failed comment releases the claim; it has no TTL, so a lost id write never re-posts
       notes.push(`board(${m}) failed: ${msg(e)}`);
@@ -475,9 +478,14 @@ export async function tick(kv: KV, rd: RedditPort, o: MarketOpts): Promise<TickR
     notes.push(`self-heal: night:current → ${n}`);
   }
   if (n <= 2 && !bootstrapped && (await readMeta(kv, 0))?.status === "open") {
-    // repair: a racing bootstrap advanced night:current while the one counting the Night-0 rehearsal failed
-    await bootstrap(kv, o);
-    notes.push("repair: re-ran the Night-0 rehearsal");
+    // repair: a racing bootstrap advanced night:current while the one counting the Night-0 rehearsal failed.
+    // The rehearsal is only last night's replay on Night 1: its failure must never hold the live market.
+    try {
+      await bootstrap(kv, o);
+      notes.push("repair: re-ran the Night-0 rehearsal");
+    } catch (e) {
+      notes.push(`repair: Night-0 rehearsal still failing: ${msg(e)}`);
+    }
   }
   if (!(await kv.exists(K.meta(n)))) {
     // repair: a crash between advancing night:current and writing the night's meta
@@ -564,7 +572,8 @@ export async function seal(
       const nextClose = nextMeta?.closesAt ?? (o.closeEveryTick ? later.now + FAST_CLOSE_MS : closeOf(anchor, n + 1));
       // night n may still have picked the seal up: keep its streak day too
       const first = streakSlot(close);
-      await kv.bitfield(K.streak(userId, first.year), "set", "u1", first.day, 1);
+      // bookkeeping after both seals are written: never turn a sealed stall into a reported failure
+      await kv.bitfield(K.streak(userId, first.year), "set", "u1", first.day, 1).catch((e) => o.log?.(`SEAL streak day not set: ${msg(e)}`));
       close = nextClose;
     }
   }

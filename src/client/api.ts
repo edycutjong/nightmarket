@@ -86,6 +86,7 @@ export function countdown(closesAt: number | null, now: number): string {
 export const resultsBy = (closesAt: number | null, now: number = Date.now()) => {
   if (!closesAt) return "results soon";
   const by = closesAt + 15 * 60_000;
+  if (now >= by + 105 * 60_000) return "results are running late"; // 2 h after the close: say so, don't keep promising
   return by <= now ? "results any minute now" : `results by ${new Date(by).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
 };
 

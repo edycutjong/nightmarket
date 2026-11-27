@@ -56,8 +56,10 @@ as the original.
 Devvit's Redis and Reddit APIs (`src/server/__tests__/`). It has **not yet run on Reddit**: the first upload of the
 (unpublished) app is pending. This file is updated when it has.
 
-- A Devvit Web app (`devvit.json`): one interactive post per night, a launch card in the feed, and an expanded view
-  that is, for now, a bare four-ticket seal screen.
+- A Devvit Web app (`devvit.json`): one interactive post per night, a launch card in the feed, and an expanded view:
+  last night's replay with who robbed you, a practice night on last night's real market with a one-rule what-if, four
+  preset tickets plus one rule chip, and seal / keep / close. At install the app runs Night 0, a house-only rehearsal,
+  so the first post already has a night to replay.
 - Nightly settle on the Devvit scheduler (`src/server/market.ts`): a close cron at 08:00 UTC plus a 15-minute catch-up,
   Redis storage of seals, fields, results, leaderboards and streaks, and one new post per night created by the app.
 - Reddit identity: a player's stall id is derived from their Reddit user id (`src/shared/night.ts` `playerId`); the
@@ -66,4 +68,4 @@ Devvit's Redis and Reddit APIs (`src/server/__tests__/`). It has **not yet run o
   keccak256 commitment with the night; the seed is revealed once the night closes. This is an operator seed with a
   published commitment, not third-party randomness like drand. `GET /api/night/:n` serves a closed night's field,
   revealed seed and result; running the copied engine on them reproduces the stored result hash (`verifyNight` in
-  `src/server/market.ts`, checked by the tests).
+  `src/server/market.ts`, checked by the tests), and the expanded view re-runs every night it shows and checks the hash.

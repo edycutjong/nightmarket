@@ -33,7 +33,8 @@ function Launch() {
         setS(x);
         setTick(0); // the countdown runs from this answer's server time, not from when the card mounted
       })
-      .catch((e) => setErr(humanError(String(e?.message ?? e), "The market didn't answer")));
+      // the retry button carries the "tap again", so the line ends at the sentence
+      .catch((e) => setErr(humanError(String(e?.message ?? e), "The market didn't answer").replace(/ — check your connection and tap again\.$/, ".")));
   };
   useEffect(() => {
     load();

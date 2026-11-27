@@ -95,6 +95,14 @@ describe("suggestions for the shared practice stall (M5)", () => {
     expect(await kv.get("lock:suggest:1:haggler")).toBeUndefined(); // released by its owner
   });
 
+  test("the settle's precompute survives a chip another request is computing (SuggestBusy is one note, not a throw)", async () => {
+    const { kv, o } = await oneNight();
+    await kv.set("lock:suggest:1:haggler", "someone-else", { nx: true });
+    const notes = await precomputeSuggestions(kv, 1, o(CLOSE1 + 2000));
+    expect(notes.filter((x) => x.startsWith("suggest haggler failed"))).toHaveLength(1);
+    expect(notes).toHaveLength(4);
+  });
+
   test("carryCount applies buildField's test: a close tapped after tonight's close still carries tonight", async () => {
     const { kv, o } = await oneNight();
     const field = await readField(kv, 1);

@@ -130,7 +130,7 @@ function recordLine(st: { nights?: string; bestRank?: string; lanterns?: string 
   return (
     <p className="muted small record">
       your record · <span className="data">{nights}</span> night{nights === 1 ? "" : "s"} traded
-      {best ? <> · best <span className="data">#{best}</span></> : null}
+      {best ? <> · best <span className="data">#{best}</span> among redditors</> : null}
       {lan ? <> · 🏮 <span className="data">{lan}</span> lantern{lan === 1 ? "" : "s"}</> : null}
     </p>
   );
@@ -212,7 +212,7 @@ function Game() {
       // an invite ({n, invite, from}) says who asked you in; the name is checked, the link is untrusted text
       if (data.invite && typeof data.n === "number") {
         const who = typeof data.from === "string" && /^[A-Za-z0-9_-]{3,20}$/.test(data.from) ? `u/${data.from}` : "a redditor";
-        safe(() => showToast(`${who} opened a stall for Night ${data.n} and invited you: pick a ticket to trade next to them`), undefined);
+        safe(() => showToast(`${who} invited you to Night ${data.n}: pick a ticket to join their market`), undefined);
       }
       // a draft kept across the login boundary goes straight back to its practice night
       const kept = safe(() => sessionStorage.getItem(DRAFT_KEY), null);
@@ -457,10 +457,13 @@ function Game() {
       <main className="wrap">
         {header}
         {init?.last && err ? (
-          <p>
-            {err}. Tonight's market is open: you can still seal your stall below ·{" "}
-            <button type="button" className="link" onClick={() => window.location.reload()}>load the replay again</button>
-          </p>
+          <>
+            <p>{err}</p>
+            <p>
+              Tonight's market is open: you can still seal your stall below ·{" "}
+              <button type="button" className="link" onClick={() => window.location.reload()}>load the replay again</button>
+            </p>
+          </>
         ) : (
           <p>The market opens tonight · 30 house stalls · 0 redditors yet — be the first awning.</p>
         )}
@@ -628,7 +631,7 @@ function Game() {
           <summary className="link">How do I know it's fair?</summary>
           <p className="proof data small">
             {rec.night === 0
-              ? <>Night 0 is the house rehearsal, run once at install with seed commit {rec.meta.seedCommit.slice(0, 10)}…; its seed is public with the result · replay{" "}</>
+              ? <>Night 0 is the house rehearsal, run once at install; its seed commit {rec.meta.seedCommit.slice(0, 10)}… (a fingerprint of the seed, fixed before the run) is public with the result · replay{" "}</>
               : <>Night {rec.night}'s seed was committed at {rec.meta.seedCommit.slice(0, 10)}… in its post, before it closed · replay{" "}</>}
             {replayOk ? <span className="ok">✓ matches</span> : "✗ unavailable"}
           </p>
