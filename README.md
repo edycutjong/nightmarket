@@ -29,7 +29,7 @@
 
 ## 📸 See it in Action
 
-The GIF above is one real take of the built webview: pick a ticket, an **instant practice night** against last night's
+The GIF above is one recorded session of the built webview (two cuts hidden under night dips; replays shortened with the app's own "skip to the result" button): pick a ticket, an **instant practice night** against last night's
 market, **seal**, the **nightly settle**, then the **breakfast verdict**. Every settled figure on screen (ranks, theft counts, field size) comes from the pinned
 night in [`evidence/broll-night.json`](evidence/broll-night.json). Launch art and the Devvit icon are in
 [`docs/assets/`](docs/assets/).
@@ -44,14 +44,14 @@ and Reddit APIs, not yet by a recorded live run.
 A daily game is usually a solo puzzle you share a result of. A strategy game against other redditors normally needs long sessions.
 
 ### The Solution
-A **daily strategy game where the whole subreddit is the opponent.** Once a day you write up to three rules
-for your market stall. When the night closes, every redditor's stall trades against every other for 300 turns, using the
+A **daily strategy game where the whole subreddit is the opponent.** Once a day you pick a ticket and tweak it (up to three rules
+in total) for your market stall. When the night closes, every redditor's stall trades against every other for 300 turns, using the
 same deterministic engine for everyone. The next morning you open the post and **watch the replay of who robbed you**,
 with usernames on every awning.
 
 - **Open on last night's replay**, not a menu.
 - **Four one-tap presets** plus one rule chip.
-- **Practice night** computed on your device against last night's real field, with a one-rule what-if, before you commit.
+- **Practice night** computed on your device against last night's real field; the one-rule what-if suggestion is precomputed on the server for the four tickets and computed on-device for edited rules.
 - **Sealed rules keep trading** (up to 21 nights) until you re-seal them, so missing a day costs you nothing but the streak.
 - **"How do I know it's fair?"**: the expanded view re-runs the night from the served field and seed and checks the stored
   result hash.
@@ -74,7 +74,7 @@ Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
 
 ### Ported from Semalam: what changed
 
-| Kept (byte-identical or import paths only) | Removed | Added |
+| Kept (engine byte-identical or import paths only; look reused) | Removed | Added |
 |---|---|---|
 | `sim`, `policy`, the 30-stall house set, the look (palette, Bungee / Atkinson Hyperlegible / Martian Mono) | Solidity contracts, drand beacon, token, wallet, relay, the LLM orders compiler | Devvit Web app, nightly scheduler settle, Redis storage, Reddit identity on every awning, presets, instant practice night with what-if, streaks, flair |
 
@@ -98,21 +98,21 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 | Metric | Value | Evidence |
 |---|---|---|
 | Tests | 145 passing, 14 files | `npm test` |
-| Engine speed | p50 16.53 ms for a 230-stall night (3.05 ms at 31 stalls) | [`evidence/bench-engine.json`](evidence/bench-engine.json) |
+| Engine speed | p50 16.53 ms for a 230-stall night (3.05 ms at 31 stalls), desktop Node on an Apple M1 Max | [`evidence/bench-engine.json`](evidence/bench-engine.json) |
 | Golden vectors | The ported engine reproduces the original Semalam hashes | `src/shared/__tests__/vectors.test.ts` |
 | Fairness | The seed's keccak256 commitment is stored when a night opens and revealed at the close; re-running the engine reproduces the stored result hash | `verifyNight` in `src/server/market.ts` |
 
 ### Honest limits
 1. The seed is an **operator seed with a published commitment**, not third-party randomness like the drand beacon Semalam used.
 2. The Reddit layer is covered by tests against in-memory stand-ins; the live playtest-post walk is still pending (see Status above).
-3. The app stays **unpublished**, as the rules require, so its nightly settle comment is posted from the app account.
+3. The app stays **unpublished**, as the event asks, so its nightly settle comment is posted from the app account (a scheduled job cannot act as a user).
 4. The GIF is recorded on a local preview harness, not inside Reddit.
 5. 40 of the 73 source tests cover code this port removes (see [PORT.md](PORT.md)); 33 run here.
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-Node 22 (tested on 22.22.0) and a Reddit account with a Devvit app created at developers.reddit.com.
+Node 22.12+ or 20.19+ (Vite 7's range; tested on 22.22.0) and a Reddit account with a Devvit app created at developers.reddit.com.
 
 ### Installation
 ```bash
