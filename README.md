@@ -2,7 +2,7 @@
   <img src="docs/assets/icon.svg" alt="Semalam: Night Market icon" width="144">
   <h1>Semalam: Night Market 🏮</h1>
   <p><em>A daily Reddit game where your subreddit is the opponent. Pick your stall's rules before bed; at the nightly close every stall in the market plays 300 turns; at breakfast, watch who robbed you.</em></p>
-  <img src="docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38×." width="100%">
+  <img src="docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38× (an earlier build and night than the demo video)." width="100%">
   <p><sub>Recorded from the real built webview on a local preview harness, not filmed inside Reddit, at 1× speed, on an earlier build (two labels have since changed: PICK A TICKET, KEEP MY STREAK). The recorded night has one player and 30 house stalls, so its robber is a house stall; redditor names appear on a live night's street.</sub></p>
 
   <br/>
