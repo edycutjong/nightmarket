@@ -85,6 +85,12 @@ export class FakeReddit implements RedditPort {
     const p = this.posts.find((x) => x.id === postId);
     if (p) p.flair = text;
   }
+  userFlair = new Map<string, string>();
+  failUserFlair = 0;
+  async setUserFlair(username: string, text: string) {
+    if (this.failUserFlair > 0) { this.failUserFlair--; throw new Error("user flair 403"); }
+    this.userFlair.set(username, text);
+  }
   async comment(postId: string, text: string) {
     if (this.failComment > 0) { this.failComment--; throw new Error("comment 429"); }
     const id = `t1_${this.comments.length + 1}`;

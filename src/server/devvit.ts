@@ -18,6 +18,9 @@ export function redditPort(): RedditPort {
     async setPostFlair(postId, text) {
       await reddit.setPostFlair({ subredditName, postId: postId as `t3_${string}`, text });
     },
+    async setUserFlair(username, text) {
+      await reddit.setUserFlair({ subredditName, username, text });
+    },
     async comment(postId, text) {
       const c = await reddit.submitComment({ id: postId as `t3_${string}`, text, runAs: "APP" });
       return { id: c.id };

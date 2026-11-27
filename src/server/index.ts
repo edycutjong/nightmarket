@@ -3,10 +3,11 @@ import type { Context as HonoContext } from "hono";
 import { getRequestListener } from "@hono/node-server";
 import { context, createServer, getServerPort, reddit, scheduler, settings } from "@devvit/web/server";
 import { kv, redditPort } from "./devvit.ts";
-import { closeStall, initState, nightRecord, publicField, readResult, readField, seal, tick, verifyNight, KEYS, type MarketOpts, type TickReport } from "./market.ts";
+import { closeStall, nightRecord, publicField, readResult, readField, seal, tick, verifyNight, KEYS, type MarketOpts, type TickReport } from "./market.ts";
 import { PRESET_KEYS, presetPolicy, parsePolicy, type PresetKey } from "../shared/night.ts";
 import type { Hex } from "viem";
 import { isPlaytestSub } from "./guards.ts";
+import { afterSeal, initView, precomputeSuggestions, suggestionFor } from "./loop.ts";
 
 const app = new Hono();
 const log = (line: string) => console.log(line);
@@ -22,7 +23,7 @@ const toast = (c: HonoContext, text: string, appearance: "success" | "neutral" =
 
 // ---------- webview API ----------
 app.get("/api/init", async (c) => {
-  const state = await initState(kv, context.userId, await opts());
+  const state = await initView(kv, context.userId, await opts());
   return c.json({ ...state, username: context.username ?? null, loggedIn: !!context.userId });
 });
 
@@ -30,6 +31,14 @@ app.get("/api/night/:n", async (c) => {
   const r = await nightRecord(kv, Number(c.req.param("n")));
   if (r.status !== 200) return c.json({ error: r.status === 403 ? "night still open" : "no such night" }, r.status);
   return c.json(r.body);
+});
+
+app.get("/api/suggest", async (c) => {
+  const preset = c.req.query("preset") ?? "";
+  if (!(PRESET_KEYS as readonly string[]).includes(preset)) return c.json({ error: "unknown preset" }, 400);
+  const s = await suggestionFor(kv, preset as PresetKey, await opts());
+  if (!s) return c.json({ error: "no settled night yet" }, 404);
+  return c.json(s);
 });
 
 app.post("/api/seal", async (c) => {
@@ -44,8 +53,10 @@ app.post("/api/seal", async (c) => {
     return c.json({ error: `invalid policy: ${String((e as Error).message).slice(0, 160)}` }, 400);
   }
   const username = context.username ?? (await reddit.getCurrentUsername()) ?? "redditor";
-  const r = await seal(kv, userId, username, policy, await opts());
-  return c.json({ ok: true, ...r });
+  const o = await opts();
+  const r = await seal(kv, userId, username, policy, o);
+  const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
+  return c.json({ ok: true, ...r, userFlair: flair.userFlair ?? null });
 });
 
 app.post("/api/keep", async (c) => {
@@ -53,8 +64,11 @@ app.post("/api/keep", async (c) => {
   if (!userId) return c.json({ error: "log in first" }, 401);
   const stall = await kv.hGetAll(KEYS.stall(userId));
   if (!stall.policy) return c.json({ error: "no stall to keep" }, 404);
-  const r = await seal(kv, userId, stall.username ?? context.username ?? "redditor", JSON.parse(stall.policy), await opts());
-  return c.json({ ok: true, ...r });
+  const o = await opts();
+  const username = stall.username ?? context.username ?? "redditor";
+  const r = await seal(kv, userId, username, JSON.parse(stall.policy), o);
+  const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
+  return c.json({ ok: true, ...r, userFlair: flair.userFlair ?? null });
 });
 
 app.post("/api/close", async (c) => {
@@ -70,6 +84,8 @@ async function runTick(source: string, extra: Partial<MarketOpts> = {}): Promise
   try {
     const r = await tick(kv, redditPort(), o);
     log(`TICK ${source} ${JSON.stringify({ ...r, at: new Date(o.now).toISOString(), fast: !!o.closeEveryTick })}`);
+    // last, non-fatal: the four presets' suggested chips for the night that just settled (/api/suggest fills misses)
+    if (r.action === "settled" && r.settled !== undefined) await precomputeSuggestions(kv, r.settled, o).catch(() => undefined);
     return r;
   } catch (e) {
     const error = String((e as Error)?.message ?? e).slice(0, 300);

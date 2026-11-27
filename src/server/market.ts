@@ -41,6 +41,8 @@ export interface RedditPort {
   findPost(prefix: string): Promise<string | undefined>;
   setPostFlair(postId: string, text: string): Promise<void>;
   comment(postId: string, text: string): Promise<{ id: string }>;
+  /** M16: the player's flair in the sub (optional: a port without it simply skips the flair) */
+  setUserFlair?(username: string, text: string): Promise<void>;
 }
 
 export type MarketOpts = {
