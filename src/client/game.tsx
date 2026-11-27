@@ -417,15 +417,22 @@ function Game() {
     }`;
   })();
 
+  // Verb agreement: "you hold" / "fajar holds"; one carried stall "trades", several "trade" (P6: the video caught "you holds").
+  const holdsLine = (who: string) => `${who} ${who === "you" ? "hold" : "holds"} the lantern`;
+  const carryLine = (carry: number, redditors: number) =>
+    carry === redditors
+      ? redditors === 1
+        ? "last night's one redditor stall trades again tonight"
+        : `all ${redditors} of last night's redditor stalls trade again tonight`
+      : `${carry} of last night's ${redditors} redditor stall${redditors === 1 ? "" : "s"} ${carry === 1 ? "trades" : "trade"} again tonight`;
+
   const resultLine = init && (
     <p className="result-line">
       Tonight: <span className="data">{init.sealed}</span> sealed ·{" "}
       {init.counting ? `counting, ${resultsBy(init.closesAt, now)}` : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>}
-      {init.last?.lantern && !init.last.lantern.house ? ` · ${plain(init.last.lantern.label)} holds the lantern` : ""}
+      {init.last?.lantern && !init.last.lantern.house ? ` · ${holdsLine(plain(init.last.lantern.label))}` : ""}
       {init.street && init.street.redditors > 0
-        ? init.street.carry === init.street.redditors
-          ? ` · all ${init.street.redditors} of last night's redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight`
-          : ` · ${init.street.carry} of last night's ${init.street.redditors} redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight`
+        ? ` · ${carryLine(init.street.carry, init.street.redditors)}`
         : ""}
     </p>
   );
