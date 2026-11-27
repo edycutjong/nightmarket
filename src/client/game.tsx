@@ -15,7 +15,7 @@ import WhatIfWorker from "./whatif.worker.ts?worker&inline";
 import { countdown, getInit, getNight, getSuggest, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
 import { ACT_CLASS, FieldReplay, Stage, Stamp, StreetGrid, Ticket, useNow } from "./ui.tsx";
 
-type Run = { policy: Policy; res: NightResult; story: Story; id: Hex };
+type Run = { policy: Policy; res: NightResult; story: Story; id: Hex; ms?: number };
 type Screen = "loading" | "error" | "empty" | "shared" | "opener" | "breakfast" | "pick" | "practice" | "sealed";
 const DRAFT_KEY = "nightmarket:draft";
 
@@ -29,7 +29,7 @@ const policySummary = (p: Policy) => {
   const k = presetOf(p);
   if (k) return PRESET_LABEL[k];
   const base = (PRESET_KEYS as readonly string[]).includes(p.name) ? PRESET_LABEL[p.name as PresetKey] : p.name;
-  return `${base} · ${p.rules.map((r) => ruleChip(r, p.grudge)).join(" · ") || `${p.default} all night`}`;
+  return `${base} + ${p.rules.map((r) => ruleChip(r, p.grudge)).join(" + ") || `${p.default} all night`}`;
 };
 const postUrl = (postId: string | null) => (postId ? `https://www.reddit.com/comments/${postId.replace(/^t3_/, "")}` : null);
 const safe = <T,>(f: () => T, fallback: T): T => {
@@ -41,9 +41,13 @@ const safe = <T,>(f: () => T, fallback: T): T => {
 };
 
 function runPractice(rec: NightRecord, policy: Policy, myId: Hex | null, label: string): Run {
+  const t0 = performance.now();
   const { field, id } = practiceField(rec.field, rec.night, policy, myId, label);
   const res = traceNight(rec.night, rec.seed, field);
-  return { policy, res, story: storyOf(res, field, id), id };
+  const story = storyOf(res, field, id);
+  const ms = Math.round(performance.now() - t0); // measured on this device: the practice night's cost (HUMAN phone check)
+  console.log(`PRACTICE night-${rec.night} ${field.length} stalls ${ms} ms`);
+  return { policy, res, story, id, ms };
 }
 
 function actionMix(run: Run): number[] {
@@ -109,6 +113,7 @@ function Game() {
   const [confirmClose, setConfirmClose] = useState(false);
   const [origin, setOrigin] = useState<number | null>(null); // the rank before any what-if (the delta's baseline)
   const suggJob = useRef(0);
+  const [suggMs, setSuggMs] = useState<number | null>(null);
   const [emptyDraft, setEmptyDraft] = useState<Policy | null>(null);
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const [stageDone, setStageDone] = useState(false);
@@ -120,6 +125,7 @@ function Game() {
   const myLabel = init?.username ?? "YOU";
   const now = useNow(init?.now ?? Date.now());
 
+  useEffect(() => setConfirmClose(false), [screen]);
   const refreshInit = useCallback(() => getInit().then(setInit).catch(() => undefined), []);
 
   // ---------- load ----------
@@ -191,7 +197,7 @@ function Game() {
       out.set(k, actionMix(r));
     }
     return out;
-  }, [rec, inLast, myId, myLabel]);
+  }, [rec, screen, inLast, myId, myLabel]);
 
   // ---------- suggestion: cached server answer for a cold preset, the Worker for everything else ----------
   const loadSuggestion = useCallback(
@@ -206,7 +212,12 @@ function Game() {
               .then((s) => (s.night === r.night ? s : searchInWorker(r, policy, null)))
               .catch(() => searchInWorker(r, policy, null))
           : searchInWorker(r, policy, own);
-      p.then((s) => mine === suggJob.current && setSugg(s)).catch(() => mine === suggJob.current && setSugg("error"));
+      const t0 = performance.now();
+      p.then((s) => {
+        if (mine !== suggJob.current) return;
+        setSuggMs(Math.round(performance.now() - t0));
+        setSugg(s);
+      }).catch(() => mine === suggJob.current && setSugg("error"));
     },
     [],
   );
@@ -269,7 +280,12 @@ function Game() {
   }
 
   async function onClose() {
-    if (!confirmClose) return setConfirmClose(true); // one-tap destructive → second tap confirms
+    if (busy) return;
+    if (!confirmClose) {
+      setConfirmClose(true); // one-tap destructive → a second tap within 4 s confirms
+      setTimeout(() => setConfirmClose(false), 4000);
+      return;
+    }
     setConfirmClose(false);
     const r = await postClose().catch((e): SealReply => ({ error: String(e) }));
     if (r.error) return safe(() => showToast(r.error!), undefined);
@@ -371,6 +387,7 @@ function Game() {
       <main className="wrap">
         {header}
         <p>The market opens tonight · 30 house stalls · 0 redditors yet — be the first awning.</p>
+        {init?.me?.sealedTonight && <p className="small sealed-line"><span className="display">SEALED · NIGHT {init.night} ✓</span> tapping a ticket replaces your rules</p>}
         {emptyDraft && <p className="small">your kept draft: {policySummary(emptyDraft)}</p>}
         {emptyDraft ? (
           sealCta(emptyDraft)
@@ -492,9 +509,10 @@ function Game() {
         <WhatIf policy={run.policy} sugg={sugg} onTry={tryPolicy} onUndo={history.length ? undo : undefined} />
 
         {resultLine}
-        {init?.me?.sealedTonight && (
+        {(init?.me?.sealedTonight || init?.me?.sealedNext) && (
           <p className="small sealed-line">
-            <span className="display">SEALED · NIGHT {init.night} ✓</span> your stall is in tonight's market — sealing again replaces its rules
+            <span className="display">SEALED · NIGHT {init.me.sealedTonight ? init.night : init.night + 1} ✓</span>{" "}
+            {init.me.sealedTonight ? "your stall is in tonight's market" : "your stall opens on the next night"} — sealing again replaces its rules
           </p>
         )}
         {breakfast && init?.me?.keepable ? (
@@ -504,7 +522,7 @@ function Game() {
               sealCta(run.policy, "SEAL THESE RULES")}
           </>
         ) : (
-          sealCta(run.policy, init?.me?.sealedTonight ? "RE-SEAL THESE RULES" : undefined)
+          sealCta(run.policy, init?.me?.sealedTonight || init?.me?.sealedNext ? "RE-SEAL THESE RULES" : undefined)
         )}
         {sealNote}
         {breakfast && (
@@ -528,6 +546,12 @@ function Game() {
           Night {rec.night}'s seed was committed at {rec.meta.seedCommit.slice(0, 10)}… in its post, before it closed · replay{" "}
           {replayOk ? <span className="ok">✓ matches</span> : "✗ unavailable"}
         </p>
+        {(run.ms !== undefined || suggMs !== null) && (
+          <p className="proof data tiny">
+            on this device: {run.ms !== undefined ? `practice night ${run.ms} ms` : "your real night"}
+            {suggMs !== null ? ` · suggestion ready ${suggMs} ms after the tap` : ""}
+          </p>
+        )}
       </main>
     );
   }

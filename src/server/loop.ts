@@ -162,7 +162,7 @@ export async function initView(kv: KV, userId: string | undefined, o: MarketOpts
       streak: await currentStreak(kv, userId, n, sealedFor ?? null),
       closed,
       lampLeftOn: !closed && age > 1 && age <= CARRY_CAP ? age : null,
-      keepable: Boolean(stall.policy) && !base.me.sealedTonight,
+      keepable: Boolean(stall.policy) && !base.me.sealedTonight && !base.me.sealedNext,
     };
   }
   return { ...base, me: base.me ? { ...base.me, ...mine } : null, street };
