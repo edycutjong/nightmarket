@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { FakeKV, FakeReddit, seq } from "./fakes.ts";
 import {
   KEYS,
+  MAX_REDDITOR_STALLS,
   closeStall,
   initState,
   nightRecord,
@@ -476,5 +477,71 @@ describe("round-1 QA: crash, race and window paths", () => {
     await tick(kv, rd, o(close1 + 1000));
     const d1 = streakSlot(close1), d2 = streakSlot(close1 + DAY_MS);
     expect(await kv.bitfield(`streak:t2_late:${d1.year}`, "get", "u1", d1.day, "get", "u1", d2.day)).toEqual([1, 1]);
+  });
+});
+
+describe("P1a open lows: backlog seal target, field cap, clock-skew re-check", () => {
+  const close1 = Date.UTC(2026, 10, 28, 8);
+
+  test("during a scheduler backlog a seal skips every night whose close already passed (R9)", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const now = close1 + DAY_MS + 1000; // two days of missed ticks: Night 1 and Night 2 are both past their close
+    const before = await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(now));
+    expect(before).toMatchObject({ night: 3, counting: true });
+    await tick(kv, rd, o(now + 1000)); // settles 1, opens 2 (already overdue)
+    expect((await readMeta(kv, 2))!.closesAt).toBeLessThan(now);
+    const after = await seal(kv, "t2_bob", "bob", presetPolicy("pickpocket"), o(now + 2000));
+    expect(after.night).toBe(3);
+    expect(await kv.hGet(KEYS.seals(2), "t2_ana")).toBeUndefined();
+    expect(await kv.hGet(KEYS.seals(2), "t2_bob")).toBeUndefined();
+    await tick(kv, rd, o(now + 16 * 60_000)); // catch-up settles 2 without them
+    expect((await readField(kv, 2)).some((x) => !x.house)).toBe(false);
+    await tick(kv, rd, o(close1 + 2 * DAY_MS + 1000));
+    const f3 = (await readField(kv, 3)).filter((x) => !x.house).map((x) => x.userId).sort();
+    expect(f3).toEqual(["t2_ana", "t2_bob"]);
+  });
+
+  test("a playtest night already opened and past its 60 s close is skipped too (settle held at N)", async () => {
+    const { kv, rd, o } = mk();
+    const fast = (t: number) => o(t, { closeEveryTick: true });
+    await tick(kv, rd, fast(T0));
+    await kv.set(KEYS.postLock(2), "held-by-a-stuck-caller"); // Night 2 opens but gets no post: the settle holds at 1
+    await expect(tick(kv, rd, fast(T0 + 61_000))).rejects.toThrow(/no post yet/);
+    expect(await kv.get(KEYS.current)).toBe("1");
+    const m2 = (await readMeta(kv, 2))!;
+    const s = await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), fast(m2.closesAt + 1)); // 1 and 2 both past close
+    expect(s.night).toBe(3);
+    expect(await kv.hGet(KEYS.seals(2), "t2_ana")).toBeUndefined();
+  });
+
+  test(`the field is capped at ${MAX_REDDITOR_STALLS} redditor stalls, earliest sealers kept, + 30 house`, async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    const total = MAX_REDDITOR_STALLS + 5;
+    const entries: Record<string, string> = {};
+    for (let i = 0; i < total; i++) {
+      entries[`t2_u${i}`] = JSON.stringify({ policy: presetPolicy("haggler"), username: `u${i}`, sealedAt: T0 + 1000 + i });
+    }
+    await kv.hSet(KEYS.seals(1), entries);
+    await tick(kv, rd, o(close1 + 1000));
+    const f = await readField(kv, 1);
+    expect(f.filter((x) => !x.house)).toHaveLength(MAX_REDDITOR_STALLS);
+    expect(f.filter((x) => x.house)).toHaveLength(30);
+    expect(f.some((x) => x.userId === `t2_u${total - 1}`)).toBe(false); // the last sealer is the one dropped
+    expect(f.some((x) => x.userId === "t2_u0")).toBe(true);
+    expect(logs.some((l) => l.includes(`capped ${total} redditor stalls`))).toBe(true);
+    expect((await readResult(kv, 1))!.redditors).toBe(MAX_REDDITOR_STALLS);
+  });
+
+  test("clock skew: an open, not-overdue night whose field is already frozen mirrors the seal into N+1", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await kv.set(KEYS.field(1), "[]"); // another instance's clock already passed the close and froze the field
+    const s = await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    expect(s).toMatchObject({ night: 2, counting: true });
+    expect(await kv.hGet(KEYS.seals(1), "t2_ana")).toBeDefined();
+    expect(await kv.hGet(KEYS.seals(2), "t2_ana")).toBeDefined();
+    expect((await readMeta(kv, 1))!.status).toBe("open");
   });
 });

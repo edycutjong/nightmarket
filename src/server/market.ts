@@ -108,6 +108,8 @@ const K = {
 };
 export const KEYS = K;
 
+/** most redditor stalls one night trades (+ the 30 house stalls): bench p50 16.5 ms at 230; this bounds a hostile flood */
+export const MAX_REDDITOR_STALLS = 470;
 const FAST_CLOSE_MS = 60_000; // playtest close-every-tick: a night closes 60 s after it opens (next tick settles it)
 const RECONCILE_CAP = 8;
 
@@ -250,6 +252,12 @@ export async function buildField(kv: KV, n: number, closesAtMs: number, log?: (l
       if (closedAt && closedAt > prev.sealedAt && closedAt < closesAtMs) continue;
       out.push({ ...prev, carried: true });
     }
+  }
+  if (out.length > MAX_REDDITOR_STALLS) {
+    // fresh seals first (earliest sealer wins), then the most recently sealed carried stalls
+    out.sort((a, b) => Number(a.carried) - Number(b.carried) || (a.carried ? b.sealedNight - a.sealedNight : 0) || a.sealedAt - b.sealedAt || (a.id < b.id ? -1 : 1));
+    log?.(`FIELD night-${n} capped ${out.length} redditor stalls at ${MAX_REDDITOR_STALLS}`);
+    out.length = MAX_REDDITOR_STALLS;
   }
   return [...out, ...houseField()];
 }
@@ -463,12 +471,19 @@ export async function seal(
   if (!n) throw new Error("market not open yet");
   const meta = await readMeta(kv, n);
   const counting = !meta || meta.status !== "open" || isOverdue(meta, o);
-  const target = counting ? n + 1 : n;
+  let target = counting ? n + 1 : n;
   let close = meta?.closesAt ?? o.now;
   if (target !== n) {
-    const nextMeta = await readMeta(kv, target);
+    // the first night after n whose close is still ahead: during a scheduler backlog N+1 may already be past its close
+    // (it settles on the next tick), and a seal must never land in a night that closed before it was made
     const anchor = Number((await kv.get(K.anchor)) ?? 0);
-    close = nextMeta?.closesAt ?? (o.closeEveryTick ? o.now + FAST_CLOSE_MS : closeOf(anchor, target));
+    for (;;) {
+      const nextMeta = await readMeta(kv, target);
+      close = nextMeta?.closesAt ?? (o.closeEveryTick ? o.now + FAST_CLOSE_MS : closeOf(anchor, target));
+      // no stored meta and no anchor (pre-bootstrap / self-heal pending): keep N+1, the settle re-anchors it
+      if (close > o.now || (!nextMeta && !anchor && !o.closeEveryTick) || target >= n + CARRY_CAP) break;
+      target++;
+    }
   }
   const sealedAt = o.now;
   const entry = JSON.stringify({ policy, username, sealedAt });
