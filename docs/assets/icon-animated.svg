@@ -31,14 +31,13 @@
   
   <rect x="50" y="68" width="412" height="18" rx="9" style="fill:var(--muted, #A89C8A)"/>
   <g clip-path="url(#nm-canopy)">
-    <rect x="40" y="80" width="56" height="140" style="fill:var(--primary, #7C8CC4)"/>
-    <rect x="96" y="80" width="54" height="140" style="fill:var(--paper, #F7E9CC)"/>
-    <rect x="150" y="80" width="53" height="140" style="fill:var(--primary, #7C8CC4)"/>
-    <rect x="203" y="80" width="53" height="140" style="fill:var(--paper, #F7E9CC)"/>
-    <rect x="256" y="80" width="53" height="140" style="fill:var(--primary, #7C8CC4)"/>
-    <rect x="309" y="80" width="53" height="140" style="fill:var(--paper, #F7E9CC)"/>
-    <rect x="362" y="80" width="54" height="140" style="fill:var(--primary, #7C8CC4)"/>
-    <rect x="416" y="80" width="56" height="140" style="fill:var(--paper, #F7E9CC)"/>
+    
+    <polygon points="36.0,80 134.6,80 105.7,220 36.0,220" style="fill:var(--primary, #7C8CC4)"/>
+    <polygon points="134.6,80 195.3,80 180.8,220 105.7,220" style="fill:var(--paper, #F7E9CC)"/>
+    <polygon points="195.3,80 256.0,80 256.0,220 180.8,220" style="fill:var(--primary, #7C8CC4)"/>
+    <polygon points="256.0,80 316.7,80 331.2,220 256.0,220" style="fill:var(--paper, #F7E9CC)"/>
+    <polygon points="316.7,80 377.4,80 406.3,220 331.2,220" style="fill:var(--primary, #7C8CC4)"/>
+    <polygon points="377.4,80 476.0,80 476.0,220 406.3,220" style="fill:var(--paper, #F7E9CC)"/>
     <rect x="40" y="86" width="432" height="12" style="fill:var(--paper-ink, #2A2140)" opacity="0.28"/>
   </g>
   
