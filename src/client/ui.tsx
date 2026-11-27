@@ -1,20 +1,19 @@
 // Night-market pieces: awnings, the street grid, the lamp string, paper tickets with filled-block stamps, and the stage
 // that time-lapses one stall's night (slowing on the beats). Pure presentation: every number comes from the engine trace.
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
 import { START_COINS, type NightResult } from "../shared/sim/index.ts";
 import type { PublicStall } from "../shared/night.ts";
 import type { Beat } from "../shared/story.ts";
 import { awningLabels } from "../shared/awning.ts";
 
-export const ACT_GLYPH = ["G", "D", "S", "X"] as const; // GATHER, GUARD (defend), SHARE, STEAL
 export const ACT_WORD = ["gathers", "guards", "shares", "steals"] as const;
 export const ACT_CLASS = ["gather", "guard", "share", "steal"] as const;
 
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- awning ----------
-export function Awning({ text, house, you, rank, coins, onTap, small }: { text: string; house: boolean; you?: boolean; rank?: number; coins?: number; onTap?: () => void; small?: boolean }) {
+export function Awning({ text, house, you, robber, rank, coins, onTap, small }: { text: string; house: boolean; you?: boolean; robber?: boolean; rank?: number; coins?: number; onTap?: () => void; small?: boolean }) {
   const body = (
     <>
       <span className="awning-canvas" aria-hidden="true" />
@@ -28,7 +27,7 @@ export function Awning({ text, house, you, rank, coins, onTap, small }: { text: 
       )}
     </>
   );
-  const cls = `awning${house ? " is-house" : ""}${you ? " is-you" : ""}${small ? " is-small" : ""}`;
+  const cls = `awning${house ? " is-house" : ""}${you ? " is-you" : ""}${robber ? " is-robber" : ""}${small ? " is-small" : ""}`;
   return onTap ? (
     <button type="button" className={cls} onClick={onTap} aria-label={`${house ? "house stall " : ""}${text}${rank ? `, rank ${rank}` : ""}`}>
       {body}
@@ -92,23 +91,77 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
   );
 }
 
-// ---------- lamp string ----------
-export function LampString({ res, t, youIndex, flash }: { res: NightResult; t: number; youIndex?: number; flash?: boolean }) {
+// ---------- lamp canopy ----------
+/** Rows of the canopy: ≤ 14 petromax lamps a row, at most 4 rows (a 200-stall street packs tighter), balanced. */
+export function canopyRows(n: number): number[] {
+  const rows = n <= 0 ? 1 : Math.min(4, Math.ceil(n / 14));
+  const per = Math.ceil(Math.max(1, n) / rows);
+  return Array.from({ length: rows }, (_, r) => Math.max(0, Math.min(per, n - r * per)));
+}
+const C_STEP = 22; // viewBox units per lamp
+const C_ROW = 46; // one strung row: wire sag + hook + lamp + air
+const C_SAG = 5;
+
+/** The street as strings of petromax lamps (design.md §5; the launch card's drawing). Each lamp burns by its stall's coins at
+ *  turn t; house lamps hang paper-white; `flash` lamps burn steal-red (the thief of the moment); `you` wears an amber ring. */
+export function LampCanopy({ res, t, you, flash }: { res: NightResult; t: number; you?: number; flash?: readonly number[] }) {
+  const gid = useId().replace(/:/g, "");
   const row = res.trace![Math.max(0, Math.min(res.trace!.length, t) - 1)];
   const max = Math.max(1, ...row.coins);
+  const rows = canopyRows(res.field.length);
+  const per = rows[0] || 1;
+  const w = per * C_STEP;
+  const lamps: ReactNode[] = [];
+  const wires: ReactNode[] = [];
+  let k = 0;
+  rows.forEach((count, r) => {
+    const y0 = r * C_ROW + 3;
+    wires.push(<path key={r} d={`M0 ${y0} Q${w / 2} ${y0 + C_SAG * 2} ${w} ${y0}`} className="cn-wire" />);
+    for (let j = 0; j < count; j++, k++) {
+      const i = k;
+      const u = (j + 0.5 + (per - count) / 2) / per;
+      const x = u * w;
+      const y = y0 + C_SAG * 4 * u * (1 - u);
+      const house = !!res.field[i].house;
+      const b = row.coins[i] / max;
+      const hot = !!flash?.includes(i);
+      lamps.push(
+        <g key={res.field[i].id} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} className={`cn-lamp${house ? " h" : ""}${hot ? " hot" : ""}`}>
+          {!house && <circle cx="0" cy="14" r="12" fill={`url(#${gid}${hot ? "r" : "a"})`} opacity={hot ? 1 : b} />}
+          {house && hot && <circle cx="0" cy="14" r="12" fill={`url(#${gid}r)`} />}
+          <line x1="0" y1="0" x2="0" y2="4" className="cn-hook" />
+          <path d="M-4.5 4h9l2.5 4h-14z" className="cn-metal" />
+          <rect x="-6" y="8" width="12" height="13" rx="3.5" className="cn-glass" opacity={hot ? 1 : 0.28 + 0.72 * b} />
+          <ellipse cx="0" cy="14.5" rx="2.3" ry="3.3" className="cn-mantle" />
+          <rect x="-7" y="21" width="14" height="2.2" rx="1.1" className="cn-metal" />
+          <rect x="-7.5" y="23.2" width="15" height="6.8" rx="3.4" className="cn-tank" />
+          {i === you && <rect x="-9.5" y="5.5" width="19" height="27" rx="6" className="cn-you" />}
+        </g>,
+      );
+    }
+  });
   return (
-    <div className="lamps" aria-hidden="true">
-      {res.field.map((a, i) => {
-        const b = row.coins[i] / max;
-        return (
-          <span
-            key={a.id}
-            className={`lamp${a.house ? " h" : ""}${i === youIndex ? " you" : ""}${i === youIndex && flash ? " flash" : ""}`}
-            style={{ opacity: 0.18 + 0.82 * b }}
-          />
-        );
-      })}
-    </div>
+    <svg className="canopy" viewBox={`0 0 ${w} ${rows.length * C_ROW}`} aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id={`${gid}a`}><stop offset="0" stopColor="var(--after)" stopOpacity="0.55" /><stop offset="1" stopColor="var(--after)" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${gid}r`}><stop offset="0" stopColor="var(--act-steal)" stopOpacity="0.8" /><stop offset="1" stopColor="var(--act-steal)" stopOpacity="0" /></radialGradient>
+      </defs>
+      {wires}
+      {lamps}
+    </svg>
+  );
+}
+
+/** One petromax as an inline icon (replaces the 🏮 emoji: one drawn icon family). */
+export function LampIcon({ className }: { className?: string }) {
+  return (
+    <svg className={`lamp-icon ${className ?? ""}`} viewBox="-8 -1 16 32" aria-hidden="true" focusable="false">
+      <path d="M-4.5 4h9l2.5 4h-14z" className="cn-metal" />
+      <rect x="-6" y="8" width="12" height="13" rx="3.5" className="li-glass" />
+      <ellipse cx="0" cy="14.5" rx="2.3" ry="3.3" className="cn-mantle" />
+      <rect x="-7" y="21" width="14" height="2.2" rx="1.1" className="cn-metal" />
+      <rect x="-7.5" y="23.2" width="15" height="6.8" rx="3.4" className="li-tank" />
+    </svg>
   );
 }
 
@@ -192,18 +245,30 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
     return () => cancelAnimationFrame(raf.current);
   }, [sched, turns, durationMs]); // eslint-disable-line react-hooks/exhaustive-deps
   const row = res.trace![t - 1];
-  const p = row.partner[i];
+  const end = t >= turns;
+  // the end frame is a summary, not turn 300's partner: the worst robbery against you, its thief's lamp held red
+  const worst = useMemo(() => {
+    const b = beats.filter((x) => x.kind === "robbed").sort((x, y) => x.delta - y.delta)[0];
+    return b ? { t: b.t, delta: b.delta, p: res.trace![b.t - 1].partner[i] } : null;
+  }, [beats, res, i]);
+  const p = end && worst && worst.p >= 0 ? worst.p : row.partner[i];
   const prev = t === 1 ? START_COINS : res.trace![t - 2].coins[i];
   const delta = row.coins[i] - prev;
-  const beat = beats.find((b) => b.t === t);
+  const beat = end ? undefined : beats.find((b) => b.t === t);
   const robbedNow = beat?.kind === "robbed";
-  const caption = beat
-    ? beat.kind === "robbed"
-      ? `${labels[p]?.house ? "HOUSE · " : ""}${labels[p]?.text} robbed you · ${beat.delta}`
-      : beat.kind === "robbed-them"
-        ? `you robbed ${labels[p]?.house ? "HOUSE · " : ""}${labels[p]?.text} · +${beat.delta}`
-        : `the decisive turn · ${beat.delta >= 0 ? "+" : ""}${beat.delta}`
-    : null;
+  const who = (k: number) => `${labels[k]?.house ? "HOUSE · " : ""}${labels[k]?.text}`;
+  const caption = end
+    ? worst && worst.p >= 0
+      ? `worst theft: ${who(worst.p)} · turn ${worst.t} · −${Math.abs(worst.delta)}c`
+      : "nobody robbed you all night"
+    : beat
+      ? beat.kind === "robbed"
+        ? `${who(p)} robbed you · −${Math.abs(beat.delta)}c`
+        : beat.kind === "robbed-them"
+          ? `you robbed ${who(p)} · +${beat.delta}c`
+          : `the decisive turn · ${beat.delta >= 0 ? "+" : ""}${beat.delta}`
+      : null;
+  const robberEnd = end && !!worst && worst.p >= 0;
   const skip = () => {
     cancelAnimationFrame(raf.current); // the stage stays mounted under the result (breakfast, shared): stop it, don't replay it
     done.current = true;
@@ -211,30 +276,30 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
     onDone?.();
   };
   return (
-    <section className="stage-wrap" aria-label="your night, time-lapsed">
-      <LampString res={res} t={t} youIndex={i} flash={robbedNow} />
+    <section className={`stage-wrap${end ? " is-end" : ""}`} aria-label="your night, time-lapsed">
+      <LampCanopy res={res} t={t} you={i} flash={robbedNow || robberEnd ? [p] : undefined} />
       <div className={`stage${robbedNow ? " is-robbed" : ""}`}>
         <div className="stage-side">
           <Awning text={labels[i].text} house={false} you />
-          <span className={`act act-${ACT_CLASS[row.act[i]]}`} aria-label={ACT_WORD[row.act[i]]}>{ACT_GLYPH[row.act[i]]}</span>
+          {!end && <ActPill a={row.act[i]} />}
         </div>
         <div className="stage-side">
-          {p >= 0 ? (
+          {p >= 0 && (!end || robberEnd) ? (
             <>
-              <Awning text={labels[p].text} house={labels[p].house} />
-              <span className={`act act-${ACT_CLASS[row.act[p]]}`} aria-label={ACT_WORD[row.act[p]]}>{ACT_GLYPH[row.act[p]]}</span>
+              <Awning text={labels[p].text} house={labels[p].house} robber={robbedNow || robberEnd} />
+              {end ? <span className="act act-robbed display">ROBBED YOU</span> : <ActPill a={row.act[p]} />}
             </>
           ) : (
-            <span className="muted small">alone this turn</span>
+            <span className="muted small alone">{end ? "the street was kind" : "alone this turn"}</span>
           )}
         </div>
         <div className="stage-mid">
           <span className="data turn">TURN {String(t).padStart(3, "0")}/{turns}</span>
           <span className="data coins">{row.coins[i]}c</span>
-          <span className={`data delta ${delta < 0 ? "neg" : "pos"}`}>{delta >= 0 ? `+${delta}` : delta}</span>
+          {!end && <span className={`data delta ${delta < 0 ? "neg" : "pos"}`}>{delta >= 0 ? `+${delta}` : delta}</span>}
         </div>
       </div>
-      <p className="caption" aria-live="polite">{caption ?? " "}</p>
+      <p className={`caption${beat || end ? " display" : ""}${robbedNow ? " is-theft" : ""}`} aria-live="polite">{caption ?? " "}</p>
       {t < turns && (
         <button type="button" className="link skip" onClick={skip}>skip to the result</button>
       )}
@@ -242,8 +307,12 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
   );
 }
 
+function ActPill({ a }: { a: number }) {
+  return <span className={`act act-${ACT_CLASS[a]} display`}>{ACT_WORD[a].toUpperCase()}</span>;
+}
+
 /** S1: the whole street's night in ≤ 5 s — lamps brighten by coins, captions name real thefts as they happen. */
-export function FieldReplay({ res, captions, onDone, onEnd, durationMs = 4500 }: { res: NightResult; captions: { t: number; text: string }[]; onDone: () => void; onEnd?: () => void; durationMs?: number }) {
+export function FieldReplay({ res, captions, onDone, onEnd, durationMs = 4500 }: { res: NightResult; captions: { t: number; text: string; thief: number }[]; onDone: () => void; onEnd?: () => void; durationMs?: number }) {
   const turns = res.trace!.length;
   const [t, setT] = useState(() => (reducedMotion() ? turns : 1));
   useEffect(() => {
@@ -263,10 +332,12 @@ export function FieldReplay({ res, captions, onDone, onEnd, durationMs = 4500 }:
     return () => cancelAnimationFrame(raf);
   }, [turns, durationMs]);
   const cap = [...captions].reverse().find((c) => c.t <= t);
+  // the named thief's lamp burns red for ~24 turns (≈ 0.36 s at 4.5 s a night: one flash per theft, never above 3 Hz)
+  const hot = cap && t - cap.t < 24 ? [cap.thief] : undefined;
   return (
     <section className="field-replay" aria-label="last night's market, replayed">
-      <LampString res={res} t={t} />
-      <p className="caption" aria-live="polite">{cap ? cap.text : " "}</p>
+      <LampCanopy res={res} t={t} flash={hot} />
+      <p className={`caption${cap ? " display" : ""}${hot ? " is-theft" : ""}`} aria-live="polite">{cap ? cap.text : " "}</p>
       <div className="field-foot">
         <span className="data turn">TURN {String(t).padStart(3, "0")}/{turns}</span>
         <button type="button" className="link" onClick={onDone}>{t < turns ? "skip" : "next"}</button>

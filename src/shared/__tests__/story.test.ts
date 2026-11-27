@@ -105,6 +105,10 @@ describe("story (M3 / M4 breakfast lines)", () => {
       const hit = [...row.act].some((a, j) => { const v = row.partner[j]; return a === 3 && v >= 0 && row.act[v] !== 1 && row.coins[v] < (prev ? prev.coins[v] : 20); });
       expect(hit).toBe(true);
       expect(c.text).not.toMatch(/u\//); // plain names: nobody is pinged
+      // the lamp the field replay flashes is the named thief, and it robbed the named victim on that turn
+      expect(row.act[c.thief]).toBe(3);
+      expect(row.partner[c.thief]).toBe(c.victim);
+      expect(row.coins[c.victim]).toBeLessThan(prev ? prev.coins[c.victim] : 20);
     }
   });
 });

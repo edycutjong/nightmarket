@@ -134,7 +134,7 @@ export function effectLine(s: Story): string {
 export const reportLine = (s: Story) => `the market was ${Math.round(s.thiefShare * 100)}% thieves last night`;
 
 /** Live captions for the field view (S1): real thefts with a redditor in them first, spread across the night. */
-export function theftCaptions(res: NightResult, field: PublicStall[], max = 8): { t: number; text: string }[] {
+export function theftCaptions(res: NightResult, field: PublicStall[], max = 8): { t: number; text: string; thief: number; victim: number }[] {
   if (!res.trace) throw new Error("theftCaptions(): run with the trace on");
   const stallOf = new Map(field.map((s) => [s.id.toLowerCase(), s]));
   const name = (k: number) => {
@@ -159,7 +159,7 @@ export function theftCaptions(res: NightResult, field: PublicStall[], max = 8): 
     const cur = buckets.get(b);
     if (!cur || e.score > cur.score) buckets.set(b, e);
   }
-  return [...buckets.values()].sort((x, y) => x.t - y.t).map((e) => ({ t: e.t, text: `${name(e.a)} robbed ${name(e.v)} · turn ${e.t}` }));
+  return [...buckets.values()].sort((x, y) => x.t - y.t).map((e) => ({ t: e.t, text: `${name(e.a)} robbed ${name(e.v)} · turn ${e.t}`, thief: e.a, victim: e.v }));
 }
 
 /**
