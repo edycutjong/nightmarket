@@ -17,7 +17,7 @@
   ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
   ![React](https://img.shields.io/badge/React_19-20232a?style=flat&logo=react)
   ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-  ![Tests](https://img.shields.io/badge/vitest-147_passing-brightgreen?style=flat)
+  ![Tests](https://img.shields.io/badge/vitest-148_passing-brightgreen?style=flat)
   [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -25,7 +25,7 @@
 ---
 
 > **This entry is a declared port.** The game engine comes from **Semalam** (World Is Flat hackathon, 2026, same author,
-> MIT). What changed for Reddit, and what was dropped, is in [PORT.md](PORT.md) and in [Ported from Semalam: what changed](#ported-from-semalam-what-changed) below.
+> MIT; play the original at [semalam.edycu.dev](https://semalam.edycu.dev)). *Semalam* is Indonesian for "last night". What changed for Reddit, and what was dropped, is in [PORT.md](PORT.md) and in [Ported from Semalam: what changed](#ported-from-semalam-what-changed) below.
 
 ## 📸 See it in Action
 
@@ -44,15 +44,24 @@ and Reddit APIs, not yet by a recorded live run.
 A daily game is usually a solo puzzle you share a result of. A strategy game against other redditors normally needs long sessions.
 
 ### The Solution
-A **daily strategy game where the whole subreddit is the opponent.** Once a day you pick a ticket and tweak it (up to three rules
-in total) for your market stall. When the night closes, every redditor's stall is paired with a neighbour each turn for 300 turns (in an odd field one stall sits out each turn and gathers alone), under the
+A **daily strategy game where your subreddit is the opponent.** Once a day you pick a ticket and tweak it (up to three rules
+in total) for your stall in a *pasar malam*, an Indonesian night market. When the night closes, every sealed stall is paired with a neighbour each turn for 300 turns (in an odd field one stall sits out each turn and gathers alone), under the
 same deterministic engine for everyone. The next morning you open the post and **watch the replay of who robbed you**,
-with usernames on every awning.
+with usernames on every awning. When a redditor robbed you, the verdict names them before any house stall.
 
 - **Open on last night's replay**, not a menu.
 - **Four one-tap presets**, then rule chips up to three rules in total.
 - **Practice night** computed on your device against last night's real field; the one-rule what-if suggestion comes precomputed from the server for the four tickets when you were not in last night's field; if your own stall traded last night, or you edit a rule, it is computed on your device.
-- **Sealed rules keep trading** (up to 21 nights) until you re-seal them, so missing a day costs you nothing but the streak.
+- **Tonight's market changes by weekday.** Seven payoff tables (QUIET NIGHT: thefts pay less; PAYDAY: thieves smell money;
+  FESTIVAL: sharing pays more; and four more) feed the same engine. Measured over 48 nights per table, the most frequent
+  winner changes from table to table and no stall wins more than 11 of 48
+  ([`evidence/market-tables.json`](evidence/market-tables.json)).
+- **Tap any stall on the street to read its rules.** Rules are public once a night has closed, so last night's street is
+  scouting for tonight. New or changed rules stay hidden until the close.
+- **The lantern** goes to the night's best redditor stall (house stalls can outrank it but never hold it), and that username
+  goes in the next day's post title.
+- **Sealed rules keep trading** (up to 21 nights) until you re-seal them, so missing a day costs you nothing but the streak;
+  the sealed ticket shows your night streak.
 - **"How do I know it's fair?"**: the expanded view re-runs the night from the served field and seed and checks the stored
   result hash.
 
@@ -88,22 +97,22 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 | Scheduler | `settle-close` cron `0 8 * * *` (the nightly close), a `*/15` catch-up that settles any overdue night, and a runtime job | `devvit.json`, `/internal/scheduler/settle` |
 | Custom posts | One interactive post per night, created by the app (`submitCustomPost`); inline launch card, expanded `game` entrypoint | `src/server/market.ts` |
 | Redis | Seals, fields, results, leaderboards, per-night commitments, and a per-player streak bitfield (one bit per close day) | `src/server/loop.ts` `streakOf` |
-| Flair | Post flair progress line, user flair for the player | `src/server/loop.ts` |
+| Flair | Post flair progress line (`NIGHT n · k SEALED`), the player's streak in their user flair; a subreddit setting lets mods switch the user flair off, since it replaces the player's flair text | `src/server/loop.ts`, `src/server/index.ts` |
 | Comments | A nightly settle comment posted from the app account (`runAs: "APP"`); results are shared by copying a line to paste as your own comment | `src/server/devvit.ts`, `src/server/market.ts` |
-| Mod menu | "open today now" (never settles early), export last night, platform probes, and two playtest-only items | `devvit.json` `menu` |
-| Triggers / settings | `onAppInstall` runs a house-only Night 0 so the first post has a night to replay; two playtest-only subreddit settings | `devvit.json` |
+| Mod menu | "open today now" (never settles early), export last night, platform probes, and two playtest-only items (settle now, seed 3 TEST stalls) that refuse to run unless the sub is a playtest sub with the playtest setting on | `devvit.json` `menu` |
+| Triggers / settings | `onAppInstall` runs a house-only Night 0 so the first post has a night to replay; three subreddit settings: the streak user flair (on by default) and two playtest-only switches | `devvit.json` |
 
 ## 📊 Engineering Rigor
 
 | Metric | Value | Evidence |
 |---|---|---|
-| Tests | 147 passing, 15 files | `npm test` |
+| Tests | 148 passing in 15 files: 33 carried over from Semalam, 115 written for this port (server 73, client 21, shared 21) | `npm test` |
 | Engine speed | p50 16.53 ms for a 230-stall night (3.05 ms at 31 stalls), desktop Node on an Apple M1 Max | [`evidence/bench-engine.json`](evidence/bench-engine.json) |
 | Golden vectors | The ported engine reproduces the original Semalam hashes | `src/shared/__tests__/vectors.test.ts` |
-| Fairness | The seed's keccak256 commitment is stored when a night opens and revealed at the close; re-running the engine reproduces the stored result hash | `verifyNight` in `src/server/market.ts` |
+| Fairness | The seed's keccak256 commitment is written into the night's post data when the post is created, before the close; the seed is revealed at the close, and re-running the engine reproduces the stored result hash | `verifyNight` in `src/server/market.ts` |
 
 ### Honest limits
-1. The seed is an **operator seed with a published commitment**, not third-party randomness like the drand beacon Semalam used.
+1. The seed is an **operator seed** whose commitment is written into the night's post when it opens, not third-party randomness like the drand beacon Semalam used. The fairness panel shows the commitment once the night has closed.
 2. The Reddit layer is covered by tests against in-memory stand-ins; the live playtest-post walk is still pending (see Status above).
 3. The app stays **unpublished**, as the event asks, so its nightly settle comment is posted from the app account.
 4. The GIF is recorded on a local preview harness, not inside Reddit.
@@ -124,7 +133,7 @@ npx devvit upload  # unpublished app; install it in a test subreddit
 ## 🧪 Testing & CI
 
 ```bash
-npm test           # vitest, 147 tests
+npm test           # vitest, 148 tests
 npm run typecheck  # tsc, server + client
 npm run bench      # engine timing → p50/p95
 npm run ci         # typecheck + test + build

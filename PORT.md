@@ -21,8 +21,10 @@ strategy game by the same author, to Reddit's Developer Platform (Devvit Web).
 | `packages/sim/src/round.ts` `policySetHash()` | `src/shared/night.ts` | re-implemented (same ABI encoding): `round.ts` imports the drand beacon, which the port drops |
 
 Added beside the engine, never inside it: `src/shared/sim/house-names.ts` (display names for the 30 house stalls; their
-ids and policies are untouched) and `src/shared/night.ts` (Reddit identities, the 08:00 UTC nightly clock, the four
-market tickets mapped onto Semalam's own presets).
+ids and policies are untouched), `src/shared/night.ts` (Reddit identities, the 08:00 UTC nightly clock, the four
+market tickets mapped onto Semalam's own presets) and `src/shared/tables.ts` (tonight's market: one of seven weekday
+payoff tables). The tables reach the engine through `run()`'s existing `payoff` option, so `sim/index.ts` is unchanged;
+Semalam passed that option only from its tuning script, and Night Market passes it every night.
 
 Carried over outside the engine, the look: `src/client/tokens.css` reuses Semalam's palette (from
 `apps/web/app/globals.css`) and its three fonts (Bungee, Atkinson Hyperlegible, Martian Mono, from
@@ -65,7 +67,7 @@ playtest subreddit; a recorded end-to-end walk of the live post has **not** been
 
 - A Devvit Web app (`devvit.json`): one interactive post per night, a launch card in the feed, and an expanded view:
   last night's replay with who robbed you, a practice night on last night's real market with a one-rule what-if, four
-  preset tickets plus one rule chip, and seal / keep / close. At install the app runs Night 0, a house-only rehearsal,
+  preset tickets, then rule chips up to three rules in total, and seal / keep / close. At install the app runs Night 0, a house-only rehearsal,
   so the first post already has a night to replay.
 - Nightly settle on the Devvit scheduler (`src/server/market.ts`): each night closes at 08:00 UTC by the app's own clock;
   a `0 8 * * *` cron plus a 15-minute catch-up settle any night that is past its close,
