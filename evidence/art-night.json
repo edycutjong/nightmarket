@@ -50,97 +50,128 @@
  ],
  "finalCoinsInFieldOrder": [
   {
-   "label": "Rice Seller"
+   "label": "Rice Seller",
+   "coins": 720
   },
   {
-   "label": "Kopi Tubruk"
+   "label": "Kopi Tubruk",
+   "coins": 541
   },
   {
-   "label": "Lamp Mender"
+   "label": "Lamp Mender",
+   "coins": 595
   },
   {
-   "label": "Kerak Telor"
+   "label": "Kerak Telor",
+   "coins": 300
   },
   {
-   "label": "Batik Scarves"
+   "label": "Batik Scarves",
+   "coins": 559
   },
   {
-   "label": "Phone Cases"
+   "label": "Phone Cases",
+   "coins": 753
   },
   {
-   "label": "Martabak Manis"
+   "label": "Martabak Manis",
+   "coins": 326
   },
   {
-   "label": "Sate Ayam"
+   "label": "Sate Ayam",
+   "coins": 705
   },
   {
-   "label": "Es Cendol"
+   "label": "Es Cendol",
+   "coins": 1040
   },
   {
-   "label": "Pisang Goreng"
+   "label": "Pisang Goreng",
+   "coins": 615
   },
   {
-   "label": "Kue Putu"
+   "label": "Kue Putu",
+   "coins": 876
   },
   {
-   "label": "Bakso Cart"
+   "label": "Bakso Cart",
+   "coins": 1014
   },
   {
-   "label": "Jamu Lady"
+   "label": "Jamu Lady",
+   "coins": 1063
   },
   {
-   "label": "Siomay"
+   "label": "Siomay",
+   "coins": 593
   },
   {
-   "label": "Terang Bulan"
+   "label": "Terang Bulan",
+   "coins": 271
   },
   {
-   "label": "Gold Scales"
+   "label": "Gold Scales",
+   "coins": 660
   },
   {
-   "label": "Toy Stall"
+   "label": "Toy Stall",
+   "coins": 688
   },
   {
-   "label": "Durian King"
+   "label": "Durian King",
+   "coins": 679
   },
   {
-   "label": "Fortune Teller"
+   "label": "Fortune Teller",
+   "coins": 780
   },
   {
-   "label": "Kite Seller"
+   "label": "Kite Seller",
+   "coins": 542
   },
   {
-   "label": "Ring Toss"
+   "label": "Ring Toss",
+   "coins": 668
   },
   {
-   "label": "Watch Repair"
+   "label": "Watch Repair",
+   "coins": 433
   },
   {
-   "label": "Night Fish"
+   "label": "Night Fish",
+   "coins": 479
   },
   {
-   "label": "Late Noodles"
+   "label": "Late Noodles",
+   "coins": 785
   },
   {
-   "label": "Last Bus Snacks"
+   "label": "Last Bus Snacks",
+   "coins": 596
   },
   {
-   "label": "Candle Seller"
+   "label": "Candle Seller",
+   "coins": 845
   },
   {
-   "label": "Moon Cakes"
+   "label": "Moon Cakes",
+   "coins": 592
   },
   {
-   "label": "Dawn Bread"
+   "label": "Dawn Bread",
+   "coins": 679
   },
   {
-   "label": "Sleepy Cat Café"
+   "label": "Sleepy Cat Café",
+   "coins": 596
   },
   {
-   "label": "Closing Bell"
+   "label": "Closing Bell",
+   "coins": 576
   },
   {
-   "label": "YOU"
+   "label": "YOU",
+   "coins": 983
   }
  ],
  "resultHash": "0xe19dfde4c10aa5345a071ae1f25a3b288208b38a9aac24a7ee5eeb087f604ad2"

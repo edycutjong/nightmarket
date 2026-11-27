@@ -25,7 +25,8 @@ outer: for (const preset of PRESET_KEYS) {
     const r = s.topRobber;
     if (!r || s.rank > Math.ceil(s.fieldSize / 3)) continue;
     // the lamp row the art draws: each stall's final coins in field order, so lamp brightness is the engine's, not ours
-    const coins = res.field.map((a) => ({ label: field.find((f) => f.id.toLowerCase() === a.id.toLowerCase())?.label ?? "?", coins: a.coins }));
+    const last = res.trace!.at(-1)!;
+    const coins = res.field.map((a, k) => ({ label: field.find((f) => f.id.toLowerCase() === a.id.toLowerCase())?.label ?? "?", coins: last.coins[k] }));
     pick = {
       what: "the night the marketing art depicts: 30 house stalls + one practice stall lettered YOU",
       selection: `first night (presets in PRESET_KEYS order, seeds keccak256("nightmarket:art:<i>") i=0..${MAX_SEEDS - 1}) where a house stall robbed YOU and YOU finished in the top third`,
