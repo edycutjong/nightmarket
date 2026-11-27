@@ -109,6 +109,7 @@ function Game() {
   const [confirmClose, setConfirmClose] = useState(false);
   const [origin, setOrigin] = useState<number | null>(null); // the rank before any what-if (the delta's baseline)
   const suggJob = useRef(0);
+  const [emptyDraft, setEmptyDraft] = useState<Policy | null>(null);
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const [stageDone, setStageDone] = useState(false);
   const [baseRun, setBaseRun] = useState<Run | null>(null); // breakfast: your real night (the stage always plays it)
@@ -126,7 +127,11 @@ function Game() {
     (async () => {
       const s = await getInit();
       setInit(s);
-      if (!s.last) return setScreen("empty");
+      if (!s.last) {
+        const draft = s.loggedIn ? Policy.safeParse(safe(() => JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null"), null)) : null;
+        if (draft?.success) setEmptyDraft(draft.data);
+        return setScreen("empty");
+      }
       const r = await getNight(s.last.night);
       setRec(r);
       const res = traceNight(r.night, r.seed, r.field);
@@ -178,7 +183,7 @@ function Game() {
 
   // the four tickets' practice nights, computed once (tapping a ticket is then instant) + their action mix
   const mixes = useMemo(() => {
-    if (!rec) return null;
+    if (!rec || screen !== "pick") return null;
     const out = new Map<PresetKey, number[]>();
     for (const k of PRESET_KEYS) {
       const r = runPractice(rec, presetPolicy(k), inLast ? myId : null, myLabel);
@@ -196,7 +201,7 @@ function Game() {
       const k = presetOf(policy);
       const p: Promise<Suggestion> =
         !own && k
-          ? getSuggest(k)
+          ? getSuggest(k, r.night)
               // the cached answer must be for the night on screen, else search this night here
               .then((s) => (s.night === r.night ? s : searchInWorker(r, policy, null)))
               .catch(() => searchInWorker(r, policy, null))
@@ -278,7 +283,7 @@ function Game() {
 
   async function copyResult(st: Story, policy: Policy, night: number) {
     const r = st.topRobber;
-    const line = `🏮 finished #${st.rank} of ${st.fieldSize} on Night ${night} · ${r ? `robbed ${r.count}× by ${r.house ? r.label : plain(r.label)}` : "nobody robbed me"} · ${policySummary(policy)}`;
+    const line = `🏮 finished #${st.rank} of ${st.fieldSize} on Night ${night} · ${r ? `robbed ${r.count}× by ${r.house ? `HOUSE · ${r.label}` : plain(r.label)}` : "nobody robbed me"} · ${policySummary(policy)}`;
     let ok = false;
     try {
       await navigator.clipboard.writeText(line);
@@ -348,6 +353,17 @@ function Game() {
   );
 
   // ---------- screens ----------
+  if (closed && screen !== "sealed")
+    return (
+      <main className="wrap">
+        {header}
+        <Ticket className="result-ticket">
+          <p className="display">STALL CLOSED</p>
+          <p>Your stall trades in no night that closes after now. Your streak and past nights stay.</p>
+        </Ticket>
+        <button type="button" className="cta" onClick={() => { setClosed(false); setScreen(rec ? "pick" : "empty"); }}>OPEN A STALL AGAIN</button>
+      </main>
+    );
   if (screen === "loading") return <main className="wrap"><p className="muted">opening the market…</p></main>;
   if (screen === "error") return <main className="wrap"><p>The market could not open: {err}</p></main>;
   if (screen === "empty")
@@ -355,7 +371,20 @@ function Game() {
       <main className="wrap">
         {header}
         <p>The market opens tonight · 30 house stalls · 0 redditors yet — be the first awning.</p>
-        {sealCta(presetPolicy("haggler"), init?.loggedIn ? "SEAL A HAGGLER STALL" : undefined)}
+        {emptyDraft && <p className="small">your kept draft: {policySummary(emptyDraft)}</p>}
+        {emptyDraft ? (
+          sealCta(emptyDraft)
+        ) : (
+          <div className="tickets">
+            {PRESET_KEYS.map((k) => (
+              <button key={k} type="button" className="ticket preset" onClick={() => onSeal(presetPolicy(k))}>
+                <span className="display preset-name">{PRESET_LABEL[k]}</span>
+                <span className="preset-read">{PRESET_READBACK[k]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {sealNote}
       </main>
     );
 
@@ -369,7 +398,7 @@ function Game() {
         <Stage res={shared.res} field={shared.rec.field} youId={st.id} youText={who} beats={st.beats} onDone={() => setStageDone(true)} />
         <Ticket stub={`N${shared.rec.night}`}>
           <Stamp kind="settled">SETTLED · #{st.rank} OF {st.fieldSize}</Stamp>
-          <p>{robberLine(st).replace("robbed you", `robbed ${who}`).replace("nobody robbed you", `nobody robbed ${who}`)}</p>
+          <p>{robberLine(st, who)}</p>
         </Ticket>
         <button type="button" className="cta" onClick={() => setScreen("pick")}>OPEN YOUR OWN STALL →</button>
       </main>
@@ -463,6 +492,11 @@ function Game() {
         <WhatIf policy={run.policy} sugg={sugg} onTry={tryPolicy} onUndo={history.length ? undo : undefined} />
 
         {resultLine}
+        {init?.me?.sealedTonight && (
+          <p className="small sealed-line">
+            <span className="display">SEALED · NIGHT {init.night} ✓</span> your stall is in tonight's market — sealing again replaces its rules
+          </p>
+        )}
         {breakfast && init?.me?.keepable ? (
           <>
             <button type="button" className="cta" disabled={busy} onClick={onKeep}>{busy ? "KEEPING…" : "KEEP MY STALL"}</button>
@@ -470,7 +504,7 @@ function Game() {
               sealCta(run.policy, "SEAL THESE RULES")}
           </>
         ) : (
-          sealCta(run.policy)
+          sealCta(run.policy, init?.me?.sealedTonight ? "RE-SEAL THESE RULES" : undefined)
         )}
         {sealNote}
         {breakfast && (
@@ -479,6 +513,9 @@ function Game() {
               {/* the real night only — never a what-if rank */}
               <button type="button" className="link" onClick={() => share({ n: rec.night, stall: (baseRun ?? run).id }, `I finished #${(baseRun ?? run).story.rank} of ${(baseRun ?? run).story.fieldSize} in the night market`)}>Share</button>
               <button type="button" className="link" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
+              {(init?.me?.lampLeftOn || init?.me?.sealedTonight || init?.me?.keepable) && !init?.me?.closed && (
+                <button type="button" className="link" onClick={async () => { await onClose(); }}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
+              )}
               <button type="button" className="link" onClick={() => setScreen("pick")}>try another ticket</button>
             </div>
             {copyFallback && <p className="copy-fallback data" tabIndex={0}>{copyFallback}</p>}
@@ -505,7 +542,7 @@ function Game() {
             <p className="display">STALL CLOSED</p>
             <p>Your stall trades in no night that closes after now. Your streak and past nights stay.</p>
           </Ticket>
-          <button type="button" className="cta" onClick={() => setScreen(rec ? "pick" : "empty")}>OPEN A STALL AGAIN</button>
+          <button type="button" className="cta" onClick={() => { setClosed(false); setScreen(rec ? "pick" : "empty"); }}>OPEN A STALL AGAIN</button>
         </main>
       );
     return (
@@ -609,7 +646,7 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
         )}
         {sugg && typeof sugg === "object" && sugg.kind === "preset" && (
           <p className="small">
-            {nameOf(policy)} was already your best single change last night ·{" "}
+            no one-rule change helps {nameOf(policy)} on this night · a different ticket would have:{" "}
             <button type="button" className="chip after" onClick={() => onTry(sugg.policy)}>
               try {sugg.label} <span className="data">#{sugg.from} → #{sugg.to}</span>
             </button>

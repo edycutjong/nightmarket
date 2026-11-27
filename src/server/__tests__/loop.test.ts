@@ -62,6 +62,12 @@ describe("suggestions for the shared practice stall (M5)", () => {
     expect((await suggestionFor(kv, "haggler", o(CLOSE1 + 3000)))!.ms).toBe(-1);
   });
 
+  test("a named night is served only once its field is public (never the open night)", async () => {
+    const { kv, o } = await oneNight();
+    expect((await suggestionFor(kv, "pickpocket", o(CLOSE1 + 2000), 1))!.night).toBe(1);
+    expect(await suggestionFor(kv, "pickpocket", o(CLOSE1 + 2000), 2)).toBeNull(); // night 2 is open
+  });
+
   test("before any night has a public field there is no suggestion", async () => {
     const t = mk();
     expect(await suggestionFor(t.kv, "haggler", t.o(T0))).toBeNull();

@@ -101,3 +101,5 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
   .lamp, .cta, .ticket.preset { transition: none; }
 }
 .ticket .muted { color: var(--paper-ink); opacity: 0.72; }
+.sealed-line { text-align: center; color: var(--before); }
+.sealed-line .display { color: var(--before); margin-right: 4px; }

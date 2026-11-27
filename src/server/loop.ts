@@ -25,6 +25,10 @@ export type CachedSuggestion = Suggestion & { night: number; preset: PresetKey; 
 export async function suggestionFor(kv: KV, preset: PresetKey, o: Pick<MarketOpts, "clock">, night?: number): Promise<CachedSuggestion | null> {
   const n = night ?? (await latestSettled(kv));
   if (n === null) return null;
+  if (night !== undefined) {
+    const meta = await readMeta(kv, n);
+    if (!meta || meta.status === "open") return null; // never compute on a night whose field is still hidden
+  }
   const hit = await kv.get(SUGGEST_KEY(n, preset));
   if (hit) return JSON.parse(hit) as CachedSuggestion;
   const seed = (await kv.get(KEYS.seed(n))) as Hex | undefined;

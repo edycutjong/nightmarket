@@ -51,8 +51,8 @@ async function json<T>(r: Response, what: string): Promise<T> {
 
 export const getInit = () => fetch("/api/init").then((r) => json<InitState>(r, "init"));
 export const getNight = (n: number) => fetch(`/api/night/${n}`).then((r) => json<NightRecord>(r, "night"));
-export const getSuggest = (preset: string) =>
-  fetch(`/api/suggest?preset=${encodeURIComponent(preset)}`).then((r) => json<Suggestion & { night: number; preset: string }>(r, "suggest"));
+export const getSuggest = (preset: string, night?: number) =>
+  fetch(`/api/suggest?preset=${encodeURIComponent(preset)}${night !== undefined ? `&night=${night}` : ""}`).then((r) => json<Suggestion & { night: number; preset: string }>(r, "suggest"));
 
 const post = (path: string, body?: unknown) =>
   fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) }).then((r) =>

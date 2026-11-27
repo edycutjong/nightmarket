@@ -36,7 +36,10 @@ app.get("/api/night/:n", async (c) => {
 app.get("/api/suggest", async (c) => {
   const preset = c.req.query("preset") ?? "";
   if (!(PRESET_KEYS as readonly string[]).includes(preset)) return c.json({ error: "unknown preset" }, 400);
-  const s = await suggestionFor(kv, preset as PresetKey, await opts());
+  // the client names the night it shows; only a counted/settled night with a public field is served
+  const night = c.req.query("night") !== undefined ? Number(c.req.query("night")) : undefined;
+  if (night !== undefined && (!Number.isInteger(night) || night < 0)) return c.json({ error: "bad night" }, 400);
+  const s = await suggestionFor(kv, preset as PresetKey, await opts(), night);
   if (!s) return c.json({ error: "no settled night yet" }, 404);
   return c.json(s);
 });

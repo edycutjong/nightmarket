@@ -110,11 +110,11 @@ export function storyOf(res: NightResult, field: PublicStall[], id: Hex): Story 
 }
 
 /** "bob robbed you 4×, worst at turn 212" / "HOUSE · Sate Ayam robbed you 2×…" / the kind-street line. */
-export function robberLine(s: Story): string {
+export function robberLine(s: Story, victim = "you"): string {
   const r = s.topRobber;
-  if (!r) return "nobody robbed you — the street was kind";
+  if (!r) return `nobody robbed ${victim} — the street was kind`;
   const who = r.house ? `HOUSE · ${r.label}` : r.label;
-  return `${who} robbed you ${r.count}×, worst at turn ${r.worstTurn}`;
+  return `${who} robbed ${victim} ${r.count}×, worst at turn ${r.worstTurn}`;
 }
 
 /** "you robbed u/bob 3×" (or "you robbed nobody") — the breakfast line; redditor victims named before house stalls. */

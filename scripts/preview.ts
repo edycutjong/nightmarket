@@ -73,7 +73,8 @@ createServer(async (req, res) => {
     if (p === "/api/suggest") {
       const k = url.searchParams.get("preset") as PresetKey;
       if (!PRESET_KEYS.includes(k)) return send(res, 400, { error: "unknown preset" });
-      return send(res, 200, await suggestionFor(kv, k, o()));
+      const nq = url.searchParams.get("night");
+      return send(res, 200, await suggestionFor(kv, k, o(), nq === null ? undefined : Number(nq)));
     }
     if (p === "/api/seal" || p === "/api/keep") {
       if (!viewer) return send(res, 401, { error: "log in to seal a stall" });
