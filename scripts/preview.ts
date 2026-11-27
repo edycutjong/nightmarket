@@ -5,6 +5,7 @@
 //   GET /__as/<name>  switch the viewer (t2_<name>); /__as/- = logged out.  GET /__settle  settles the open night.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { extname, join, normalize } from "node:path";
 import { FakeKV, FakeReddit, seq } from "../src/server/__tests__/fakes.ts";
 import { closeStall, nightRecord, seal, tick, KEYS, type MarketOpts } from "../src/server/market.ts";
@@ -93,7 +94,13 @@ createServer(async (req, res) => {
     const file = normalize(join(root, p === "/" ? "game.html" : p));
     if (!file.startsWith(root)) return send(res, 403, {});
     const data = await readFile(file);
-    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" });
+    const type = TYPES[extname(file)] ?? "application/octet-stream";
+    // PREVIEW_GZIP=1 mimics a CDN that compresses text assets (UNVERIFIED for Reddit's webview host: check content-encoding there).
+    if (process.env.PREVIEW_GZIP && /gzip/.test(String(req.headers["accept-encoding"] ?? "")) && /^(text\/|application\/(javascript|json))/.test(type)) {
+      res.writeHead(200, { "content-type": type, "content-encoding": "gzip", vary: "accept-encoding" });
+      return res.end(gzipSync(data));
+    }
+    res.writeHead(200, { "content-type": type });
     res.end(data);
   } catch (e) {
     send(res, (e as NodeJS.ErrnoException).code === "ENOENT" ? 404 : 500, { error: String((e as Error).message) });

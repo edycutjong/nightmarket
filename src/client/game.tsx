@@ -383,7 +383,14 @@ function Game() {
       </main>
     );
   if (screen === "loading") return <main className="wrap"><p className="muted">opening the market…</p></main>;
-  if (screen === "error") return <main className="wrap"><p>The market could not open: {err}</p></main>;
+  if (screen === "error")
+    return (
+      <main className="wrap">
+        <h1 className="display">THE MARKET DID NOT OPEN</h1>
+        <p>The street could not be loaded just now ({err}). Nothing was sealed and nothing was lost; check the connection and try again.</p>
+        <button type="button" className="cta" onClick={() => window.location.reload()}>TRY AGAIN</button>
+      </main>
+    );
   if (screen === "empty")
     return (
       <main className="wrap">
