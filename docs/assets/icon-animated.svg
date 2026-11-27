@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Semalam: Night Market — your awning lit under the lamps; a neighbour's lamp flashes red as it robs you; your lamp is re-lit amber: settled.">
+<!-- STORYBOARD (dur 6s — must equal this file's single master dur)
+  0-12%   steady state: tarp plate, your striped awning (sealed dusk blue), two neighbour lamps, YOUR petromax with its glass in
+          the sealed dusk blue (the night has not run). Poster-complete: every brand shape visible.
+  12-32%  trigger:      the night runs — your mantle flickers; a coin arcs from your lamp to the right-hand neighbour, whose
+          lamp flashes red.                                                                           data-story="beat-2"
+  32-55%  mechanism:    Your awning lit under the lamps; u/foo's lamp flashes red at turn 212; re-stamped amber: SETTLED · 7TH OF 41.   data-story="beat-3"
+          (no text in the icon: the glass crossfades dusk blue → amber and the halo blooms; the red lamp keeps a red tint)
+  55-86%  resolution:   amber persists with a glow breath (rule 7 residue)                                 data-story="beat-4"
+  86-100% breathe + seam fade: back to the sealed dusk glass by 97%.
+-->
+<style>
+  .flick { animation: flick 6s steps(1) infinite; }
+  @keyframes flick { 0%, 14% { opacity: .55; } 16% { opacity: .95; } 18% { opacity: .5; } 21% { opacity: .9; } 24% { opacity: .55; } 27%, 100% { opacity: .9; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<defs><filter id="ic-soft" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="9"/></filter>
+    <radialGradient id="nm-glass" cx="50%" cy="45%" r="62%">
+      <stop offset="0" style="stop-color:#FCC776"/>
+      <stop offset="0.55" style="stop-color:var(--accent, #FFB547)"/>
+      <stop offset="1" style="stop-color:#DF9F46"/>
+    </radialGradient>
+    <clipPath id="nm-canopy">
+      <path d="M72 86 H440 L466 170 A35 35 0 0 1 396 170 A35 35 0 0 1 326 170 A35 35 0 0 1 256 170 A35 35 0 0 1 186 170 A35 35 0 0 1 116 170 A35 35 0 0 1 46 170 Z"/>
+    </clipPath>
+    <filter id="nm-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="34"/></filter>
+  </defs>
+  
+  <rect width="512" height="512" rx="112" style="fill:var(--bg, #1B1530)"/>
+  <circle cx="256" cy="346" r="132" style="fill:var(--accent, #FFB547)" opacity="0" filter="url(#nm-glow)" data-story="beat-3"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;0.5;0.3;0.5;0.32;0.5;0;0" keyTimes="0;0.34;0.5;0.6;0.7;0.78;0.86;0.95;1"/></circle>
+  
+  <rect x="50" y="68" width="412" height="18" rx="9" style="fill:var(--muted, #A89C8A)"/>
+  <g clip-path="url(#nm-canopy)">
+    <rect x="40" y="80" width="56" height="140" style="fill:var(--primary, #7C8CC4)"/>
+    <rect x="96" y="80" width="54" height="140" style="fill:var(--paper, #F7E9CC)"/>
+    <rect x="150" y="80" width="53" height="140" style="fill:var(--primary, #7C8CC4)"/>
+    <rect x="203" y="80" width="53" height="140" style="fill:var(--paper, #F7E9CC)"/>
+    <rect x="256" y="80" width="53" height="140" style="fill:var(--primary, #7C8CC4)"/>
+    <rect x="309" y="80" width="53" height="140" style="fill:var(--paper, #F7E9CC)"/>
+    <rect x="362" y="80" width="54" height="140" style="fill:var(--primary, #7C8CC4)"/>
+    <rect x="416" y="80" width="56" height="140" style="fill:var(--paper, #F7E9CC)"/>
+    <rect x="40" y="86" width="432" height="12" style="fill:var(--paper-ink, #2A2140)" opacity="0.28"/>
+  </g>
+  
+  <line x1="256" y1="172" x2="256" y2="228" style="stroke:var(--muted, #A89C8A)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M230 254 A26 26 0 0 1 282 254" fill="none" style="stroke:var(--paper, #F7E9CC)" stroke-width="8" stroke-linecap="round"/>
+  <rect x="240" y="252" width="32" height="20" rx="4" style="fill:var(--paper, #F7E9CC)"/>
+  <path d="M214 270 H298 L320 298 H192 Z" style="fill:var(--paper, #F7E9CC)"/>
+  <rect x="206" y="298" width="100" height="104" rx="28" fill="#63699A"/>
+  <rect x="206" y="298" width="100" height="104" rx="28" fill="url(#nm-glass)" opacity="0" data-story="beat-3"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.34;0.46;0.88;0.96;1"/></rect>
+  <ellipse class="flick" cx="256" cy="346" rx="20" ry="28" style="fill:var(--paper, #F7E9CC)" opacity="0.9"/>
+  <line x1="198" y1="298" x2="198" y2="404" style="stroke:var(--paper, #F7E9CC)" stroke-width="7" stroke-linecap="round"/>
+  <line x1="314" y1="298" x2="314" y2="404" style="stroke:var(--paper, #F7E9CC)" stroke-width="7" stroke-linecap="round"/>
+  <rect x="190" y="400" width="132" height="14" rx="7" style="fill:var(--paper, #F7E9CC)"/>
+  <rect x="182" y="414" width="148" height="58" rx="29" style="fill:var(--muted, #A89C8A)"/>
+  <rect x="198" y="425" width="62" height="9" rx="4.5" style="fill:var(--paper, #F7E9CC)" opacity="0.38"/>
+  <rect x="328" y="434" width="22" height="14" rx="5" style="fill:var(--muted, #A89C8A)"/>
+
+  <g transform="translate(92 196) scale(2.6)"><line x1="0" y1="-10" x2="0" y2="2" stroke="#A89C8A" stroke-width="1.4"/>
+      <path d="M-5 5 L5 5 L7.5 9 L-7.5 9 Z" fill="#F7E9CC"/><rect x="-6.5" y="9" width="13" height="14" rx="4" fill="#9D724E"/>
+      
+      <ellipse cx="0" cy="16" rx="2.6" ry="3.8" fill="#F7E9CC" opacity=".5"/><rect x="-7.5" y="23" width="15" height="2.4" rx="1.2" fill="#F7E9CC"/><rect x="-8" y="25.4" width="16" height="7.6" rx="3.8" fill="#A89C8A"/></g><g transform="translate(420 196) scale(2.6)"><line x1="0" y1="-10" x2="0" y2="2" stroke="#A89C8A" stroke-width="1.4"/>
+      <path d="M-5 5 L5 5 L7.5 9 L-7.5 9 Z" fill="#F7E9CC"/><rect x="-6.5" y="9" width="13" height="14" rx="4" fill="#9D724E"/>
+      <rect x="-6.5" y="9" width="13" height="14" rx="4" fill="#E2543B" opacity="0" data-story="beat-2"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;0.3;1;0.5;0.5;0;0" keyTimes="0;0.2;0.22;0.25;0.28;0.34;0.86;0.92;1"/></rect>
+      <ellipse cx="0" cy="16" rx="2.6" ry="3.8" fill="#F7E9CC" opacity=".5"/><rect x="-7.5" y="23" width="15" height="2.4" rx="1.2" fill="#F7E9CC"/><rect x="-8" y="25.4" width="16" height="7.6" rx="3.8" fill="#A89C8A"/></g>
+  <path d="M256 338 Q340 240 420 236" fill="none" stroke="#FFB547" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="14 100" stroke-dashoffset="114" opacity="0" data-story="beat-2"><animate attributeName="stroke-dashoffset" dur="6s" repeatCount="indefinite" values="114;114;0;0" keyTimes="0;0.13;0.21;1"/><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.129;0.13;0.21;0.22;1"/></path>
+  <circle cx="420" cy="236" r="26" fill="#E2543B" opacity="0" filter="url(#ic-soft)" data-story="beat-2"><animate attributeName="opacity" dur="6s" repeatCount="indefinite" values="0;0;0.9;0.3;0.9;0.4;0.4;0;0" keyTimes="0;0.2;0.22;0.25;0.28;0.34;0.86;0.92;1"/></circle>
+</svg>

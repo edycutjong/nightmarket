@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/readme-hero-animated.svg" alt="Semalam: Night Market — your awning lit under the lamps; the lamp of Phone Cases flashes red at turn 52; re-stamped amber: SETTLED · 4TH OF 31." width="100%">
+</p>
+
 # Semalam: Night Market
 
 A daily strategy game for Reddit. Write your stall's rules before bed; at the nightly close every redditor's stall

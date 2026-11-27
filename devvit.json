@@ -1,6 +1,9 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "semalam-market",
+  "marketingAssets": {
+    "icon": "docs/assets/devvit-icon.png"
+  },
   "permissions": {
     "reddit": {
       "enable": true,
