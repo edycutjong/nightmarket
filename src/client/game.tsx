@@ -162,7 +162,7 @@ function Game() {
   const [history, setHistory] = useState<Run[]>([]);
   const [sugg, setSugg] = useState<Suggestion | "loading" | "error" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number; from: number; name: string | null } | null>(null);
+  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number; from: number; name: string | null; flair: string | null } | null>(null);
   const [closed, setClosed] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -337,7 +337,7 @@ function Game() {
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(humanError(r.error, "Your stall could not be sealed")), undefined);
     safe(() => sessionStorage.removeItem(DRAFT_KEY), undefined);
-    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1, name: nameOf(policy) });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1, name: nameOf(policy), flair: r.userFlair ?? null });
     setClosed(false);
     setScreen("sealed");
     refreshInit();
@@ -348,7 +348,7 @@ function Game() {
     const r = await postKeep().catch((e): SealReply => ({ error: String(e) }));
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(humanError(r.error, "Your stall could not be kept")), undefined);
-    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1, name: baseRun ? nameOf(baseRun.policy) : null });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1, name: baseRun ? nameOf(baseRun.policy) : null, flair: r.userFlair ?? null });
     setClosed(false);
     setScreen("sealed");
     refreshInit();
@@ -532,7 +532,7 @@ function Game() {
         {header}
         <h2 className="section">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</h2>
         <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} onEnd={() => setStageDone(true)} />
-        <p className="muted small opener-why">Pick a ticket tonight and tweak up to three rules. At the nightly close every sealed stall trades 300 turns; breakfast shows who robbed you.</p>
+        <p className="muted small opener-why">Pick a ticket tonight and tweak up to three rules. At the nightly close every sealed or kept stall plays 300 turns; breakfast shows who robbed you.</p>
         <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
         {stageDone && (
           <>
@@ -626,7 +626,7 @@ function Game() {
         )}
         {breakfast && init?.me?.keepable ? (
           <>
-            <button type="button" className="cta" disabled={busy} onClick={onKeep}>{busy ? "KEEPING…" : "KEEP MY STALL"}</button>
+            <button type="button" className="cta" disabled={busy} onClick={onKeep}>{busy ? "KEEPING…" : "KEEP MY STREAK · same rules"}</button>
             {canonical(run.policy) !== canonical(rec.field.find((s) => s.id.toLowerCase() === run.id.toLowerCase())?.policy ?? run.policy) &&
               sealCta(run.policy, "SEAL THESE RULES")}
           </>
@@ -717,6 +717,7 @@ function Game() {
               "seal tomorrow too to start a streak"
             )}
           </p>
+          {sealed.flair && <p className="small muted">your user flair in this sub now reads “{sealed.flair}”</p>}
           {recordLine(init.me?.stats)}
           <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.from} is still being counted · {resultsBy(init.closesAt, now)}</> : <>your rules stay hidden until the close</>} · breakfast is the replay of who robbed you</p>
         </Ticket>

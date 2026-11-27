@@ -13,7 +13,7 @@ import { SuggestBusy, afterSeal, initView, precomputeSuggestions, suggestionFor 
  *  player's flair text in the sub, so a community with its own flair keeps it. No setUserFlair → afterSeal writes none. */
 async function sealPort() {
   const rp = redditPort();
-  const on = await settings.get<boolean>("userFlairStreak").catch(() => undefined);
+  const on = await settings.get<boolean>("userFlairStreak").catch(() => false); // fail closed: an unreadable setting never overwrites flair
   return on === false ? { ...rp, setUserFlair: undefined } : rp;
 }
 

@@ -105,7 +105,7 @@ function Launch() {
       </button>
       {me?.keepable && me.lampLeftOn && !me.sealedTonight && (
         <button type="button" className="keep display" disabled={busy} onClick={keep}>
-          {busy ? "KEEPING…" : `KEEP MY STALL · lamp left on · night ${me.lampLeftOn}`}
+          {busy ? "KEEPING…" : "KEEP MY STREAK · same rules"}
         </button>
       )}
       {oldPost && <p className="muted footer">Night {pd.night}'s thread</p>}
