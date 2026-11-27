@@ -30,6 +30,28 @@ async function oneNight() {
   return t;
 }
 
+describe("a2a r04: a committed seal is never reported as failed", () => {
+  test("afterSeal resolves when its first Redis read fails (the seal is already in the market)", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    const r = await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    kv.fault = { op: "get", key: /^night:current$/, times: 1 };
+    const out = await afterSeal(kv, rd, "t2_ana", "ana", r.night, o(T0 + 2000));
+    expect(out.notes).toBeDefined();
+    expect(await kv.hGet(KEYS.seals(1), "t2_ana")).toBeDefined();
+  });
+
+  test("seal bookkeeping that fails after the commit point still acks the seal and logs it", async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    kv.fault = { op: "hSet", key: /^stall:t2_ana$/, times: 1 };
+    const r = await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    expect(r.night).toBe(1);
+    expect(await kv.hGet(KEYS.seals(1), "t2_ana")).toBeDefined(); // in tonight's field
+    expect(logs.some((l) => l.startsWith("SEAL bookkeeping incomplete for night 1"))).toBe(true);
+  });
+});
+
 describe("suggestions for the shared practice stall (M5)", () => {
   test("the settle precomputes all four; /api/suggest serves the cached key; the chip reproduces its rank", async () => {
     const { kv, o } = await oneNight();

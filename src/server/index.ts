@@ -62,7 +62,8 @@ app.post("/api/seal", async (c) => {
   } catch (e) {
     return c.json({ error: `invalid policy: ${String((e as Error).message).slice(0, 160)}` }, 400);
   }
-  const username = context.username ?? (await reddit.getCurrentUsername()) ?? "redditor";
+  // the username is a label: an unverified Reddit round trip must never be able to fail the seal
+  const username = context.username ?? (await reddit.getCurrentUsername().catch(() => undefined)) ?? "redditor";
   const o = await opts();
   const r = await seal(kv, userId, username, policy, o);
   const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
@@ -106,7 +107,9 @@ async function runTick(source: string, extra: Partial<MarketOpts> = {}): Promise
   } catch (e) {
     const error = String((e as Error)?.message ?? e).slice(0, 300);
     log(`TICK ${source} error ${JSON.stringify({ error, at: new Date(o.now).toISOString() })}`);
-    return { action: "error", night: Number((await kv.get(KEYS.current)) ?? 0), error };
+    // Redis may be why the tick failed: the diagnostic toast must not depend on it
+    const night = Number((await kv.get(KEYS.current).catch(() => null)) ?? 0);
+    return { action: "error", night, error };
   }
 }
 

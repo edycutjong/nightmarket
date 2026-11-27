@@ -179,7 +179,14 @@ function Game() {
         if (draft?.success) setEmptyDraft(draft.data);
         return setScreen("empty");
       }
-      const r = await getNight(s.last.night);
+      let r: NightRecord;
+      try {
+        r = await getNight(s.last.night);
+      } catch (e) {
+        // the replay is optional: a failed night read must not wall off tonight's market (sealing needs init only)
+        setErr(humanError(String((e as Error)?.message ?? e), "Last night's replay could not load just now"));
+        return setScreen("empty");
+      }
       setRec(r);
       const res = traceNight(r.night, r.seed, r.field, r.meta.tableId);
       const ok = !!r.result && res.resultHash === r.result.resultHash;
@@ -228,7 +235,7 @@ function Game() {
         loadSuggestion(r, own.policy, meId!);
       } else setScreen(ok ? "opener" : "pick");
     })().catch((e) => {
-      setErr(String((e as Error).message ?? e));
+      setErr(humanError(String((e as Error)?.message ?? e), "The street could not be loaded just now"));
       setScreen("error");
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -440,7 +447,8 @@ function Game() {
     return (
       <main className="wrap">
         <h1 className="display">THE MARKET DID NOT OPEN</h1>
-        <p>The street could not be loaded just now ({err}). Nothing was sealed and nothing was lost; check the connection and try again.</p>
+        <p>{err}</p>
+        <p>Nothing was sealed and nothing was lost.</p>
         <button type="button" className="cta" onClick={() => window.location.reload()}>TRY AGAIN</button>
       </main>
     );
@@ -448,7 +456,14 @@ function Game() {
     return (
       <main className="wrap">
         {header}
-        <p>The market opens tonight · 30 house stalls · 0 redditors yet — be the first awning.</p>
+        {init?.last && err ? (
+          <p>
+            {err}. Tonight's market is open: you can still seal your stall below ·{" "}
+            <button type="button" className="link" onClick={() => window.location.reload()}>load the replay again</button>
+          </p>
+        ) : (
+          <p>The market opens tonight · 30 house stalls · 0 redditors yet — be the first awning.</p>
+        )}
         {init?.me?.sealedTonight && <p className="small sealed-line"><span className="display">SEALED · NIGHT {init.night} ✓</span> tapping a ticket replaces your rules</p>}
         {emptyDraft && <p className="small">your kept draft: {policySummary(emptyDraft)}</p>}
         {emptyDraft ? (

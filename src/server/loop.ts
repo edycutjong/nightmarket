@@ -103,7 +103,8 @@ export async function afterSeal(
 ): Promise<{ postFlair?: string; userFlair?: string; streak: number; notes: string[] }> {
   const notes: string[] = [];
   const out: { postFlair?: string; userFlair?: string; streak: number; notes: string[] } = { notes, streak: 0 };
-  const n = Number((await kv.get(KEYS.current)) ?? 0);
+  // called after the seal is committed: nothing here may throw, or a stall that is in the market is reported as failed
+  const n = Number((await kv.get(KEYS.current).catch(() => null)) ?? 0);
   try {
     const meta = await readMeta(kv, n);
     const last = Number((await kv.get(KEYS.flairAt(n))) ?? 0);

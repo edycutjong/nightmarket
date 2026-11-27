@@ -28,7 +28,12 @@ function Launch() {
   // a failed /api/init says so in words and offers a retry (it used to print the raw "init 500" with no way out)
   const load = () => {
     setErr(null);
-    getInit().then(setS).catch((e) => setErr(humanError(String(e?.message ?? e), "The market didn't answer")));
+    getInit()
+      .then((x) => {
+        setS(x);
+        setTick(0); // the countdown runs from this answer's server time, not from when the card mounted
+      })
+      .catch((e) => setErr(humanError(String(e?.message ?? e), "The market didn't answer")));
   };
   useEffect(() => {
     load();

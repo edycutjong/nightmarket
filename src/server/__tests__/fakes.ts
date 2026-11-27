@@ -17,7 +17,7 @@ export class FakeKV implements KV {
   }
   /** test hook: runs once, right after the first hGetAll of `key` (to interleave a concurrent writer) */
   afterHGetAll: { key: string; fn: () => Promise<void> } | null = null;
-  async get(k: string) { return this.s.get(k); }
+  async get(k: string) { this.trip("get", k); return this.s.get(k); }
   async set(k: string, v: string, o?: { nx?: boolean }) {
     this.trip("set", k);
     if (o?.nx && this.s.has(k)) return "";

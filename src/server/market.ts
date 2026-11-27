@@ -251,12 +251,18 @@ export async function readField(kv: KV, n: number): Promise<FieldStall[]> {
 export async function buildField(kv: KV, n: number, closesAtMs: number, log?: (l: string) => void): Promise<FieldStall[]> {
   const out: FieldStall[] = [];
   const seals = await kv.hGetAll(K.seals(n));
+  const prevField = n > 0 ? await readField(kv, n - 1) : [];
+  // every closedAt this settle needs, read together (was up to 2 × 470 sequential awaits inside the locked settle)
+  const ids = [...new Set([...Object.keys(seals), ...prevField.filter((p) => !p.house && p.userId).map((p) => p.userId!)])];
+  const closedOf = new Map(ids.map((u, i) => [u, i]));
+  const closedVals = await Promise.all(ids.map((u) => kv.hGet(K.stall(u), "closedAt")));
+  const closedAtOf = (u: string) => Number(closedVals[closedOf.get(u)!] ?? 0);
   const sealedUsers = new Set<string>();
   for (const [userId, raw] of Object.entries(seals)) {
     const s = JSON.parse(raw) as { policy: Policy; username: string; sealedAt: number };
     sealedUsers.add(userId);
     // a "Close my stall" tap after this seal and before this night's close keeps it out (same test as carry-over)
-    const closedAt = Number((await kv.hGet(K.stall(userId), "closedAt")) ?? 0);
+    const closedAt = closedAtOf(userId);
     if (closedAt && closedAt > s.sealedAt && closedAt < closesAtMs) continue;
     if (!Policy.safeParse(s.policy).success) {
       log?.(`FIELD night-${n} dropped an invalid stored policy for ${userId}`);
@@ -265,10 +271,10 @@ export async function buildField(kv: KV, n: number, closesAtMs: number, log?: (l
     out.push({ id: playerId(userId), policy: s.policy, label: `u/${s.username}`, house: false, carried: false, sealedNight: n, sealedAt: s.sealedAt, userId });
   }
   if (n > 0) {
-    for (const prev of await readField(kv, n - 1)) {
+    for (const prev of prevField) {
       if (prev.house || !prev.userId || sealedUsers.has(prev.userId)) continue;
       if (n - prev.sealedNight >= CARRY_CAP) continue;
-      const closedAt = Number((await kv.hGet(K.stall(prev.userId), "closedAt")) ?? 0);
+      const closedAt = closedAtOf(prev.userId);
       if (closedAt && closedAt > prev.sealedAt && closedAt < closesAtMs) continue;
       out.push({ ...prev, carried: true });
     }
@@ -562,11 +568,17 @@ export async function seal(
       close = nextClose;
     }
   }
-  await kv.hSet(K.stall(userId), { policy: JSON.stringify(policy), username, lastSealedNight: String(finalTarget) });
-  await kv.zAdd(K.active, { member: userId, score: finalTarget });
-  await kv.hSet(K.sealers, { [userId]: String(sealedAt) });
+  // the commit point is the seals hash (buildField reads it): what follows is bookkeeping, and a failure there must not
+  // turn a stall that is already in the market into a reported failure
   const { year, day } = streakSlot(close);
-  await kv.bitfield(K.streak(userId, year), "set", "u1", day, 1);
+  try {
+    await kv.hSet(K.stall(userId), { policy: JSON.stringify(policy), username, lastSealedNight: String(finalTarget) });
+    await kv.zAdd(K.active, { member: userId, score: finalTarget });
+    await kv.hSet(K.sealers, { [userId]: String(sealedAt) });
+    await kv.bitfield(K.streak(userId, year), "set", "u1", day, 1);
+  } catch (e) {
+    o.log?.(`SEAL bookkeeping incomplete for night ${finalTarget} (the stall is sealed): ${msg(e)}`);
+  }
   // from = the market's current night at seal time: the one being counted when `counting` (copy never guesses night - 1)
   return { night: finalTarget, counting: counting || finalTarget !== target, streakDay: day, from: n };
 }
