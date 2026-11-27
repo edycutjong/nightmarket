@@ -107,6 +107,7 @@ function Game() {
   const [sealed, setSealed] = useState<{ night: number; counting: boolean } | null>(null);
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const [stageDone, setStageDone] = useState(false);
+  const [baseRun, setBaseRun] = useState<Run | null>(null); // breakfast: your real night (the stage always plays it)
   const presetRuns = useRef(new Map<PresetKey, Run>());
 
   const myId = init?.me?.id ?? null;
@@ -158,8 +159,11 @@ function Game() {
       if (mine && ok) {
         const st = storyOf(res, r.field, meId!);
         const own = r.field.find((x) => x.id.toLowerCase() === meId!.toLowerCase())!;
-        setRun({ policy: own.policy, res, story: st, id: meId! });
+        const real = { policy: own.policy, res, story: st, id: meId! };
+        setRun(real);
+        setBaseRun(real);
         setScreen("breakfast");
+        loadSuggestion(r, own.policy, meId!);
       } else setScreen(ok ? "opener" : "pick");
     })().catch((e) => {
       setErr(String((e as Error).message ?? e));
@@ -405,12 +409,15 @@ function Game() {
         <p className="eyebrow">
           {breakfast ? `your night · Night ${rec.night}` : `practice · ${nameOf(run.policy)} on Night ${rec.night}'s real market`}
         </p>
-        {!stageDone || breakfast ? (
-          <Stage key={canonical(run.policy)} res={run.res} field={practiceField(rec.field, rec.night, run.policy, inLast ? myId : null, myLabel).field} youId={run.id} youText={breakfast ? myLabel : inLast ? myLabel : "YOU"} beats={st.beats} onDone={() => setStageDone(true)} />
+        {breakfast && baseRun ? (
+          <Stage key="breakfast" res={baseRun.res} field={rec.field} youId={baseRun.id} youText={myLabel} beats={baseRun.story.beats} onDone={() => setStageDone(true)} />
+        ) : !stageDone ? (
+          <Stage key={canonical(run.policy)} res={run.res} field={practiceField(rec.field, rec.night, run.policy, inLast ? myId : null, myLabel).field} youId={run.id} youText={inLast ? myLabel : "YOU"} beats={st.beats} onDone={() => setStageDone(true)} />
         ) : null}
+        {stageDone && (<>
         <Ticket stub={`N${rec.night}`} className="result-ticket">
-          <Stamp kind={breakfast ? "settled" : "practice"}>
-            {breakfast ? "SETTLED" : "PRACTICE"} · #{st.rank} OF {st.fieldSize}
+          <Stamp kind={breakfast && !history.length ? "settled" : "practice"}>
+            {breakfast ? (history.length ? "WHAT-IF" : "SETTLED") : "PRACTICE"} · #{st.rank} OF {st.fieldSize}
           </Stamp>
           {prev && prev.story.rank !== st.rank && (
             <p className="delta display">
@@ -454,6 +461,7 @@ function Game() {
           </>
         )}
         {!breakfast && <button type="button" className="link" onClick={() => setScreen("pick")}>← other tickets</button>}
+        </>)}
         <p className="proof data small">
           Night {rec.night}'s seed was committed at {rec.meta.seedCommit.slice(0, 10)}… in its post, before it closed · replay{" "}
           {replayOk ? <span className="ok">✓ matches</span> : "✗ unavailable"}

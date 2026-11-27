@@ -19,11 +19,11 @@ export function Awning({ text, house, you, rank, coins, onTap, small }: { text: 
     <>
       <span className="awning-canvas" aria-hidden="true" />
       <span className="awning-name" title={text}>{text}</span>
-      {house && <span className="awning-house">HOUSE</span>}
-      {rank !== undefined && (
+      {(rank !== undefined || house) && (
         <span className="awning-meta data">
-          #{rank}
+          {rank !== undefined && <>#{rank}</>}
           {coins !== undefined && <> · {coins}c</>}
+          {house && <span className="awning-house">HOUSE</span>}
         </span>
       )}
     </>
@@ -116,6 +116,7 @@ export function useNow(serverNow: number) {
   const [now, setNow] = useState(serverNow);
   useEffect(() => {
     skew.current = serverNow - Date.now();
+    setNow(serverNow);
     const id = setInterval(() => setNow(Date.now() + skew.current), 15_000);
     return () => clearInterval(id);
   }, [serverNow]);
@@ -200,11 +201,6 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
           <Awning text={labels[i].text} house={false} you />
           <span className={`act act-${ACT_CLASS[row.act[i]]}`} aria-label={ACT_WORD[row.act[i]]}>{ACT_GLYPH[row.act[i]]}</span>
         </div>
-        <div className="stage-mid">
-          <span className="data turn">TURN {String(t).padStart(3, "0")}/{turns}</span>
-          <span className="data coins">{row.coins[i]}c</span>
-          <span className={`data delta ${delta < 0 ? "neg" : "pos"}`}>{delta >= 0 ? `+${delta}` : delta}</span>
-        </div>
         <div className="stage-side">
           {p >= 0 ? (
             <>
@@ -214,6 +210,11 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
           ) : (
             <span className="muted small">alone this turn</span>
           )}
+        </div>
+        <div className="stage-mid">
+          <span className="data turn">TURN {String(t).padStart(3, "0")}/{turns}</span>
+          <span className="data coins">{row.coins[i]}c</span>
+          <span className={`data delta ${delta < 0 ? "neg" : "pos"}`}>{delta >= 0 ? `+${delta}` : delta}</span>
         </div>
       </div>
       <p className="caption" aria-live="polite">{caption ?? " "}</p>

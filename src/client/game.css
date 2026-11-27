@@ -16,11 +16,11 @@ p { margin: 0; line-height: 1.4; }
 .awning { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; border: 0; padding: 0; background: var(--bg-lift); color: var(--ink); border-radius: 6px 6px 4px 4px; overflow: hidden; text-align: left; }
 .awning-canvas { display: block; height: 12px; background: repeating-linear-gradient(90deg, var(--rule) 0 10px, var(--paper) 10px 20px); clip-path: polygon(0 0, 100% 0, 100% 60%, 95% 100%, 90% 60%, 85% 100%, 80% 60%, 75% 100%, 70% 60%, 65% 100%, 60% 60%, 55% 100%, 50% 60%, 45% 100%, 40% 60%, 35% 100%, 30% 60%, 25% 100%, 20% 60%, 15% 100%, 10% 60%, 5% 100%, 0 60%); }
 .awning-name { font-family: var(--font-display); font-size: 12px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 6px 2px; }
-.awning-meta { font-size: 10px; color: var(--muted); padding: 0 6px 4px; }
-.awning-house { position: absolute; top: 14px; right: 4px; font-size: 9px; letter-spacing: 0.08em; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 0 3px; font-weight: 700; }
+.awning-meta { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); padding: 0 6px 4px; white-space: nowrap; }
+.awning-house { display: inline-block; margin-left: auto; font-family: var(--font-body); font-size: 9px; letter-spacing: 0.08em; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 0 3px; font-weight: 700; vertical-align: 1px; }
 .awning.is-house { background: #2b2440; }
 .awning.is-house .awning-canvas { background: repeating-linear-gradient(90deg, var(--rule) 0 10px, var(--muted) 10px 20px); }
-.awning.is-house .awning-name { color: var(--muted); padding-right: 44px; }
+.awning.is-house .awning-name { color: var(--muted); }
 .awning.is-you { box-shadow: 0 0 0 2px var(--after); }
 .awning.is-you .awning-canvas { background: repeating-linear-gradient(90deg, var(--after) 0 10px, var(--paper) 10px 20px); }
 button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2px; }
@@ -39,10 +39,10 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
 
 /* ---------- stage ---------- */
 .stage-wrap, .field-replay { background: var(--bg-lift); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.stage { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; transition: background 120ms; border-radius: 8px; padding: 4px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; align-items: start; transition: background 120ms; border-radius: 8px; padding: 4px; }
 .stage.is-robbed { background: rgba(226, 84, 59, 0.18); }
 .stage-side { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.stage-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stage-mid { grid-column: 1 / -1; display: flex; justify-content: center; align-items: baseline; gap: 12px; }
 .turn { font-size: 11px; color: var(--muted); }
 .coins { font-size: 18px; color: var(--after); }
 .delta { font-size: 12px; }
@@ -100,3 +100,4 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
   .stamp, .chip.suggested { animation: none; }
   .lamp, .cta, .ticket.preset { transition: none; }
 }
+.ticket .muted { color: var(--paper-ink); opacity: 0.72; }

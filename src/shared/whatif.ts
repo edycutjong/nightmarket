@@ -69,8 +69,8 @@ export function changeChip(base: Policy, c: Candidate): string {
   const ch = c.change;
   if (ch.kind === "add") return `+ ${ruleChip(ch.rule, c.policy.grudge)}`;
   if (ch.kind === "drop") return `drop: ${ruleChip(base.rules[ch.index], base.grudge)}`;
-  if (ch.kind === "change") return `${ruleChip({ ...base.rules[ch.index], then: ch.then }, base.grudge)}`;
-  return ruleChip(c.policy.rules[ch.index], c.policy.grudge);
+  if (ch.kind === "change") return `${ruleChip({ ...base.rules[ch.index], then: ch.then }, base.grudge)} (was ${ACTION_CHIP[base.rules[ch.index].then]})`;
+  return `${ruleChip(c.policy.rules[ch.index], c.policy.grudge)} (flipped)`;
 }
 
 // ---------- the search ----------

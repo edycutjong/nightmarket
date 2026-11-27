@@ -4,7 +4,7 @@ import { houseField, playerId, practiceId, presetPolicy, runNight, PRESET_KEYS, 
 import { Policy } from "../policy/index.ts";
 import { ACTS } from "../sim/index.ts";
 import { effectLine, practiceField, robberLine, storyOf, theftCaptions, traceNight, reportLine } from "../story.ts";
-import { candidates, rankIn, suggest, ruleChip } from "../whatif.ts";
+import { candidates, changeChip, rankIn, suggest, ruleChip } from "../whatif.ts";
 
 const SEED = "0x9a1f00c0ffee5eed000000000000000000000000000000000000000000000042" as Hex;
 const NAMES = ["ana", "bob", "cici", "dewi", "eko", "fajar", "gita", "hana", "indra", "joko", "kiki"];
@@ -142,6 +142,11 @@ describe("one-rule what-if (M5)", () => {
     expect(ruleChip({ if: "partner_stole_from_me", then: "STEAL" }, 3)).toBe("if robbed (last 3 turns) → STEAL");
     expect(ruleChip({ if: "turn_after", n: 200, then: "GUARD" }, 0)).toBe("after turn 200 → GUARD");
     expect(ruleChip({ if: "partner_richer", not: true, then: "SHARE" }, 0)).toBe("unless neighbour is richer → SHARE");
+    const pp = presetPolicy("pickpocket");
+    const ch = candidates(pp).find((c) => c.change.kind === "change" && c.change.index === 0 && c.change.then === "SHARE")!;
+    expect(changeChip(pp, ch)).toBe("if neighbour is richer → SHARE (was STEAL)");
+    const drop = candidates(pp).find((c) => c.change.kind === "drop")!;
+    expect(changeChip(pp, drop)).toMatch(/^drop: /);
   });
 
   it("a suggested chip reproduces its promised rank exactly; never a fake gain", () => {
