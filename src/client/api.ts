@@ -25,7 +25,7 @@ export type InitState = {
     lampLeftOn: number | null;
     keepable: boolean;
   } | null;
-  street: { awnings: Awning[]; lamps: { h: 0 | 1; b: number }[]; size: number } | null;
+  street: { awnings: Awning[]; lamps: { h: 0 | 1; b: number }[]; size: number; redditors: number; carry: number } | null;
   username: string | null;
   loggedIn: boolean;
   now: number;
@@ -39,7 +39,7 @@ export type NightRecord = {
   result: { ranking: { id: Hex; coins: number; steals: number; rank: number; house: boolean }[]; resultHash: Hex; redditors: number; house: number; lantern: { id: Hex; label: string; house: boolean; carried: boolean } | null } | null;
 };
 
-export type SealReply = { ok?: boolean; night?: number; counting?: boolean; streakDay?: number; userFlair?: string | null; error?: string };
+export type SealReply = { ok?: boolean; night?: number; counting?: boolean; streakDay?: number; streak?: number; userFlair?: string | null; error?: string };
 
 async function json<T>(r: Response, what: string): Promise<T> {
   if (!r.ok) {

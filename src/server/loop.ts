@@ -85,9 +85,9 @@ export async function afterSeal(
   username: string,
   sealedFor: number,
   o: MarketOpts,
-): Promise<{ postFlair?: string; userFlair?: string; notes: string[] }> {
+): Promise<{ postFlair?: string; userFlair?: string; streak: number; notes: string[] }> {
   const notes: string[] = [];
-  const out: { postFlair?: string; userFlair?: string; notes: string[] } = { notes };
+  const out: { postFlair?: string; userFlair?: string; streak: number; notes: string[] } = { notes, streak: 0 };
   const n = Number((await kv.get(KEYS.current)) ?? 0);
   try {
     const meta = await readMeta(kv, n);
@@ -103,6 +103,7 @@ export async function afterSeal(
   }
   try {
     const streak = await currentStreak(kv, userId, n, sealedFor);
+    out.streak = streak;
     const lastRank = Number((await kv.hGet(KEYS.stats(userId), "lastRank")) ?? 0) || null;
     const text = userFlairText(streak, lastRank);
     if (rd.setUserFlair) {
@@ -127,7 +128,7 @@ export type Awning = { label: string; house: boolean; rank: number; coins: numbe
 export async function initView(kv: KV, userId: string | undefined, o: MarketOpts) {
   const base = await initState(kv, userId, o);
   const n = base.night;
-  let street: { awnings: Awning[]; lamps: { h: 0 | 1; b: number }[]; size: number } | null = null;
+  let street: { awnings: Awning[]; lamps: { h: 0 | 1; b: number }[]; size: number; redditors: number; carry: number } | null = null;
   if (n >= 1) {
     const [res, field] = await Promise.all([readResult(kv, n - 1), readField(kv, n - 1)]);
     if (res && field.length) {
@@ -141,7 +142,7 @@ export async function initView(kv: KV, userId: string | undefined, o: MarketOpts
         const r = res.ranking.find((x) => x.id.toLowerCase() === s.id.toLowerCase());
         return { h: (s.house ? 1 : 0) as 0 | 1, b: r ? Math.max(1, 9 - Math.floor(((r.rank - 1) / Math.max(1, size)) * 9)) : 1 };
       });
-      street = { awnings, lamps: lamps.slice(0, 80), size };
+      street = { awnings, lamps: lamps.slice(0, 80), size, redditors: reds.length, carry: await carryCount(kv, n, field) };
     }
   }
   let mine: Record<string, unknown> | null = null;
@@ -161,4 +162,26 @@ export async function initView(kv: KV, userId: string | undefined, o: MarketOpts
     };
   }
   return { ...base, me: base.me ? { ...base.me, ...mine } : null, street };
+}
+
+/**
+ * How many of last night's redditor stalls trade again tonight — the same test buildField applies at the close: re-sealed
+ * for tonight, or carried (under the 21-night cap and not closed after its seal). House stalls always return; not counted.
+ */
+export async function carryCount(kv: KV, n: number, lastField: { house: boolean; userId?: string; sealedNight: number; sealedAt?: number }[]): Promise<number> {
+  const seals = await kv.hGetAll(KEYS.seals(n));
+  let count = 0;
+  for (const s of lastField) {
+    if (s.house || !s.userId) continue;
+    const closedAt = Number((await kv.hGet(KEYS.stall(s.userId), "closedAt")) ?? 0);
+    if (seals[s.userId]) {
+      const sealedAt = (JSON.parse(seals[s.userId]) as { sealedAt: number }).sealedAt;
+      if (!(closedAt && closedAt > sealedAt)) count++;
+      continue;
+    }
+    if (n - s.sealedNight >= CARRY_CAP) continue;
+    if (closedAt && closedAt > (s.sealedAt ?? 0)) continue;
+    count++;
+  }
+  return count;
 }

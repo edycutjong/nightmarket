@@ -56,7 +56,7 @@ app.post("/api/seal", async (c) => {
   const o = await opts();
   const r = await seal(kv, userId, username, policy, o);
   const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
-  return c.json({ ok: true, ...r, userFlair: flair.userFlair ?? null });
+  return c.json({ ok: true, ...r, streak: flair.streak, userFlair: flair.userFlair ?? null });
 });
 
 app.post("/api/keep", async (c) => {
@@ -68,7 +68,7 @@ app.post("/api/keep", async (c) => {
   const username = stall.username ?? context.username ?? "redditor";
   const r = await seal(kv, userId, username, JSON.parse(stall.policy), o);
   const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
-  return c.json({ ok: true, ...r, userFlair: flair.userFlair ?? null });
+  return c.json({ ok: true, ...r, streak: flair.streak, userFlair: flair.userFlair ?? null });
 });
 
 app.post("/api/close", async (c) => {

@@ -117,11 +117,15 @@ export function robberLine(s: Story): string {
   return `${who} robbed you ${r.count}×, worst at turn ${r.worstTurn}`;
 }
 
-/** "you robbed u/bob 3× · traded with u/ana 5×" — redditors named before house stalls. */
-export function effectLine(s: Story): string {
-  const parts: string[] = [];
+/** "you robbed u/bob 3×" (or "you robbed nobody") — the breakfast line; redditor victims named before house stalls. */
+export function robbedLine(s: Story): string {
   const v = s.robbed[0];
-  parts.push(v ? `you robbed ${v.house ? `HOUSE · ${v.label}` : v.label} ${v.count}×` : "you robbed nobody");
+  return v ? `you robbed ${v.house ? `HOUSE · ${v.label}` : v.label} ${v.count}×` : "you robbed nobody";
+}
+
+/** "you robbed u/bob 3× · traded with u/ana 5×" — the practice stamp's effect on named neighbours. */
+export function effectLine(s: Story): string {
+  const parts: string[] = [robbedLine(s)];
   const t = s.tradedWith[0];
   if (t) parts.push(`traded with ${t.house ? `HOUSE · ${t.label}` : t.label} ${t.count}×`);
   return parts.join(" · ");

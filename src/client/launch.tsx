@@ -35,7 +35,8 @@ function Launch() {
   const lantern = s?.last?.lantern;
   const me = s?.me;
   const inLast = !!(me && me.lastRank);
-  const cta = !s ? "OPEN THE MARKET" : inLast && !me?.sealedTonight ? "SEE WHO ROBBED YOU →" : me?.sealedTonight ? "YOUR STALL IS SEALED ✓" : "OPEN YOUR STALL →";
+  // breakfast first: a player who traded last night is sent to who robbed them, sealed for tonight or not
+  const cta = !s ? "OPEN THE MARKET" : inLast ? "SEE WHO ROBBED YOU →" : me?.sealedTonight ? "YOUR STALL IS SEALED ✓" : "OPEN YOUR STALL →";
   const awn = s?.street?.awnings ?? [];
   const labels = awningLabels(awn);
   const oldPost = pd.night && s && pd.night < s.night;
@@ -81,12 +82,14 @@ function Launch() {
               : "Last night: the house held the lantern"}
         </p>
       )}
-      {s && (
+      {s?.last ? (
         <p className="muted counts">
-          <span className="data">{s.last?.redditors ?? 0}</span> redditors · <span className="data">{s.last?.house ?? 30}</span> house ·{" "}
-          <span className="data">{s.sealed}</span> sealed tonight
+          <span className="data">{s.last.redditors}</span> redditors · <span className="data">{s.last.house}</span> house ·{" "}
+          <span className="data">{s.sealed}</span> sealed tonight{me?.sealedTonight ? " · yours ✓" : ""}
         </p>
-      )}
+      ) : s ? (
+        <p className="muted counts">the market opens tonight · <span className="data">{s.sealed}</span> sealed</p>
+      ) : null}
       {err && <p className="muted counts">{err}</p>}
       <button type="button" className="ticket-cta display" onClick={(e) => requestExpandedMode(e.nativeEvent, "game")}>
         {cta}

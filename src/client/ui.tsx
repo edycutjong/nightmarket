@@ -2,7 +2,7 @@
 // that time-lapses one stall's night (slowing on the beats). Pure presentation: every number comes from the engine trace.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Hex } from "viem";
-import type { NightResult } from "../shared/sim/index.ts";
+import { START_COINS, type NightResult } from "../shared/sim/index.ts";
 import type { PublicStall } from "../shared/night.ts";
 import type { Beat } from "../shared/story.ts";
 import { awningLabels } from "../shared/awning.ts";
@@ -177,7 +177,7 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
   }, [sched, turns, durationMs]); // eslint-disable-line react-hooks/exhaustive-deps
   const row = res.trace![t - 1];
   const p = row.partner[i];
-  const prev = t === 1 ? 20 : res.trace![t - 2].coins[i];
+  const prev = t === 1 ? START_COINS : res.trace![t - 2].coins[i];
   const delta = row.coins[i] - prev;
   const beat = beats.find((b) => b.t === t);
   const robbedNow = beat?.kind === "robbed";
@@ -226,17 +226,21 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
 }
 
 /** S1: the whole street's night in ≤ 5 s — lamps brighten by coins, captions name real thefts as they happen. */
-export function FieldReplay({ res, captions, onDone, durationMs = 4500 }: { res: NightResult; captions: { t: number; text: string }[]; onDone: () => void; durationMs?: number }) {
+export function FieldReplay({ res, captions, onDone, onEnd, durationMs = 4500 }: { res: NightResult; captions: { t: number; text: string }[]; onDone: () => void; onEnd?: () => void; durationMs?: number }) {
   const turns = res.trace!.length;
   const [t, setT] = useState(() => (reducedMotion() ? turns : 1));
   useEffect(() => {
-    if (reducedMotion()) return;
+    if (reducedMotion()) {
+      onEnd?.();
+      return;
+    }
     let raf = 0;
     const t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(turns, Math.max(1, Math.round(((now - t0) / durationMs) * turns)));
       setT(k);
       if (k < turns) raf = requestAnimationFrame(step);
+      else onEnd?.(); // the street's final ranks appear; the player moves on with "next" (S1 stays ≤ 5 s of motion)
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);

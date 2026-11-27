@@ -9,7 +9,7 @@ import { context, getShareData, navigateTo, showLoginPrompt, showShareSheet, sho
 import { PRESET_KEYS, PRESET_LABEL, PRESET_READBACK, presetPolicy, type PresetKey } from "../shared/night.ts";
 import { ACTIONS, CONDITIONS, Policy, canonical, shadowed } from "../shared/policy/index.ts";
 import type { NightResult } from "../shared/sim/index.ts";
-import { effectLine, practiceField, reportLine, robberLine, storyOf, theftCaptions, traceNight, type Story } from "../shared/story.ts";
+import { effectLine, practiceField, reportLine, robbedLine, robberLine, storyOf, theftCaptions, traceNight, type Story } from "../shared/story.ts";
 import { ACTION_CHIP, ruleChip, suggestAsync, TURN_AFTER_N, type Suggestion } from "../shared/whatif.ts";
 import WhatIfWorker from "./whatif.worker.ts?worker&inline";
 import { countdown, getInit, getNight, getSuggest, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
@@ -104,7 +104,11 @@ function Game() {
   const [history, setHistory] = useState<Run[]>([]);
   const [sugg, setSugg] = useState<Suggestion | "loading" | "error" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sealed, setSealed] = useState<{ night: number; counting: boolean } | null>(null);
+  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number } | null>(null);
+  const [closed, setClosed] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [origin, setOrigin] = useState<number | null>(null); // the rank before any what-if (the delta's baseline)
+  const suggJob = useRef(0);
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const [stageDone, setStageDone] = useState(false);
   const [baseRun, setBaseRun] = useState<Run | null>(null); // breakfast: your real night (the stage always plays it)
@@ -162,6 +166,7 @@ function Game() {
         const real = { policy: own.policy, res, story: st, id: meId! };
         setRun(real);
         setBaseRun(real);
+        setOrigin(st.rank);
         setScreen("breakfast");
         loadSuggestion(r, own.policy, meId!);
       } else setScreen(ok ? "opener" : "pick");
@@ -186,11 +191,17 @@ function Game() {
   // ---------- suggestion: cached server answer for a cold preset, the Worker for everything else ----------
   const loadSuggestion = useCallback(
     (r: NightRecord, policy: Policy, own: Hex | null) => {
+      const mine = ++suggJob.current; // only the latest request may paint its chip
       setSugg("loading");
       const k = presetOf(policy);
       const p: Promise<Suggestion> =
-        !own && k ? getSuggest(k).catch(() => searchInWorker(r, policy, null)) : searchInWorker(r, policy, own);
-      p.then(setSugg).catch(() => setSugg("error"));
+        !own && k
+          ? getSuggest(k)
+              // the cached answer must be for the night on screen, else search this night here
+              .then((s) => (s.night === r.night ? s : searchInWorker(r, policy, null)))
+              .catch(() => searchInWorker(r, policy, null))
+          : searchInWorker(r, policy, own);
+      p.then((s) => mine === suggJob.current && setSugg(s)).catch(() => mine === suggJob.current && setSugg("error"));
     },
     [],
   );
@@ -201,6 +212,7 @@ function Game() {
     const next = cached && canonical(cached.policy) === canonical(policy) && own === (inLast ? myId : null) ? cached : runPractice(r, policy, own, label);
     setRun(next);
     setHistory([]);
+    setOrigin(next.story.rank);
     setStageDone(false);
     setScreen("practice");
     loadSuggestion(r, policy, own);
@@ -234,7 +246,8 @@ function Game() {
     const r = await postSeal(k ? { preset: k } : { policy }).catch((e): SealReply => ({ error: String(e) }));
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(r.error ?? "seal failed"), undefined);
-    setSealed({ night: r.night, counting: !!r.counting });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0 });
+    setClosed(false);
     setScreen("sealed");
     refreshInit();
   }
@@ -244,14 +257,18 @@ function Game() {
     const r = await postKeep().catch((e): SealReply => ({ error: String(e) }));
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(r.error ?? "keep failed"), undefined);
-    setSealed({ night: r.night, counting: !!r.counting });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0 });
+    setClosed(false);
     setScreen("sealed");
     refreshInit();
   }
 
   async function onClose() {
+    if (!confirmClose) return setConfirmClose(true); // one-tap destructive → second tap confirms
+    setConfirmClose(false);
     const r = await postClose().catch((e): SealReply => ({ error: String(e) }));
-    safe(() => showToast(r.error ?? "your stall is closed — it trades in no night that closes after now"), undefined);
+    if (r.error) return safe(() => showToast(r.error!), undefined);
+    setClosed(true);
     refreshInit();
   }
 
@@ -307,7 +324,7 @@ function Game() {
       Tonight: <span className="data">{init.sealed}</span> sealed ·{" "}
       {init.counting ? `counting, results by ${resultsBy(init.closesAt)}` : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>}
       {init.last?.lantern && !init.last.lantern.house ? ` · ${plain(init.last.lantern.label)} holds the lantern` : ""}
-      {rec && rec.field.some((s) => !s.house) ? ` · ${rec.field.filter((s) => !s.house).length} of last night's stalls trade again unless closed` : ""}
+      {init.street && init.street.redditors > 0 ? ` · ${init.street.carry} of last night's ${init.street.redditors} redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight` : ""}
     </p>
   );
 
@@ -320,11 +337,14 @@ function Game() {
       <button type="button" className="cta" onClick={() => onSeal(policy)}>LOG IN TO SEAL — your draft is kept</button>
     );
 
-  const sealNote = (
+  const sealNote = init?.loggedIn ? (
     <p className="seal-note small">
-      Your new or changed rules stay hidden until the close; after the night they appear with your name in the replay. Your stall keeps
-      trading every night until you re-seal or close it (21 nights at most). Last night's winner is named in the next post's title.
+      New or changed rules stay hidden until the close, then appear with your name in the replay; a stall left on trades with rules
+      already public. It keeps trading every night until you re-seal or close it (21 nights at most). Last night's winner is named in
+      the next post's title.
     </p>
+  ) : (
+    <p className="seal-note small">Sealing puts your stall in tonight's real market; your rules stay hidden until the close.</p>
   );
 
   // ---------- screens ----------
@@ -361,9 +381,13 @@ function Game() {
       <main className="wrap">
         {header}
         <p className="eyebrow">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</p>
-        <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} />
-        <p className="lantern-line">{lanternLine}</p>
-        <StreetGrid res={lastRes} field={rec.field} limit={12} />
+        <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} onEnd={() => setStageDone(true)} />
+        {stageDone && (
+          <>
+            <p className="lantern-line">{lanternLine}</p>
+            <StreetGrid res={lastRes} field={rec.field} limit={12} />
+          </>
+        )}
         <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
       </main>
     );
@@ -419,20 +443,20 @@ function Game() {
           <Stamp kind={breakfast && !history.length ? "settled" : "practice"}>
             {breakfast ? (history.length ? "WHAT-IF" : "SETTLED") : "PRACTICE"} · #{st.rank} OF {st.fieldSize}
           </Stamp>
-          {prev && prev.story.rank !== st.rank && (
-            <p className="delta display">
-              #{prev.story.rank} → #{st.rank}
-            </p>
+          {history.length > 0 && origin !== null && (
+            <p className="delta display">{origin === st.rank ? `still #${st.rank} — no change` : `#${origin} → #${st.rank}`}</p>
           )}
           <p className="sub">
             {breakfast
               ? `${st.fieldSize} stalls · ${st.redditors} redditors`
-              : cold
+              : cold && presetOf(run.policy)
                 ? `practice uses last night's real stalls — everyone who taps ${nameOf(run.policy)} gets this same night`
+                : cold
+                ? "practice uses last night's real stalls, with your edited stall in it"
                 : "last night's market, with you in it"}
           </p>
           <p className={`robber${st.topRobber ? "" : " kind"}`}>{st.topRobber ? "" : "🏮 "}{robberLine(st)}</p>
-          <p>{breakfast ? effectLine(st).split(" · ")[0] : effectLine(st)}</p>
+          <p>{breakfast ? robbedLine(st) : effectLine(st)}</p>
           {breakfast && <p className="muted small">{reportLine(st)}</p>}
         </Ticket>
 
@@ -452,8 +476,9 @@ function Game() {
         {breakfast && (
           <>
             <div className="quiet-row">
-              <button type="button" className="link" onClick={() => share({ n: rec.night, stall: run.id }, `I finished #${st.rank} of ${st.fieldSize} in the night market`)}>Share</button>
-              <button type="button" className="link" onClick={() => copyResult(st, run.policy, rec.night)}>Copy my result</button>
+              {/* the real night only — never a what-if rank */}
+              <button type="button" className="link" onClick={() => share({ n: rec.night, stall: (baseRun ?? run).id }, `I finished #${(baseRun ?? run).story.rank} of ${(baseRun ?? run).story.fieldSize} in the night market`)}>Share</button>
+              <button type="button" className="link" onClick={() => copyResult((baseRun ?? run).story, (baseRun ?? run).policy, rec.night)}>Copy my result</button>
               <button type="button" className="link" onClick={() => setScreen("pick")}>try another ticket</button>
             </div>
             {copyFallback && <p className="copy-fallback data" tabIndex={0}>{copyFallback}</p>}
@@ -471,7 +496,18 @@ function Game() {
   }
 
   if (screen === "sealed" && sealed && init) {
-    const streak = init.me?.streak ?? 0;
+    const streak = sealed.streak;
+    if (closed)
+      return (
+        <main className="wrap">
+          {header}
+          <Ticket className="result-ticket">
+            <p className="display">STALL CLOSED</p>
+            <p>Your stall trades in no night that closes after now. Your streak and past nights stay.</p>
+          </Ticket>
+          <button type="button" className="cta" onClick={() => setScreen(rec ? "pick" : "empty")}>OPEN A STALL AGAIN</button>
+        </main>
+      );
     return (
       <main className="wrap">
         {header}
@@ -495,7 +531,7 @@ function Game() {
         {sealNote}
         <div className="quiet-row">
           <button type="button" className="link" onClick={() => context.subredditName && safe(() => navigateTo(`https://www.reddit.com/r/${context.subredditName}`), undefined)}>Join the sub</button>
-          <button type="button" className="link" onClick={onClose}>Close my stall</button>
+          <button type="button" className="link" onClick={onClose}>{confirmClose ? "tap again to close your stall" : "Close my stall"}</button>
         </div>
       </main>
     );
@@ -509,15 +545,17 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
   const [cond, setCond] = useState<(typeof CONDITIONS)[number]>("partner_stole_from_me");
   const [act, setAct] = useState<(typeof ACTIONS)[number]>("STEAL");
   const [n, setN] = useState<number>(TURN_AFTER_N[0]);
+  const [refused, setRefused] = useState<string | null>(null);
   const shadow = shadowed(policy);
   const drop = (i: number) => onTry(Policy.parse({ ...policy, rules: policy.rules.filter((_, k) => k !== i) }));
   const add = () => {
     const rule = cond === "turn_after" ? { if: cond, n, then: act } : { if: cond, then: act };
     const next = Policy.safeParse({ ...policy, grudge: cond === "partner_stole_from_me" && policy.grudge === 0 ? 1 : policy.grudge, rules: [...policy.rules, rule] });
-    if (next.success) {
+    if (next.success && shadowed(next.data).length <= shadow.length) {
       setAdding(false);
+      setRefused(null);
       onTry(next.data);
-    }
+    } else setRefused(next.success ? "that rule could never fire: an earlier rule already matches first" : "that rule is not allowed with this stall");
   };
   return (
     <section className="whatif" aria-label="what if one rule were different">
@@ -558,6 +596,7 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
             </select>
           </label>
           <button type="button" className="chip after" onClick={add}>try it</button>
+          {refused && <p className="small" role="alert">{refused}</p>}
         </div>
       )}
       <div className="suggest" aria-live="polite">

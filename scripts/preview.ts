@@ -82,7 +82,7 @@ createServer(async (req, res) => {
       const policy = p === "/api/keep" ? JSON.parse(stall.policy) : b.preset ? presetPolicy(b.preset) : parsePolicy(b.policy).policy;
       const r = await seal(kv, viewer, viewer.slice(3), policy, o());
       const f = await afterSeal(kv, rd, viewer, viewer.slice(3), r.night, o());
-      return send(res, 200, { ok: true, ...r, userFlair: f.userFlair ?? null });
+      return send(res, 200, { ok: true, ...r, streak: f.streak, userFlair: f.userFlair ?? null });
     }
     if (p === "/api/close") {
       if (!viewer) return send(res, 401, { error: "log in first" });

@@ -177,6 +177,17 @@ describe("/api/init view (S0 card values, live)", () => {
     for (const l of v.street!.lamps) expect(l.b).toBeGreaterThanOrEqual(1);
   });
 
+  test("carry count = last night's redditor stalls that trade again tonight (closed ones and re-seals counted right)", async () => {
+    const { kv, o } = await oneNight(); // 5 redditors in Night 1
+    let v = await initView(kv, undefined, o(CLOSE1 + 5000));
+    expect(v.street!.redditors).toBe(5);
+    expect(v.street!.carry).toBe(5);
+    await closeStall(kv, "t2_bob", o(CLOSE1 + 6000));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(CLOSE1 + 7000));
+    v = await initView(kv, undefined, o(CLOSE1 + 8000));
+    expect(v.street!.carry).toBe(4);
+  });
+
   test("my sim id, keepable, and a closed stall reads closed (not lamp left on)", async () => {
     const { kv, o } = await oneNight();
     let v = await initView(kv, "t2_bob", o(CLOSE1 + 5000));

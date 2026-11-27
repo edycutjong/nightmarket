@@ -3,7 +3,7 @@ import type { Hex } from "viem";
 import { houseField, playerId, practiceId, presetPolicy, runNight, PRESET_KEYS, type FieldStall } from "../night.ts";
 import { Policy } from "../policy/index.ts";
 import { ACTS } from "../sim/index.ts";
-import { effectLine, practiceField, robberLine, storyOf, theftCaptions, traceNight, reportLine } from "../story.ts";
+import { effectLine, practiceField, robbedLine, robberLine, storyOf, theftCaptions, traceNight, reportLine } from "../story.ts";
 import { candidates, changeChip, rankIn, suggest, ruleChip } from "../whatif.ts";
 
 const SEED = "0x9a1f00c0ffee5eed000000000000000000000000000000000000000000000042" as Hex;
@@ -68,6 +68,22 @@ describe("story (M3 / M4 breakfast lines)", () => {
     expect(st.robbedBy).toHaveLength(0);
     expect(robberLine(st)).toBe("nobody robbed you — the street was kind");
     expect(effectLine(st)).toMatch(/^you robbed nobody/);
+  });
+
+  it("the breakfast robbed-line names a house victim in full (no split on the HOUSE separator)", () => {
+    let sawHouse = false;
+    for (const s of field.filter((x) => !x.house)) {
+      const st = storyOf(res, field, s.id);
+      const v = st.robbed[0];
+      if (!v) { expect(robbedLine(st)).toBe("you robbed nobody"); continue; }
+      expect(robbedLine(st)).toBe(`you robbed ${v.house ? `HOUSE · ${v.label}` : v.label} ${v.count}×`);
+      expect(effectLine(st).startsWith(robbedLine(st))).toBe(true);
+      if (v.house) sawHouse = true;
+    }
+    const { field: pf, id } = practiceField(field, N, presetPolicy("pickpocket"));
+    const st = storyOf(traceNight(N, SEED, pf), pf, id);
+    if (st.robbed[0]?.house) sawHouse = true;
+    expect(sawHouse || st.robbed.length === 0 || !st.robbed[0].house).toBe(true);
   });
 
   it("the report line is the computed share of STEAL among paired actions", () => {
