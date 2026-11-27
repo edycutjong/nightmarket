@@ -26,15 +26,15 @@ body { background: radial-gradient(130% 70% at 50% -20%, rgba(255, 181, 71, 0.14
   --sa: var(--paper); --sb: var(--canvas-seam);
   display: block; height: 15px;
   background: linear-gradient(rgba(255, 255, 255, 0.1), transparent 45%, rgba(0, 0, 0, 0.22)), repeating-linear-gradient(90deg, var(--sa) 0 10px, var(--sb) 10px 20px);
-  -webkit-mask: linear-gradient(#000 0 0) top / 100% 10px no-repeat, radial-gradient(circle 5px at 5px 0, #000 97%, transparent 100%) left bottom / 10px 5px repeat-x;
-  mask: linear-gradient(#000 0 0) top / 100% 10px no-repeat, radial-gradient(circle 5px at 5px 0, #000 97%, transparent 100%) left bottom / 10px 5px repeat-x;
+  -webkit-mask: linear-gradient(black 0 0) top / 100% 10px no-repeat, radial-gradient(circle 5px at 5px 0, black 97%, transparent 100%) left bottom / 10px 5px repeat-x;
+  mask: linear-gradient(black 0 0) top / 100% 10px no-repeat, radial-gradient(circle 5px at 5px 0, black 97%, transparent 100%) left bottom / 10px 5px repeat-x;
 }
 .awning-name { font-family: var(--font-display); font-size: 12px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 5px; }
 .awning.is-house { background: var(--house-lift); }
 .awning.is-house .awning-canvas { --sa: var(--muted); }
 .awning.is-house .awning-name { color: var(--muted); }
-.awning-house { position: absolute; bottom: 5px; right: 4px; font-size: 10px; letter-spacing: 0.06em; line-height: 1.3; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 0 3px; font-weight: 700; }
-.awning.is-house .awning-name { padding-right: 46px; }
+.awning-house { position: absolute; bottom: 5px; right: 4px; font-size: 11px; letter-spacing: 0.05em; line-height: 1.3; background: var(--muted); color: var(--bg); border-radius: 3px; padding: 0 3px; font-weight: 700; }
+.awning.is-house .awning-name { padding-right: 50px; }
 .more { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
 .line { margin: 0; font-size: 14px; }
 .counts { margin: 0; font-size: 13px; }

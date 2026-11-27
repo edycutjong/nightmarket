@@ -4,7 +4,7 @@ import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode }
 import type { Hex } from "viem";
 import { START_COINS, type NightResult } from "../shared/sim/index.ts";
 import type { PublicStall } from "../shared/night.ts";
-import type { Beat } from "../shared/story.ts";
+import type { Beat, Encounter } from "../shared/story.ts";
 import { awningLabels } from "../shared/awning.ts";
 
 export const ACT_WORD = ["gathers", "guards", "shares", "steals"] as const;
@@ -58,7 +58,7 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
       <div className="street" role="list" aria-label="the street: every stall last night">
         {shown.map((x, k) => (
           <Fragment key={x.s!.id}>
-          {k > 0 && x.i - shown[k - 1]!.i > 1 && <div role="listitem" className="street-gap muted small" aria-label={`${x.i - shown[k - 1]!.i - 1} more stalls hidden`}><span aria-hidden="true">⋯ {x.i - shown[k - 1]!.i - 1} more stalls ⋯</span></div>}
+          {k > 0 && x.i - shown[k - 1]!.i > 1 && <div role="listitem" className="street-gap muted small" aria-label={`${x.i - shown[k - 1]!.i - 1} more stalls hidden`}><span aria-hidden="true">{x.i - shown[k - 1]!.i - 1} more stalls</span></div>}
           <div role="listitem">
             <Awning
               text={x.text}
@@ -198,6 +198,8 @@ type StageProps = {
   youId: Hex;
   youText: string;
   beats: Beat[];
+  /** the ticket's robber (Story.topRobber): the end frame names the same stall, with the total it took */
+  robber?: Encounter | null;
   onDone?: () => void;
   durationMs?: number;
 };
@@ -213,7 +215,7 @@ function schedule(beats: Beat[], turns: number) {
   return { cum, total: cum[turns - 1] };
 }
 
-export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 6500 }: StageProps) {
+export function Stage({ res, field, youId, youText, beats, robber, onDone, durationMs = 6500 }: StageProps) {
   const turns = res.trace!.length;
   const i = useMemo(() => res.field.findIndex((a) => a.id.toLowerCase() === youId.toLowerCase()), [res, youId]);
   const labels = useMemo(() => {
@@ -248,9 +250,13 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
   const end = t >= turns;
   // the end frame is a summary, not turn 300's partner: the worst robbery against you, its thief's lamp held red
   const worst = useMemo(() => {
+    if (robber) {
+      const k = res.field.findIndex((a) => a.id.toLowerCase() === robber.id.toLowerCase());
+      return { t: robber.worstTurn, p: k, total: robber.coins, count: robber.count };
+    }
     const b = beats.filter((x) => x.kind === "robbed").sort((x, y) => x.delta - y.delta)[0];
-    return b ? { t: b.t, delta: b.delta, p: res.trace![b.t - 1].partner[i] } : null;
-  }, [beats, res, i]);
+    return b ? { t: b.t, p: res.trace![b.t - 1].partner[i], total: -b.delta, count: 0 } : null;
+  }, [beats, robber, res, i]);
   const p = end && worst && worst.p >= 0 ? worst.p : row.partner[i];
   const prev = t === 1 ? START_COINS : res.trace![t - 2].coins[i];
   const delta = row.coins[i] - prev;
@@ -259,7 +265,7 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
   const who = (k: number) => `${labels[k]?.house ? "HOUSE · " : ""}${labels[k]?.text}`;
   const caption = end
     ? worst && worst.p >= 0
-      ? `worst theft: ${who(worst.p)} · turn ${worst.t} · −${Math.abs(worst.delta)}c`
+      ? worst.count ? `${who(worst.p)} took ${worst.total}c from you in ${worst.count} thefts` : `worst theft: ${who(worst.p)} · turn ${worst.t} · −${worst.total}c`
       : "nobody robbed you all night"
     : beat
       ? beat.kind === "robbed"

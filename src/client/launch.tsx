@@ -48,7 +48,7 @@ function Launch() {
   const me = s?.me;
   const inLast = !!(me && me.lastRank);
   // breakfast first: a player who traded last night is sent to who robbed them, sealed for tonight or not
-  const cta = !s ? "OPEN THE MARKET" : inLast ? "SEE WHO ROBBED YOU →" : me?.sealedTonight ? "YOUR STALL IS SEALED ✓" : "OPEN YOUR STALL →";
+  const cta = !s ? "OPEN THE MARKET" : inLast ? "SEE WHO ROBBED YOU →" : me?.sealedTonight ? "YOUR STALL IS SEALED →" : "OPEN YOUR STALL →";
   const awn = s?.street?.awnings ?? [];
   const labels = awningLabels(awn);
   const oldPost = pd.night && s && pd.night < s.night;
@@ -94,7 +94,7 @@ function Launch() {
       {s?.last ? (
         <p className="muted counts">
           <span className="data">{s.last.redditors}</span> redditor{s.last.redditors === 1 ? "" : "s"} · <span className="data">{s.last.house}</span> house ·{" "}
-          <span className="data">{s.sealed}</span> sealed tonight{me?.sealedTonight ? " · yours ✓" : ""}
+          <span className="data">{s.sealed}</span> sealed tonight{me?.sealedTonight ? " · yours is in" : ""}
         </p>
       ) : s ? (
         <p className="muted counts">the market opens tonight · <span className="data">{s.sealed}</span> sealed</p>

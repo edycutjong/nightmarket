@@ -14,7 +14,8 @@ import { tableLabel, tableTail } from "../shared/tables.ts";
 import { ACTION_CHIP, ruleChip, suggestAsync, TURN_AFTER_N, type Suggestion } from "../shared/whatif.ts";
 import WhatIfWorker from "./whatif.worker.ts?worker&inline";
 import { countdown, getInit, getNight, getSuggest, humanError, humanErrorBeside, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
-import { ACT_CLASS, FieldReplay, LampIcon, Stage, Stamp, StreetGrid, Ticket, useNow } from "./ui.tsx";
+import { ACT_CLASS, Awning, FieldReplay, LampIcon, Stage, Stamp, StreetGrid, Ticket, useNow } from "./ui.tsx";
+import { LampString } from "./LampString.tsx";
 
 type Run = { policy: Policy; res: NightResult; story: Story; id: Hex; ms?: number };
 type Screen = "loading" | "error" | "empty" | "shared" | "opener" | "breakfast" | "pick" | "practice" | "sealed";
@@ -121,6 +122,9 @@ function searchInWorker(rec: NightRecord, policy: Policy, myId: Hex | null): Pro
   });
 }
 
+/** keeps "1×" on the line of the name it counts (a non-breaking space before every N×) */
+const glue = (s: string) => s.replace(/ (\d+×)/g, "\u00a0$1");
+
 /** "your record · 5 nights traded · best #2 · 🏮 1 lantern" from the per-player record the settle keeps (user:{id}:stats). */
 function recordLine(st: { nights?: string; bestRank?: string; lanterns?: string } | undefined) {
   const nights = Number(st?.nights ?? 0);
@@ -148,7 +152,7 @@ function Game() {
   const [history, setHistory] = useState<Run[]>([]);
   const [sugg, setSugg] = useState<Suggestion | "loading" | "error" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number; from: number } | null>(null);
+  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number; from: number; name: string | null } | null>(null);
   const [closed, setClosed] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -323,7 +327,7 @@ function Game() {
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(humanError(r.error, "Your stall could not be sealed")), undefined);
     safe(() => sessionStorage.removeItem(DRAFT_KEY), undefined);
-    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1 });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1, name: nameOf(policy) });
     setClosed(false);
     setScreen("sealed");
     refreshInit();
@@ -334,7 +338,7 @@ function Game() {
     const r = await postKeep().catch((e): SealReply => ({ error: String(e) }));
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(humanError(r.error, "Your stall could not be kept")), undefined);
-    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1 });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1, name: baseRun ? nameOf(baseRun.policy) : null });
     setClosed(false);
     setScreen("sealed");
     refreshInit();
@@ -379,7 +383,7 @@ function Game() {
   // ---------- pieces ----------
   const header = init && (
     <header className="top">
-      <h1 className="display">NIGHT {init.night}</h1>
+      <h1 className="display"><span className="brand-pre">SEMALAM · </span>NIGHT {init.night}</h1>
       <span className="muted small">
         {init.counting ? (
           <>counting · {resultsBy(init.closesAt, now)}</>
@@ -418,7 +422,7 @@ function Game() {
         {busy ? "SEALING…" : label ?? `SEAL FOR NIGHT ${init.counting ? init.night + 1 : init.night}`}
       </button>
     ) : (
-      <button type="button" className="cta" onClick={() => onSeal(policy)}>SIGN IN TO ENTER TONIGHT'S MARKET — your draft is kept</button>
+      <button type="button" className="cta" onClick={() => onSeal(policy)}>SIGN IN TO SEAL YOUR STALL<span className="cta-sub">your draft is kept</span></button>
     );
 
   const sealNote = init?.loggedIn ? (
@@ -438,7 +442,7 @@ function Game() {
         {header}
         <Ticket className="result-ticket">
           <p className="display">STALL CLOSED</p>
-          <p>Your stall trades in no night that closes after now. Your streak and past nights stay. Seal again any night before the close to reopen it.</p>
+          <p>Your stall is out of the market: it trades in no night that closes from now on. Your streak and past nights stay. Seal again any night before the close to reopen it.</p>
           {init && !init.counting && <p className="muted small">The next market closes in <span className="data">{countdown(init.closesAt, now)}</span>.</p>}
         </Ticket>
         <button type="button" className="cta" onClick={() => { setClosed(false); setScreen(rec ? "pick" : "empty"); }}>OPEN A STALL AGAIN</button>
@@ -469,7 +473,7 @@ function Game() {
         ) : (
           <p>The market opens tonight · 30 house stalls · 0 redditors yet — be the first awning.</p>
         )}
-        {init?.me?.sealedTonight && <p className="small sealed-line"><span className="display">SEALED · NIGHT {init.night} ✓</span> tapping a ticket replaces your rules</p>}
+        {init?.me?.sealedTonight && <p className="small sealed-line"><span className="display">SEALED · NIGHT {init.night}</span> tapping a ticket replaces your rules</p>}
         {emptyDraft && <p className="small">your kept draft: {policySummary(emptyDraft)}</p>}
         {emptyDraft ? (
           sealCta(emptyDraft)
@@ -494,7 +498,7 @@ function Game() {
       <main className="wrap">
         {header}
         <h2 className="section">{who}'s night · Night {shared.rec.night}</h2>
-        <Stage res={shared.res} field={shared.rec.field} youId={st.id} youText={who} beats={st.beats} onDone={() => setStageDone(true)} />
+        <Stage res={shared.res} field={shared.rec.field} youId={st.id} youText={who} beats={st.beats} robber={st.topRobber} onDone={() => setStageDone(true)} />
         <Ticket stub={`NIGHT ${shared.rec.night}`}>
           <Stamp kind="settled">SETTLED · #{st.rank} OF {st.fieldSize}</Stamp>
           <RobberHero st={st} victim={who} />
@@ -510,14 +514,14 @@ function Game() {
         {header}
         <h2 className="section">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</h2>
         <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} onEnd={() => setStageDone(true)} />
+        <p className="muted small opener-why">Write a few rules tonight. At the nightly close every redditor's stall trades 300 turns; breakfast shows who robbed you.</p>
+        <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
         {stageDone && (
           <>
             <p className="lantern-line">{lanternLine}</p>
             <StreetGrid res={lastRes} field={rec.field} limit={12} />
           </>
         )}
-        <p className="muted small opener-why">Write a few rules tonight. At the nightly close every redditor's stall trades 300 turns; breakfast shows who robbed you.</p>
-        <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
       </main>
     );
   }
@@ -546,7 +550,9 @@ function Game() {
             </button>
           ))}
         </div>
-        <p className="muted small">The coloured bar shows how each ticket played last night: gather, guard, share, steal.</p>
+        <p className="muted small legend">The bar shows how each ticket played last night:{" "}
+          {ACT_CLASS.map((a) => <span key={a} className="legend-item"><span className={`swatch mix-${a}`} aria-hidden="true" />{a}</span>)}
+        </p>
       </main>
     );
   }
@@ -563,9 +569,9 @@ function Game() {
           {breakfast ? `your night · Night ${rec.night}` : `practice · ${nameOf(run.policy)} on Night ${rec.night}'s real market`}
         </h2>
         {breakfast && baseRun ? (
-          <Stage key="breakfast" res={baseRun.res} field={rec.field} youId={baseRun.id} youText={myLabel} beats={baseRun.story.beats} onDone={() => setStageDone(true)} />
+          <Stage key="breakfast" res={baseRun.res} field={rec.field} youId={baseRun.id} youText={myLabel} beats={baseRun.story.beats} robber={baseRun.story.topRobber} onDone={() => setStageDone(true)} />
         ) : !stageDone ? (
-          <Stage key={canonical(run.policy)} res={run.res} field={practiceField(rec.field, rec.night, run.policy, inLast ? myId : null, myLabel).field} youId={run.id} youText={inLast ? myLabel : "YOU"} beats={st.beats} onDone={() => setStageDone(true)} />
+          <Stage key={canonical(run.policy)} res={run.res} field={practiceField(rec.field, rec.night, run.policy, inLast ? myId : null, myLabel).field} youId={run.id} youText={inLast ? myLabel : "YOU"} beats={st.beats} robber={st.topRobber} onDone={() => setStageDone(true)} />
         ) : null}
         {stageDone && (<>
         <Ticket stub={`NIGHT ${rec.night}`} className="result-ticket drop">
@@ -576,7 +582,7 @@ function Game() {
             <p className="delta display">{origin === st.rank ? `still #${st.rank} — no change` : `#${origin} → #${st.rank}`}</p>
           )}
           <RobberHero st={st} />
-          <p>{breakfast ? robbedLine(st) : effectLine(st)}</p>
+          <p>{glue(breakfast ? robbedLine(st) : effectLine(st))}</p>
           <p className="sub">
             {breakfast
               ? `${st.fieldSize} stalls · ${st.redditors} redditor${st.redditors === 1 ? "" : "s"}`
@@ -595,7 +601,7 @@ function Game() {
         {resultLine}
         {(init?.me?.sealedTonight || init?.me?.sealedNext) && (
           <p className="small sealed-line">
-            <span className="display">SEALED · NIGHT {init.me.sealedTonight ? init.night : init.night + 1} ✓</span>{" "}
+            <span className="display">SEALED · NIGHT {init.me.sealedTonight ? init.night : init.night + 1}</span>{" "}
             {init.me.sealedTonight ? "your stall is in tonight's market" : "your stall opens on the next night"} — sealing again replaces its rules
           </p>
         )}
@@ -631,14 +637,14 @@ function Game() {
         </>)}
         <details className="proof-box">
           <summary className="link">How do I know it's fair?</summary>
-          <p className="proof data small">
+          <p className="proof small">
             {rec.night === 0
-              ? <>Night 0 is the house rehearsal, run once at install; its seed commit {rec.meta.seedCommit.slice(0, 10)}… (a fingerprint of the seed, fixed before the run) is public with the result · replay{" "}</>
-              : <>Night {rec.night}'s seed was committed at {rec.meta.seedCommit.slice(0, 10)}… in its post, before it closed · replay{" "}</>}
+              ? <>Night 0 is the house rehearsal, run once at install; its seed commit <span className="data">{rec.meta.seedCommit.slice(0, 10)}…</span> (a fingerprint of the seed, fixed before the run) is public with the result · replay{" "}</>
+              : <>Night {rec.night}'s seed was committed at <span className="data">{rec.meta.seedCommit.slice(0, 10)}…</span> in its post, before it closed · replay{" "}</>}
             {replayOk ? <span className="ok">✓ matches</span> : "✗ unavailable"}
           </p>
           {(run.ms !== undefined || suggMs !== null) && (
-            <p className="proof data tiny">
+            <p className="proof tiny">
               on this device: {run.ms !== undefined ? `practice night ${run.ms} ms` : "your real night"}
               {suggMs !== null ? ` · suggestion ready ${suggMs} ms after the tap` : ""}
             </p>
@@ -661,7 +667,7 @@ function Game() {
           {header}
           <Ticket className="result-ticket">
             <p className="display">STALL CLOSED</p>
-            <p>Your stall trades in no night that closes after now. Your streak and past nights stay.</p>
+            <p>Your stall is out of the market: it trades in no night that closes from now on. Your streak and past nights stay.</p>
           </Ticket>
           <button type="button" className="cta" onClick={() => { setClosed(false); setScreen(rec ? "pick" : "empty"); }}>OPEN A STALL AGAIN</button>
         </main>
@@ -669,8 +675,14 @@ function Game() {
     return (
       <main className="wrap">
         {header}
-        <Ticket stub={`NIGHT ${sealed.night}`} className="result-ticket">
+        <section className="hang" aria-label={`your stall ${sealed.counting ? `opens on Night ${sealed.night}` : "hangs in tonight's market"}`}>
+          <LampString lamps={init.street?.lamps?.length ? init.street.lamps : Array.from({ length: 16 }, () => ({ h: 1 as const, b: 3 }))} />
+          <div className="hang-awning"><Awning text={myLabel} house={false} you /></div>
+        </section>
+        <Ticket stub={`NIGHT ${sealed.night}`} className="result-ticket drop">
           <Stamp kind="sealed">SEALED · NIGHT {sealed.night}</Stamp>
+          {sealed.name && <p className="sealed-name display">{sealed.name} · {sealed.counting ? `opens Night ${sealed.night}` : "hanging tonight"}</p>}
+          {!sealed.counting && !init.counting && <p className="small"><span className="data">{init.sealed}</span> stall{init.sealed === 1 ? "" : "s"} sealed for Night {init.night} so far</p>}
           {sealed.counting && <p className="sub">Night {sealed.from} is being counted, so your stall opens on Night {sealed.night}.</p>}
           <p>
             {streak > 0 ? (
@@ -710,7 +722,7 @@ function RobberHero({ st, victim = "you" }: { st: Story; victim?: string }) {
         {r.label}
       </p>
       <p className="robber-stamp display" aria-hidden="true">ROBBED {victim === "you" ? "YOU" : victim.toUpperCase()} {r.count}×</p>
-      <p className="robber-when small" aria-hidden="true">worst at turn <span className="data">{r.worstTurn}</span></p>
+      <p className="robber-when small" aria-hidden="true"><span className="data">−{r.coins}c</span> in all · worst at turn <span className="data">{r.worstTurn}</span></p>
     </div>
   );
 }
