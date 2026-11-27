@@ -152,7 +152,7 @@ src/client/   React webview (launch card, game, replay)
 src/server/   Hono routes, nightly settle, streaks, flair
 src/shared/   ported engine (sim, policy) and Night Market modules
 docs/         architecture.html/.png, broll.gif, assets/
-evidence/     measured benchmarks and the pinned night behind the GIF
+evidence/     measured benchmarks and the pinned night behind the GIF, and the night shown in the demo video (`demo-video-night.json`)
 PORT.md       what was ported from Semalam, changed and removed
 ```
 

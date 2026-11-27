@@ -1,10 +1,11 @@
 {
- "what": "The night shown in the demo video (assets/nightmarket_demo_final.mp4, under a minute): every number on screen comes from this run.",
+ "what": "The night shown in the demo video submitted with this entry (47.5 s): every capture-derived number on screen (ranks, the what-if, theft counts, the settle log) comes from this run. App constants on screen (08:00 UTC, 300 turns, four tickets, up to three rules) come from the code.",
  "how_to_reproduce": [
   "npx vite build",
   "PREVIEW_FIELD=house npx tsx scripts/preview.ts 5196   # fresh process = fresh market: 30 house stalls, Night 0 = house rehearsal",
-  "as viewer 'you' (GET /__as/you): PICK A TICKET → Pickpocket → skip to the result → try it (the one-rule what-if) → SEAL FOR NIGHT 1",
-  "GET /__settle (the preview's stand-in for the 08:00 UTC scheduler job) → reload → breakfast"
+  "GET http://localhost:5196/__as/you, then open http://localhost:5196/game.html (it opens on last night's replay)",
+  "tap PICK A TICKET → Pickpocket → 'skip to the result' → the first suggestion's 'try it' (drop: if neighbour is richer → STEAL, #20 → #6) → SEAL FOR NIGHT 1",
+  "GET http://localhost:5196/__settle (the preview's stand-in for the 08:00 UTC scheduler job), then reload game.html → breakfast"
  ],
  "build_commit_at_capture": "c845f01 + 66c8a22 (theft-flash rate limit); recorded 2026-11-28",
  "not_on_reddit": "Recorded on the local preview of the webview (in-memory Redis, Reddit stand-ins), 390-px phone viewport; not filmed inside Reddit.",
