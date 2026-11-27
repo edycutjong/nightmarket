@@ -1,0 +1,162 @@
+{
+  "tuning": "Draft tables failed the bar (harvest 5, festival 3, payday 2, sale 2, quiet 2 of 48; base 1). Revised by trying a fixed short list of smaller variants per table on the same 48 derived seeds and keeping the first that passed: harvest [3,2,4,-2], festival [2,2,6,-3], payday [4,-4,7,-1], sale = harvest GATHER row + festival SHARE row, quiet = STEAL row [3,-2,5,-1] only. Selection on these 48 seeds is disclosed; the bar is a tuning screen, not a held-out claim. The base table is the frozen engine PAYOFF (1/48 here, matching its own record).",
+  "what": "tonight's market tables (N1): pure-action wins over 48 seeds, 30 house + the 8 SEMALAM presets",
+  "bar": "pure-action stall wins at most 1 of 48 nights, per table",
+  "pass": true,
+  "tables": {
+    "base": {
+      "label": "OPENING BELL",
+      "line": "the usual market",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "thief-hunter": 8,
+        "house-09": 8,
+        "house-13": 7,
+        "house-12": 6,
+        "house-25": 4,
+        "late-bloomer": 3,
+        "generous-neighbour": 3,
+        "tit-for-tat": 2,
+        "house-14": 2,
+        "house-03": 1,
+        "house-05": 1,
+        "house-27": 1,
+        "house-28": 1,
+        "house-19": 1
+      },
+      "distinct_winners": 14
+    },
+    "harvest": {
+      "label": "HARVEST",
+      "line": "gathering pays more",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "house-13": 14,
+        "generous-neighbour": 6,
+        "thief-hunter": 5,
+        "house-09": 5,
+        "house-12": 5,
+        "house-25": 4,
+        "house-14": 3,
+        "late-bloomer": 2,
+        "house-03": 1,
+        "tit-for-tat": 1,
+        "house-27": 1,
+        "house-19": 1
+      },
+      "distinct_winners": 12
+    },
+    "watch": {
+      "label": "NIGHT WATCH",
+      "line": "guards get paid",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "thief-hunter": 11,
+        "house-12": 9,
+        "house-09": 8,
+        "house-13": 6,
+        "house-25": 3,
+        "generous-neighbour": 3,
+        "late-bloomer": 2,
+        "house-14": 2,
+        "house-03": 1,
+        "tit-for-tat": 1,
+        "house-27": 1,
+        "house-19": 1
+      },
+      "distinct_winners": 12
+    },
+    "festival": {
+      "label": "FESTIVAL",
+      "line": "sharing pays more",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "thief-hunter": 9,
+        "house-09": 9,
+        "house-12": 9,
+        "house-13": 6,
+        "house-25": 3,
+        "generous-neighbour": 3,
+        "late-bloomer": 2,
+        "tit-for-tat": 2,
+        "house-03": 1,
+        "house-27": 1,
+        "house-07": 1,
+        "house-14": 1,
+        "house-19": 1
+      },
+      "distinct_winners": 13
+    },
+    "payday": {
+      "label": "PAYDAY",
+      "line": "thieves smell money",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "house-09": 8,
+        "house-13": 7,
+        "house-12": 7,
+        "thief-hunter": 6,
+        "house-25": 5,
+        "late-bloomer": 3,
+        "generous-neighbour": 3,
+        "tit-for-tat": 2,
+        "house-14": 2,
+        "house-03": 1,
+        "house-05": 1,
+        "house-27": 1,
+        "house-28": 1,
+        "house-19": 1
+      },
+      "distinct_winners": 14
+    },
+    "sale": {
+      "label": "LANTERN SALE",
+      "line": "gathering and sharing both pay more",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "house-13": 12,
+        "generous-neighbour": 7,
+        "thief-hunter": 6,
+        "house-09": 6,
+        "house-12": 6,
+        "house-25": 3,
+        "house-19": 2,
+        "house-14": 2,
+        "late-bloomer": 1,
+        "house-03": 1,
+        "tit-for-tat": 1,
+        "house-27": 1
+      },
+      "distinct_winners": 12
+    },
+    "quiet": {
+      "label": "QUIET NIGHT",
+      "line": "thefts pay less",
+      "pure_action_wins_of_48": 1,
+      "pass": true,
+      "winners": {
+        "thief-hunter": 8,
+        "house-09": 8,
+        "house-12": 8,
+        "house-13": 7,
+        "late-bloomer": 3,
+        "house-25": 3,
+        "generous-neighbour": 3,
+        "tit-for-tat": 2,
+        "house-14": 2,
+        "house-03": 1,
+        "house-27": 1,
+        "house-28": 1,
+        "house-19": 1
+      },
+      "distinct_winners": 13
+    }
+  },
+  "at": "2026-11-27T14:58:51.629Z"
+}
