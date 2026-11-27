@@ -3,7 +3,7 @@
 // Pure and deterministic — the client (practice night, breakfast) and the server tests run the same code.
 import type { Hex } from "viem";
 import { ACTS, START_COINS, replayOf, type Act, type NightResult } from "./sim/index.ts";
-import { runNight, practiceId, type FieldStall } from "./night.ts";
+import { runNight, practiceId, type PublicStall } from "./night.ts";
 import type { Policy } from "./policy/index.ts";
 
 /** One counterpart in your night: how often, how much, and the single worst (or best) turn. */
@@ -37,11 +37,11 @@ export type Story = {
 const plain = (label: string) => label.replace(/^u\//, "");
 
 /** Runs a night with the trace on (same field, same seed → the same resultHash as the settle). */
-export function traceNight(n: number, seed: Hex, field: FieldStall[]): NightResult {
+export function traceNight(n: number, seed: Hex, field: PublicStall[]): NightResult {
   return runNight(n, seed, field, Date.now, true).result;
 }
 
-function bump(m: Map<string, Encounter>, s: FieldStall, t: number, coins: number) {
+function bump(m: Map<string, Encounter>, s: PublicStall, t: number, coins: number) {
   const k = s.id.toLowerCase();
   const e = m.get(k) ?? { id: s.id, label: s.label, house: s.house, count: 0, coins: 0, worstTurn: 0, worstCoins: 0 };
   e.count += 1;
@@ -54,13 +54,13 @@ function bump(m: Map<string, Encounter>, s: FieldStall, t: number, coins: number
 const byWeight = (a: Encounter, b: Encounter) =>
   Number(a.house) - Number(b.house) || b.coins - a.coins || b.count - a.count || a.worstTurn - b.worstTurn;
 
-export function storyOf(res: NightResult, field: FieldStall[], id: Hex): Story {
+export function storyOf(res: NightResult, field: PublicStall[], id: Hex): Story {
   if (!res.trace) throw new Error("storyOf(): run with the trace on");
   const tr = res.trace;
   const i = res.field.findIndex((a) => a.id.toLowerCase() === id.toLowerCase());
   if (i < 0) throw new Error(`storyOf(): ${id} not in this night`);
   const stallOf = new Map(field.map((s) => [s.id.toLowerCase(), s]));
-  const houseLabel = (aid: Hex): FieldStall => stallOf.get(aid.toLowerCase()) ?? { id: aid, label: "house stall", house: true } as FieldStall;
+  const houseLabel = (aid: Hex): PublicStall => stallOf.get(aid.toLowerCase()) ?? { id: aid, label: "house stall", house: true } as PublicStall;
   const robbedBy = new Map<string, Encounter>(), robbed = new Map<string, Encounter>(), traded = new Map<string, Encounter>();
   const beats: Beat[] = [];
   const coinLine: number[] = [];
@@ -130,7 +130,7 @@ export function effectLine(s: Story): string {
 export const reportLine = (s: Story) => `the market was ${Math.round(s.thiefShare * 100)}% thieves last night`;
 
 /** Live captions for the field view (S1): real thefts with a redditor in them first, spread across the night. */
-export function theftCaptions(res: NightResult, field: FieldStall[], max = 8): { t: number; text: string }[] {
+export function theftCaptions(res: NightResult, field: PublicStall[], max = 8): { t: number; text: string }[] {
   if (!res.trace) throw new Error("theftCaptions(): run with the trace on");
   const stallOf = new Map(field.map((s) => [s.id.toLowerCase(), s]));
   const name = (k: number) => {
@@ -162,7 +162,7 @@ export function theftCaptions(res: NightResult, field: FieldStall[], max = 8): {
  * The practice field: Night N-1's field with your draft stall in it. A player who traded in N-1 replaces their own stall
  * (never two stalls of one player); anyone else takes the one shared practice id for that night, lettered YOU.
  */
-export function practiceField(field: FieldStall[], settledNight: number, policy: Policy, myId?: Hex | null, label = "YOU"): { field: FieldStall[]; id: Hex } {
+export function practiceField(field: PublicStall[], settledNight: number, policy: Policy, myId?: Hex | null, label = "YOU"): { field: PublicStall[]; id: Hex } {
   const mine = myId ? field.find((s) => !s.house && s.id.toLowerCase() === myId.toLowerCase()) : undefined;
   if (mine) return { id: mine.id, field: field.map((s) => (s === mine ? { ...s, policy } : s)) };
   const id = practiceId(settledNight);

@@ -83,6 +83,9 @@ export type FieldStall = {
   userId?: string; // redditors only
 };
 
+/** What the public night (/api/night/:n) carries per stall: enough to re-run and to label it. */
+export type PublicStall = Omit<FieldStall, "sealedAt" | "userId"> & { sealedAt?: number; userId?: string };
+
 export const houseField = (): FieldStall[] =>
   HOUSE.agents.map((a) => ({ id: a.id, policy: a.policy, label: houseName(a.n), house: true, carried: false, sealedNight: 0, sealedAt: 0 }));
 
@@ -93,7 +96,7 @@ export type NightOutcome = {
 };
 
 /** Runs one night on the ported engine: redditors + the 30 house stalls, seed = the night's revealed seed. */
-export function runNight(n: number, seed: Hex, field: FieldStall[], now: () => number = Date.now, trace = false): NightOutcome {
+export function runNight(n: number, seed: Hex, field: readonly Pick<FieldStall, "id" | "policy" | "house">[], now: () => number = Date.now, trace = false): NightOutcome {
   const redditors = field.filter((s) => !s.house);
   const psh = policySetHash(redditors.map((s) => ({ account: s.id, policyHash: policyHash(s.policy) })));
   const agents: Agent[] = [...redditors.map((s) => ({ id: s.id, policy: s.policy })), ...houseAgents()];

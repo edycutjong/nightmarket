@@ -2,7 +2,7 @@
 // and the one that would have moved its rank most. Computed, never scripted: no gain → the honest line, no chip.
 import type { Hex } from "viem";
 import { ACTIONS, CONDITIONS, Policy, shadowed, type Rule } from "./policy/index.ts";
-import { runNight, presetPolicy, PRESET_KEYS, PRESET_LABEL, type FieldStall, type PresetKey } from "./night.ts";
+import { runNight, presetPolicy, PRESET_KEYS, PRESET_LABEL, type PublicStall, type PresetKey } from "./night.ts";
 import { practiceField } from "./story.ts";
 
 type RuleT = Policy["rules"][number];
@@ -76,7 +76,7 @@ export function changeChip(base: Policy, c: Candidate): string {
 // ---------- the search ----------
 export type Ranked = { rank: number; resultHash: Hex; fieldSize: number };
 
-export function rankIn(n: number, seed: Hex, field: FieldStall[], id: Hex): Ranked {
+export function rankIn(n: number, seed: Hex, field: PublicStall[], id: Hex): Ranked {
   const { result } = runNight(n, seed, field);
   return { rank: result.ranking.findIndex((r) => r.id.toLowerCase() === id.toLowerCase()) + 1, resultHash: result.resultHash, fieldSize: result.ranking.length };
 }
@@ -90,7 +90,7 @@ export type Suggestion =
  * The best single-rule change for stall `policy` in night `n` (field = N's field, your stall placed by practiceField).
  * Ties → the first candidate in the fixed order. No candidate gains → the best preset that does; none → "hold".
  */
-export function suggest(n: number, seed: Hex, baseField: FieldStall[], policy: Policy, myId?: Hex | null, onProgress?: (done: number, total: number) => void): Suggestion {
+export function suggest(n: number, seed: Hex, baseField: PublicStall[], policy: Policy, myId?: Hex | null, onProgress?: (done: number, total: number) => void): Suggestion {
   const place = (p: Policy) => practiceField(baseField, n, p, myId);
   const base = place(policy);
   const from = rankIn(n, seed, base.field, base.id).rank;

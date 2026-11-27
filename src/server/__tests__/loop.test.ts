@@ -73,7 +73,7 @@ describe("breakfast from the stored night (M3 values, agent-test)", () => {
     const { kv } = await oneNight();
     const rec = await nightRecord(kv, 1);
     expect(rec.status).toBe(200);
-    const body = (rec as { body: { seed: Hex; field: never[]; result: { resultHash: Hex; ranking: { id: Hex; rank: number }[] } } }).body;
+    const body = (rec as unknown as { body: { seed: Hex; field: never[]; result: { resultHash: Hex; ranking: { id: Hex; rank: number }[] } } }).body;
     const res = traceNight(1, body.seed, body.field);
     expect(res.resultHash).toBe(body.result.resultHash);
     for (const n of NAMES) {
