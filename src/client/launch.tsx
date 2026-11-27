@@ -93,7 +93,7 @@ function Launch() {
       )}
       {s?.last ? (
         <p className="muted counts">
-          <span className="data">{s.last.redditors}</span> redditors · <span className="data">{s.last.house}</span> house ·{" "}
+          <span className="data">{s.last.redditors}</span> redditor{s.last.redditors === 1 ? "" : "s"} · <span className="data">{s.last.house}</span> house ·{" "}
           <span className="data">{s.sealed}</span> sealed tonight{me?.sealedTonight ? " · yours ✓" : ""}
         </p>
       ) : s ? (

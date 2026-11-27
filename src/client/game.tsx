@@ -577,7 +577,7 @@ function Game() {
           )}
           <p className="sub">
             {breakfast
-              ? `${st.fieldSize} stalls · ${st.redditors} redditors`
+              ? `${st.fieldSize} stalls · ${st.redditors} redditor${st.redditors === 1 ? "" : "s"}`
               : cold && presetOf(run.policy)
                 ? `practice uses last night's real stalls — everyone who taps ${nameOf(run.policy)} gets this same night.`
                 : cold
