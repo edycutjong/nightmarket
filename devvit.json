@@ -2,43 +2,112 @@
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "semalam-market",
   "permissions": {
-    "reddit": { "enable": true, "scope": "moderator" },
+    "reddit": {
+      "enable": true,
+      "scope": "moderator"
+    },
     "redis": true
   },
   "post": {
     "dir": "dist/client",
     "entrypoints": {
-      "default": { "entry": "launch.html", "height": "tall", "inline": true },
-      "game": { "entry": "game.html" }
+      "default": {
+        "entry": "launch.html",
+        "height": "tall",
+        "inline": true
+      },
+      "game": {
+        "entry": "game.html"
+      }
     }
   },
-  "server": { "dir": "dist/server", "entry": "index.cjs" },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
   "triggers": {
     "onAppInstall": "/internal/triggers/install",
     "onAppUpgrade": "/internal/triggers/upgrade"
   },
   "scheduler": {
     "tasks": {
-      "settle-close": { "endpoint": "/internal/scheduler/settle", "cron": "0 8 * * *" },
-      "settle-catchup": { "endpoint": "/internal/scheduler/settle", "cron": "*/15 * * * *" },
-      "settle-runtime": { "endpoint": "/internal/scheduler/settle-runtime" }
+      "settle-close": {
+        "endpoint": "/internal/scheduler/settle",
+        "cron": "0 8 * * *"
+      },
+      "settle-catchup": {
+        "endpoint": "/internal/scheduler/settle",
+        "cron": "*/15 * * * *"
+      },
+      "settle-runtime": {
+        "endpoint": "/internal/scheduler/settle-runtime"
+      }
     }
   },
   "menu": {
     "items": [
-      { "label": "Night Market: open today now", "description": "Settle an overdue night and make sure tonight's post exists. Never settles early.", "forUserType": "moderator", "location": ["subreddit"], "endpoint": "/internal/menu/open-now" },
-      { "label": "Night Market: export last night", "description": "Write the last settled night's evidence to the app log.", "forUserType": "moderator", "location": ["subreddit"], "endpoint": "/internal/menu/export-night" },
-      { "label": "Night Market: run platform probes", "description": "Log one PROBE line per platform call (developer check).", "forUserType": "moderator", "location": ["subreddit"], "endpoint": "/internal/menu/probe" },
-      { "label": "Night Market: settle now (playtest)", "description": "Playtest sub only, needs allowManualSettle.", "forUserType": "moderator", "location": ["subreddit"], "endpoint": "/internal/menu/settle-now" },
-      { "label": "Night Market: seed 3 TEST stalls (playtest)", "description": "Playtest sub only, needs allowManualSettle.", "forUserType": "moderator", "location": ["subreddit"], "endpoint": "/internal/menu/seed-test-stalls" }
+      {
+        "label": "Night Market: open today now",
+        "description": "Settle an overdue night and make sure tonight's post exists. Never settles early.",
+        "forUserType": "moderator",
+        "location": [
+          "subreddit"
+        ],
+        "endpoint": "/internal/menu/open-now"
+      },
+      {
+        "label": "Night Market: export last night",
+        "description": "Write the last settled night's evidence to the app log.",
+        "forUserType": "moderator",
+        "location": [
+          "subreddit"
+        ],
+        "endpoint": "/internal/menu/export-night"
+      },
+      {
+        "label": "Night Market: run platform probes",
+        "description": "Log one PROBE line per platform call (developer check).",
+        "forUserType": "moderator",
+        "location": [
+          "subreddit"
+        ],
+        "endpoint": "/internal/menu/probe"
+      },
+      {
+        "label": "Night Market: settle now (playtest)",
+        "description": "Playtest sub only, needs allowManualSettle.",
+        "forUserType": "moderator",
+        "location": [
+          "subreddit"
+        ],
+        "endpoint": "/internal/menu/settle-now"
+      },
+      {
+        "label": "Night Market: seed 3 TEST stalls (playtest)",
+        "description": "Playtest sub only, needs allowManualSettle.",
+        "forUserType": "moderator",
+        "location": [
+          "subreddit"
+        ],
+        "endpoint": "/internal/menu/seed-test-stalls"
+      }
     ]
   },
   "settings": {
     "subreddit": {
-      "allowManualSettle": { "type": "boolean", "label": "Playtest only: allow settle-now and TEST stalls", "defaultValue": false },
-      "playtestCloseEveryTick": { "type": "boolean", "label": "Playtest only: every 15-minute tick closes the night", "defaultValue": false }
+      "allowManualSettle": {
+        "type": "boolean",
+        "label": "Playtest only: allow settle-now and TEST stalls",
+        "defaultValue": false
+      },
+      "playtestCloseEveryTick": {
+        "type": "boolean",
+        "label": "Playtest only: every 15-minute tick closes the night",
+        "defaultValue": false
+      }
     }
   },
-  "scripts": { "build": "vite build" },
-  "dev": { "subreddit": "semalam_market_dev" }
+  "scripts": {
+    "build": "vite build"
+  }
 }
