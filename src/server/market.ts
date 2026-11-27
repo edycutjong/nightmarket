@@ -164,7 +164,7 @@ export const marketName = (tableId?: string) => `${tableLabel(tableId).toLowerCa
 export const postTitle = (n: number, prev?: StoredResult | null, tableId?: string): string => {
   // every title names the night's market, so eight daily posts never read the same; the "Night n ·" prefix is the lookup key
   const market = marketName(tableId);
-  if (n === 1 || !prev) return `Night ${n} · the market opens · ${market} · be the first awning`;
+  if (n === 1 || !prev) return `Night ${n} · the ${market} opens · be the first awning`;
   if (!prev.lantern) return `Night ${n} · ${market} · be the first awning`;
   if (prev.lantern.house) {
     const k = prev.redditors;

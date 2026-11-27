@@ -3,6 +3,7 @@ import { FakeKV, FakeReddit, seq } from "./fakes.ts";
 import {
   KEYS,
   marketName,
+  postTitle,
   MAX_REDDITOR_STALLS,
   closeStall,
   initState,
@@ -45,7 +46,7 @@ describe("(a) bootstrap on an empty market", () => {
     expect(r0?.lantern).toBeNull();
     expect((await readMeta(kv, 0))?.status).toBe("settled");
     expect(rd.posts).toHaveLength(1);
-    expect(rd.posts[0].title).toBe("Night 1 · the market opens · lantern sale market · be the first awning");
+    expect(rd.posts[0].title).toBe("Night 1 · the lantern sale market opens · be the first awning");
     expect(rd.posts[0].flair).toBe("NIGHT 1 · 0 SEALED");
     expect(Object.keys(rd.posts[0].postData).sort()).toEqual(["lantern", "night", "redditors", "sealed", "seedCommit", "tableId"]);
     // a second tick (cron + install racing) never makes a second Night 1 post
@@ -152,6 +153,20 @@ describe("(c) overdue settle", () => {
       const m = marketName(k);
       expect(m).toBe(`${TABLES[k as keyof typeof TABLES].label.toLowerCase()} market`);
       expect(m).not.toMatch(/night night|market market/);
+    }
+  });
+
+  test("post titles read cleanly for all seven markets (lowercase market name, no stock repeats)", () => {
+    for (const k of Object.keys(TABLES)) {
+      const first = postTitle(1, null, k);
+      const house = postTitle(4, { redditors: 2, lantern: { id: "0x1" as Hex, label: "Sleepy Cat Café", carried: false, house: true } } as never, k);
+      const red = postTitle(4, { redditors: 2, lantern: { id: "0x2" as Hex, label: "u/ana", carried: true, house: false } } as never, k);
+      for (const t of [first, house, red]) {
+        expect(t).toMatch(/^Night \d+ · /);
+        expect(t).toContain(marketName(k));
+        expect(t).not.toMatch(/[A-Z]{3,}/); // no ALL-CAPS label shouting in a title
+        expect(t).not.toMatch(/market .*market/);
+      }
     }
   });
 

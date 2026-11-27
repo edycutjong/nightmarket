@@ -41,7 +41,7 @@ describe("a2a r04: our own transport strings never reach a toast", () => {
 });
 
 describe("a2a r03/r04: a busy server chip falls back to the webview's own search", () => {
-  it("getSuggest rejects on 503, which loadSuggestion's catch turns into the Worker search", async () => {
+  it("getSuggest rejects on 503 (loadSuggestion's .catch then runs the Worker search)", async () => {
     const { getSuggest } = await import("../api.ts");
     const real = globalThis.fetch;
     globalThis.fetch = (async () => new Response(JSON.stringify({ error: "busy" }), { status: 503 })) as typeof fetch;
@@ -50,5 +50,13 @@ describe("a2a r03/r04: a busy server chip falls back to the webview's own search
     } finally {
       globalThis.fetch = real;
     }
+  });
+});
+
+describe("humanErrorBeside: an error line next to its own retry button", () => {
+  it("drops the tap-again hint and the closing period", async () => {
+    const { humanErrorBeside } = await import("../api.ts");
+    expect(humanErrorBeside("night 500", "Last night's replay could not load just now")).toBe("Last night's replay could not load just now");
+    expect(humanErrorBeside("night still open", "x")).toBe("night still open");
   });
 });

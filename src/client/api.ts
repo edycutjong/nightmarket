@@ -91,6 +91,10 @@ export const resultsBy = (closesAt: number | null, now: number = Date.now()) => 
 };
 
 /** A server/network error string becomes a sentence a player can act on: the server's own short sentences pass through; technical or validation text (stack-ish, network, JSON, status codes, zod) becomes the fallback. */
+/** humanError for a line that sits next to its own retry button: no "tap again", no closing period (the UI adds the break). */
+export const humanErrorBeside = (e: string | undefined, fallback: string): string =>
+  humanError(e, fallback).replace(/ — check your connection and tap again\.$/, "").replace(/\.$/, "");
+
 export function humanError(e: string | undefined, fallback: string): string {
   if (!e) return fallback;
   // a status code at either end is our own transport text ("/api/seal 500", "init 500", "night 403"), never a sentence

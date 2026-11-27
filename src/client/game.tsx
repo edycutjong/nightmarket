@@ -13,7 +13,7 @@ import { effectLine, practiceField, reportLine, robbedLine, robberLine, storyOf,
 import { tableLabel, tableTail } from "../shared/tables.ts";
 import { ACTION_CHIP, ruleChip, suggestAsync, TURN_AFTER_N, type Suggestion } from "../shared/whatif.ts";
 import WhatIfWorker from "./whatif.worker.ts?worker&inline";
-import { countdown, getInit, getNight, getSuggest, humanError, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
+import { countdown, getInit, getNight, getSuggest, humanError, humanErrorBeside, postClose, postKeep, postSeal, resultsBy, type InitState, type NightRecord, type SealReply } from "./api.ts";
 import { ACT_CLASS, FieldReplay, Stage, Stamp, StreetGrid, Ticket, useNow } from "./ui.tsx";
 
 type Run = { policy: Policy; res: NightResult; story: Story; id: Hex; ms?: number };
@@ -184,7 +184,7 @@ function Game() {
         r = await getNight(s.last.night);
       } catch (e) {
         // the replay is optional: a failed night read must not wall off tonight's market (sealing needs init only)
-        setErr(humanError(String((e as Error)?.message ?? e), "Last night's replay could not load just now"));
+        setErr(humanErrorBeside(String((e as Error)?.message ?? e), "Last night's replay could not load just now"));
         return setScreen("empty");
       }
       setRec(r);
@@ -212,7 +212,9 @@ function Game() {
       // an invite ({n, invite, from}) says who asked you in; the name is checked, the link is untrusted text
       if (data.invite && typeof data.n === "number") {
         const who = typeof data.from === "string" && /^[A-Za-z0-9_-]{3,20}$/.test(data.from) ? `u/${data.from}` : "a redditor";
-        safe(() => showToast(`${who} invited you to Night ${data.n}: pick a ticket to join their market`), undefined);
+        // an invite opened after its night closed still says who asked, without naming a night that is over
+        const where = init && data.n < init.night ? "the market" : `Night ${data.n}`;
+        safe(() => showToast(`${who} invited you to ${where}: pick a ticket to join their market`), undefined);
       }
       // a draft kept across the login boundary goes straight back to its practice night
       const kept = safe(() => sessionStorage.getItem(DRAFT_KEY), null);
@@ -235,7 +237,7 @@ function Game() {
         loadSuggestion(r, own.policy, meId!);
       } else setScreen(ok ? "opener" : "pick");
     })().catch((e) => {
-      setErr(humanError(String((e as Error)?.message ?? e), "The street could not be loaded just now"));
+      setErr(humanErrorBeside(String((e as Error)?.message ?? e), "The street could not be loaded just now"));
       setScreen("error");
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -447,7 +449,7 @@ function Game() {
     return (
       <main className="wrap">
         <h1 className="display">THE MARKET DID NOT OPEN</h1>
-        <p>{err}</p>
+        <p>{err}.</p>
         <p>Nothing was sealed and nothing was lost.</p>
         <button type="button" className="cta" onClick={() => window.location.reload()}>TRY AGAIN</button>
       </main>
@@ -458,7 +460,7 @@ function Game() {
         {header}
         {init?.last && err ? (
           <>
-            <p>{err}</p>
+            <p>{err}.</p>
             <p>
               Tonight's market is open: you can still seal your stall below ·{" "}
               <button type="button" className="link" onClick={() => window.location.reload()}>load the replay again</button>

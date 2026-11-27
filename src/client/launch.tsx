@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { context, requestExpandedMode, showToast } from "@devvit/web/client";
 import { awningLabels } from "../shared/awning.ts";
 import { tableLabel, tableTail } from "../shared/tables.ts";
-import { countdown, getInit, humanError, postKeep, resultsBy, type InitState } from "./api.ts";
+import { countdown, getInit, humanError, humanErrorBeside, postKeep, resultsBy, type InitState } from "./api.ts";
 
 type PostData = { night?: number; sealed?: number; redditors?: number; lantern?: string | null };
 const safe = <T,>(f: () => T, fallback: T): T => {
@@ -34,7 +34,7 @@ function Launch() {
         setTick(0); // the countdown runs from this answer's server time, not from when the card mounted
       })
       // the retry button carries the "tap again", so the line ends at the sentence
-      .catch((e) => setErr(humanError(String(e?.message ?? e), "The market didn't answer").replace(/ — check your connection and tap again\.$/, ".")));
+      .catch((e) => setErr(humanErrorBeside(String(e?.message ?? e), "The market didn't answer")));
   };
   useEffect(() => {
     load();
