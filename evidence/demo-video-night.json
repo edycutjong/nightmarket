@@ -1,0 +1,42 @@
+{
+ "what": "The night shown in the demo video (assets/nightmarket_demo_final.mp4, under a minute): every number on screen comes from this run.",
+ "how_to_reproduce": [
+  "npx vite build",
+  "PREVIEW_FIELD=house npx tsx scripts/preview.ts 5196   # fresh process = fresh market: 30 house stalls, Night 0 = house rehearsal",
+  "as viewer 'you' (GET /__as/you): PICK A TICKET → Pickpocket → skip to the result → try it (the one-rule what-if) → SEAL FOR NIGHT 1",
+  "GET /__settle (the preview's stand-in for the 08:00 UTC scheduler job) → reload → breakfast"
+ ],
+ "build_commit_at_capture": "c845f01 + 66c8a22 (theft-flash rate limit); recorded 2026-11-28",
+ "not_on_reddit": "Recorded on the local preview of the webview (in-memory Redis, Reddit stand-ins), 390-px phone viewport; not filmed inside Reddit.",
+ "practice": {
+  "ticket": "Pickpocket",
+  "market": "Night 0 (house rehearsal, 30 house stalls)",
+  "rank": "#20 of 31",
+  "whatif": "#20 → #6",
+  "one_rule_changes_tried": 52
+ },
+ "settle": {
+  "night": 1,
+  "field": 31,
+  "redditors": 1,
+  "house": 30,
+  "turns": 300,
+  "settleMs_on_dev_machine": 3,
+  "resultHash": "0x32760ae690f72665b780ab8b018507eb7180658cbe56ef6aa8332b43fa786aa1",
+  "next": "Night 2 opens with a new post (table: QUIET NIGHT · thefts pay less)"
+ },
+ "breakfast": {
+  "robber": "HOUSE · Kerak Telor",
+  "thefts": 6,
+  "coins_taken": 12,
+  "worst_turn": 2,
+  "settled": "#9 of 31"
+ },
+ "screen_text": {
+  "practice-ticket": "SEMALAM · NIGHT 1\ncloses in 20h 00m\nTONIGHT · LANTERN SALE\ngathering and sharing both pay more\nPRACTICE · PICKPOCKET ON NIGHT 0'S REAL MARKET\nNIGHT 0\nPRACTICE · #20 OF 31\n\nHOUSEKerak Telor\n\nROBBED YOU 36×\n\n−41c in all · worst at turn 2\n\nyou robbed HOUSE · Last Bus Snacks 25×\n\npractice uses last night's real stalls — everyone who taps Pickpocket gets this same night.\nLast night's mood: PAYDAY · tonight: LANTERN SALE.\n\nWHAT IF · ONE RULE DIFFERENT, SAME NIGHT\nGATHER by default\nif neighbour is richer → STEAL ×\nif robbed (last 4 turns) → GUARD ×\n+ one rule\ndrop: if neighbour is richer → STEAL\ntry it\n#20 → #6\n\nTried 52 one-rule changes on this exact night\n\nTonight: 0 sealed · closes in 20h 00m\n\nS",
+  "whatif-post": "SEMALAM · NIGHT 1\ncloses in 20h 00m\nTONIGHT · LANTERN SALE\ngathering and sharing both pay more\nPRACTICE · PICKPOCKET ON NIGHT 0'S REAL MARKET\nNIGHT 0\nPRACTICE · #6 OF 31\n\n#20 → #6\n\nHOUSEKerak Telor\n\nROBBED YOU 6×\n\n−12c in all · worst at turn 2\n\nyou robbed nobody\n\npractice uses last night's real stalls, with your edited stall in it.\nLast night's mood: PAYDAY · tonight: LANTERN SALE.\n\nWHAT IF · ONE RULE DIFFERENT, SAME NIGHT\nGATHER by default\nif robbed (last 4 turns) → GUARD ×\n+ one rule\n+ if neighbour is richer → SHARE\ntry it\n#6 → #3\n\nTried 51 one-rule changes on this exact night\n\nundo\n\nTonight: 0 sealed · closes in 20h 00m\n\nSEAL FOR NIGHT 1\nHIDDEN\nnew or changed rules stay secret until the c",
+  "sealed": "SEMALAM · NIGHT 1\ncloses in 20h 00m\nTONIGHT · LANTERN SALE\ngathering and sharing both pay more\n+14\nYOU\nSEALED · NIGHT 1\n\nPickpocket · hanging tonight\n\n1 stall sealed for Night 1 so far\n\n 1 night streak\n\nyour user flair in this sub now reads “🏮 1 night”\n\nyour rules stay hidden until the close · breakfast is the replay of who robbed you\n\nSHARE AN INVITE\nJoin the sub\nClose my stall",
+  "start": "SEMALAM · NIGHT 2\n23h 59m left\n\nSet your stall's rules before bed. Wake up to see who robbed you.\n\nTONIGHT · QUIET NIGHT\nthefts pay less\n\n+15\nYOU\nSIOMAY\nHOUSE\nJAMU LADY\nHOUSE\n+28 more stalls on the street\n\nLast night: you held the lantern\n\n1 redditor · 30 house · 0 sealed tonight\n\nSEE WHO ROBBED YOU →\nKEEP MY STREAK · same rules",
+  "verdict": "SEMALAM · NIGHT 2\ncloses in 23h 59m\nTONIGHT · QUIET NIGHT\nthefts pay less\nYOUR NIGHT · NIGHT 1\nYOU\nKERAK TELOR\nHOUSE\nROBBED YOU\nTURN 300/300\n838c\n\nHOUSE · Kerak Telor took 12c from you in 6 thefts\n\nNIGHT 1\nSETTLED · #9 OF 31\n\nHOUSEKerak Telor\n\nROBBED YOU 6×\n\n−12c in all · worst at turn 2\n\nyou robbed nobody\n\n31 stalls · 1 redditor\n\nthe market was 18% thieves last night\n\nTonight: 0 sealed · closes in 23h 59m · you hold the lantern · last night's one redditor stall trades again tonight\n\nKEEP MY STREAK · same rules\nHIDDEN\nnew or changed rules stay secret until the close, then play under your name in the replay.\nKEPT\nyour rules trade every night, public after their first close, until you re-seal "
+ }
+}
