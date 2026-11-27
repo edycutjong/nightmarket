@@ -25,7 +25,11 @@ function Launch() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
-  const load = () => getInit().then(setS).catch((e) => setErr(String(e.message ?? e)));
+  // a failed /api/init says so in words and offers a retry (it used to print the raw "init 500" with no way out)
+  const load = () => {
+    setErr(null);
+    getInit().then(setS).catch((e) => setErr(humanError(String(e?.message ?? e), "The market didn't answer")));
+  };
   useEffect(() => {
     load();
     const id = setInterval(() => setTick((x) => x + 1), 30_000);
@@ -92,7 +96,7 @@ function Launch() {
       ) : s ? (
         <p className="muted counts">the market opens tonight · <span className="data">{s.sealed}</span> sealed</p>
       ) : null}
-      {err && <p className="muted counts">{err}</p>}
+      {err && <p className="muted counts" role="status">{err} · <button type="button" className="retry" onClick={load}>try again</button></p>}
       <button type="button" className="ticket-cta display" onClick={(e) => requestExpandedMode(e.nativeEvent, "game")}>
         {cta}
       </button>

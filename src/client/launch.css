@@ -31,3 +31,5 @@ html, body { height: 100%; overflow: hidden; }
 @media (hover: hover) { .ticket-cta:hover { transform: translateY(-2px); } .keep:hover { background: rgba(255, 181, 71, 0.12); } }
 .tonight { margin: 0; font-size: 12px; line-height: 1.35; letter-spacing: 0.04em; color: var(--muted); }
 .tonight b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--after); }
+.retry { background: none; border: 0; padding: 10px 4px; margin: -10px 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.retry:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
