@@ -1,5 +1,5 @@
 {
- "what": "Facts behind the settled numbers and the caption claims on screen in docs/broll.gif, the README b-roll. Every phone pixel is a captured frame of the real build. Mid-replay readings (turn counter, coins, per-turn captions while a replay plays) are the app replaying these same pinned nights; they are not enumerated here.",
+ "what": "Facts behind the settled numbers and the caption claims on screen in the b-roll GIF docs/broll.gif. Every phone pixel is a captured frame of the real build. Mid-replay readings (turn counter, coins, opponent awning names, per-turn captions while a replay plays) are the app replaying these same pinned nights; they are not enumerated here. Two tickets appear: the practice ticket replays Night 0's market with your rules (#20 of 31, Kerak Telor 36×); the breakfast ticket is the settled Night 1 (#24 of 31, Kerak Telor 38×).",
  "recorded": "2026-11-28",
  "source": "dist/client served by scripts/preview.ts with PREVIEW_FIELD=house: the real market code (src/server/market.ts, loop.ts) on an in-memory Redis, 30 house stalls plus one test viewer (t2_you), preset Pickpocket. Not filmed inside Reddit: recording a logged-in session of the live post needs the developer's own Reddit account, so this is the local preview of the build's own client and market code.",
  "method": "One continuous session recorded with a Playwright CDP screencast (PNG frames) at a 390x844 CSS viewport, device scale 2, mobile + touch taps. Phone footage plays at 1x real time. Two cuts (the closing verdict back to the evening, and the sealed screen to breakfast) are hidden under a dark dip; the night was settled between them by the same tick the scheduler runs (preview GET /__settle). The replays are shortened only by tapping the app's own 'skip to the result'. The replay's own pace varies by design (it slows around key turns, src/client/ui.tsx). Camera = crop, pan and a slight push-in. Rings mark the real taps. Composited at 2x, encoded with gifski at 25 fps.",
@@ -178,8 +178,8 @@
  },
  "deterministic": "Night 1 resultHash 0x2fe0655a50859523ff615bcf1448f5b5e7ab72021c23a0f3d2e3d7695fbeeed4 is a pure function of the preview's fixed seed sequence and clock, the 30 house stalls and the viewer's Pickpocket stall.",
  "reproduce": [
-  "cd build && npx vite build && PREVIEW_FIELD=house npx tsx scripts/preview.ts 5192",
-  "curl -s localhost:5192/__as/you",
+  "(repo root) npm install && npx vite build && PREVIEW_FIELD=house npx tsx scripts/preview.ts 5192",
+  "(second terminal) curl -s localhost:5192/__as/you",
   "curl -s -X POST -H 'content-type: application/json' --data '{\"preset\":\"pickpocket\"}' localhost:5192/api/seal",
   "curl -s localhost:5192/__settle",
   "the preview prints: EVIDENCE night-1 {\"field\":31,\"redditors\":1,\"house\":30,\"resultHash\":\"0x2fe0655a…eed4\", …} (re-run 2026-11-28: identical)"
@@ -191,20 +191,23 @@
   "Rules stay hidden until the close": "the app's own seal copy (src/client/game.tsx)",
   "KERAK TELOR ROBBED YOU 38× / A house stall. Worst at turn 2.": "the settled ticket line of this take, parsed from screens.breakfast ('HOUSE · Kerak Telor robbed you 38×, worst at turn 2')",
   "1x speed · 2 cuts": "method above: phone footage at 1x; two cuts hidden under dark dips",
-  "31 stalls × 300 turns": "settle.night-1 field 31; TURNS = 300 in src/shared/sim/index.ts",
-  "One tap locks tonight's rules": "a single tap on SEAL FOR NIGHT 1 seals the stall (session step 5, screens.sealed)",
+  "EVERY STALL PLAYS · 31 stalls × 300 turns, settled at the close": "settle.night-1 field 31; TURNS = 300 in src/shared/sim/index.ts; every stall is paired every turn (a Steady Hand plays without trading); live, the close is the devvit.json scheduler, in this take the same tick via the preview",
+  "One tap seals your stall for tonight": "a single tap on SEAL FOR NIGHT 1 seals the stall, no confirm (session step 5, screens.sealed); re-sealing before the close replaces the rules",
+  "Same stalls, your rules, no waiting": "practiceField in src/shared/story.ts runs last night's field with your stall, on the device",
+  "Last night's replay, turn by turn": "Stage in src/client/ui.tsx (about 6.5 s, slows around key turns)",
+  "38 thefts by a house stall": "'HOUSE · Kerak Telor robbed you 38×' in screens.breakfast",
   "A DAILY STRATEGY GAME FOR REDDIT": "README.md tagline"
  },
  "gif": {
   "path": "docs/broll.gif",
   "width": 880,
   "height": 550,
-  "frames": 261,
+  "frames": 257,
   "fps": 25,
   "frameNote": "variable delays: identical consecutive frames are merged, so frames x 40 ms < duration",
   "durationS": 11.8,
-  "bytes": 5205020,
-  "sha256": "a4471d284d9df24eef29bac496fc8ede2f4c049a9e7b2f2f63bcab8e8a91b7ee",
+  "bytes": 5172035,
+  "sha256": "3dcc6c9638e461751a04b7bffecbf7137a0a97a4569b776e06ff3e4bbc2593e5",
   "loop": "infinite (NETSCAPE2.0 loop count 0)"
  }
 }
