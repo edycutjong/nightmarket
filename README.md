@@ -17,7 +17,7 @@
   ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
   ![React](https://img.shields.io/badge/React_19-20232a?style=flat&logo=react)
   ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-  ![Tests](https://img.shields.io/badge/vitest-145_passing-brightgreen?style=flat)
+  ![Tests](https://img.shields.io/badge/vitest-147_passing-brightgreen?style=flat)
   [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -97,7 +97,7 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 
 | Metric | Value | Evidence |
 |---|---|---|
-| Tests | 145 passing, 14 files | `npm test` |
+| Tests | 147 passing, 15 files | `npm test` |
 | Engine speed | p50 16.53 ms for a 230-stall night (3.05 ms at 31 stalls), desktop Node on an Apple M1 Max | [`evidence/bench-engine.json`](evidence/bench-engine.json) |
 | Golden vectors | The ported engine reproduces the original Semalam hashes | `src/shared/__tests__/vectors.test.ts` |
 | Fairness | The seed's keccak256 commitment is stored when a night opens and revealed at the close; re-running the engine reproduces the stored result hash | `verifyNight` in `src/server/market.ts` |
@@ -124,7 +124,7 @@ npx devvit upload  # unpublished app; install it in a test subreddit
 ## 🧪 Testing & CI
 
 ```bash
-npm test           # vitest, 145 tests
+npm test           # vitest, 147 tests
 npm run typecheck  # tsc, server + client
 npm run bench      # engine timing → p50/p95
 npm run ci         # typecheck + test + build
