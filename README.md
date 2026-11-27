@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/icon.svg" alt="Semalam: Night Market icon" width="144">
   <h1>Semalam: Night Market 🏮</h1>
-  <p><em>Pick your rules before bed. At the nightly close every redditor's stall trades. At breakfast, watch who robbed you.</em></p>
+  <p><em>Pick your rules before bed. At the nightly close every sealed stall plays 300 turns in one market. At breakfast, watch who robbed you.</em></p>
   <img src="docs/broll.gif" alt="Semalam: Night Market — recorded from the real build on a local preview, not filmed inside Reddit. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38×." width="100%">
   <p><sub>Recorded from the real built webview on a local preview harness with the house field (30 house stalls plus one player), at 1× speed. Not filmed inside Reddit.</sub></p>
 
@@ -34,10 +34,6 @@ market, **seal**, the **nightly settle**, then the **breakfast verdict**. Every 
 night in [`evidence/broll-night.json`](evidence/broll-night.json). Launch art and the Devvit icon are in
 [`docs/assets/`](docs/assets/).
 
-**Status:** the app is uploaded (never published) and installed in a playtest subreddit. The playtest post has not yet been
-walked end to end, so the Reddit-side behaviour below is covered by tests against in-memory stand-ins for Devvit's Redis
-and Reddit APIs, not yet by a recorded live run.
-
 ## 💡 The Problem & Solution
 
 ### The Problem
@@ -51,9 +47,11 @@ with usernames on every awning. When a redditor robbed you, the verdict names th
 
 - **Open on last night's replay**, not a menu.
 - **Four one-tap presets**, then rule chips up to three rules in total.
-- **Practice night** computed on your device against last night's real field; the one-rule what-if suggestion comes precomputed from the server for the four tickets when you were not in last night's field; if your own stall traded last night, or you edit a rule, it is computed on your device.
-- **Tonight's market changes by weekday.** Seven payoff tables (QUIET NIGHT: thefts pay less; PAYDAY: thieves smell money;
-  FESTIVAL: sharing pays more; and four more) feed the same engine. Measured over 48 nights per table, the most frequent
+- **Practice night** on your device against last night's real field, then a **one-rule what-if** that tries every legal
+  one-rule change to your stall on that same night and offers the best one.
+- **Tonight's market changes by weekday.** Seven payoff tables feed the same engine: OPENING BELL (the usual market),
+  HARVEST (gathering pays more), NIGHT WATCH (guards get paid), FESTIVAL (sharing pays more), PAYDAY (thieves smell money),
+  LANTERN SALE (gathering and sharing both pay more) and QUIET NIGHT (thefts pay less). Measured over 48 nights per table, the most frequent
   winner changes from table to table and no stall wins more than 11 of 48
   ([`evidence/market-tables.json`](evidence/market-tables.json)).
 - **Tap any stall on the street to read its rules.** Rules are public once a night has closed, so last night's street is
@@ -71,7 +69,9 @@ with usernames on every awning. When a redditor robbed you, the verdict names th
   <img src="docs/architecture.png" alt="Architecture: the Devvit client webview talks to Hono server routes, which use Redis keys, the scheduler jobs and the Reddit API, and run the ported sim and policy engine; the port boundary from Semalam is marked." width="100%">
 </p>
 
-Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
+Source of the diagram: [`docs/architecture.html`](docs/architecture.html). The what-if for the four tickets is precomputed
+on the server at the settle (for players who were not in last night's field); a player's own stall, or any edited rule, is
+searched on the device in a Web Worker (or in small main-thread steps where Workers are unavailable).
 
 | Layer | What | Where |
 |---|---|---|
@@ -113,7 +113,7 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 
 ### Honest limits
 1. The seed is an **operator seed** whose commitment is written into the night's post when it opens, not third-party randomness like the drand beacon Semalam used. The fairness panel shows the commitment once the night has closed.
-2. The Reddit layer is covered by tests against in-memory stand-ins; the live playtest-post walk is still pending (see Status above).
+2. **Status:** the app is uploaded (never published) and installed in a playtest subreddit, but its post has not yet been walked end to end on Reddit, so the Reddit-side behaviour is covered by tests against in-memory stand-ins for Devvit's Redis and Reddit APIs, not yet by a recorded live run.
 3. The app stays **unpublished**, as the event asks, so its nightly settle comment is posted from the app account.
 4. The GIF is recorded on a local preview harness, not inside Reddit.
 5. 40 of the 73 source tests cover code this port removes (see [PORT.md](PORT.md)); 33 run here.
