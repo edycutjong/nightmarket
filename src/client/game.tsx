@@ -412,7 +412,11 @@ function Game() {
       Tonight: <span className="data">{init.sealed}</span> sealed ·{" "}
       {init.counting ? `counting, ${resultsBy(init.closesAt, now)}` : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>}
       {init.last?.lantern && !init.last.lantern.house ? ` · ${plain(init.last.lantern.label)} holds the lantern` : ""}
-      {init.street && init.street.redditors > 0 ? ` · ${init.street.carry} of last night's ${init.street.redditors} redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight` : ""}
+      {init.street && init.street.redditors > 0
+        ? init.street.carry === init.street.redditors
+          ? ` · all ${init.street.redditors} of last night's redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight`
+          : ` · ${init.street.carry} of last night's ${init.street.redditors} redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight`
+        : ""}
     </p>
   );
 
@@ -440,6 +444,10 @@ function Game() {
     return (
       <main className="wrap">
         {header}
+        <section className="hang is-closed" aria-hidden="true">
+          <LampString lamps={Array.from({ length: 16 }, () => ({ h: 1 as const, b: 1 }))} />
+          <div className="hang-awning"><Awning text={myLabel} house={false} /></div>
+        </section>
         <Ticket className="result-ticket">
           <p className="display">STALL CLOSED</p>
           <p>Your stall is out of the market: it trades in no night that closes from now on. Your streak and past nights stay. Seal again any night before the close to reopen it.</p>
@@ -667,6 +675,10 @@ function Game() {
       return (
         <main className="wrap">
           {header}
+          <section className="hang is-closed" aria-hidden="true">
+            <LampString lamps={Array.from({ length: 16 }, () => ({ h: 1 as const, b: 1 }))} />
+            <div className="hang-awning"><Awning text={myLabel} house={false} /></div>
+          </section>
           <Ticket className="result-ticket">
             <p className="display">STALL CLOSED</p>
             <p>Your stall is out of the market: it trades in no night that closes from now on. Your streak and past nights stay.</p>
@@ -696,7 +708,7 @@ function Game() {
             )}
           </p>
           {recordLine(init.me?.stats)}
-          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.from} is still being counted · {resultsBy(init.closesAt, now)}</> : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>} · your rules stay hidden until then · breakfast is the replay of who robbed you</p>
+          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.from} is still being counted · {resultsBy(init.closesAt, now)}</> : <>your rules stay hidden until the close</>} · breakfast is the replay of who robbed you</p>
         </Ticket>
         <button type="button" className="cta" onClick={() => share({ n: sealed.night, invite: 1, from: init.username ?? undefined }, `I opened a stall for Night ${sealed.night}. Come rob me.`)}>
           SHARE AN INVITE

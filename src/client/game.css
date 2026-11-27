@@ -33,6 +33,7 @@ p { margin: 0; line-height: 1.4; }
 }
 .cta:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(0, 0, 0, 0.35), 0 6px 16px -12px rgba(255, 181, 71, 0.5); }
 .cta:disabled { opacity: 0.6; }
+.cta { text-wrap: balance; }
 .cta-sub { display: block; margin-top: 3px; font-family: var(--font-body); font-weight: 700; font-size: 13px; letter-spacing: 0; text-transform: none; opacity: 0.82; }
 .actions-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .btn2 { min-height: 46px; padding: 10px 8px; border-radius: 8px; border: 1px solid rgba(247, 233, 204, 0.5); background: rgba(247, 233, 204, 0.04); color: var(--ink); font-family: var(--font-display); font-size: 13px; letter-spacing: 0.02em; transition: background 140ms ease-out, border-color 140ms ease-out, transform 140ms ease-out; }
@@ -120,6 +121,8 @@ button.awning:active { transform: scale(0.97); }
 .hang { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
 .hang-awning { width: min(210px, 62%); margin-top: -4px; filter: drop-shadow(0 10px 18px rgba(255, 181, 71, 0.25)); }
 .sealed-name { margin: 0; font-size: 17px; line-height: 1.15; }
+.hang.is-closed .lamp-string { opacity: 0.55; }
+.hang.is-closed .hang-awning { opacity: 0.5; filter: grayscale(0.7); }
 .lamp-string { display: block; width: 100%; height: 44px; flex: none; overflow: visible; }
 .ls-wire { fill: none; stroke: var(--muted); stroke-width: 1.2; opacity: 0.8; }
 .ls-hook { stroke: var(--muted); stroke-width: 1.2; }
