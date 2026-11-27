@@ -1,21 +1,150 @@
+<div align="center">
+  <img src="docs/assets/icon.svg" alt="Semalam: Night Market icon" width="144">
+  <h1>Semalam: Night Market 🏮</h1>
+  <p><em>Write three rules before bed. At the nightly close every redditor's stall trades. At breakfast, watch who robbed you.</em></p>
+  <img src="docs/broll.gif" alt="Semalam: Night Market — recorded from the real build on a local preview, not filmed inside Reddit. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38×." width="100%">
+  <p><sub>Recorded from the real built webview on a local preview harness with the house field (30 house stalls plus one player), at 1× speed. Not filmed inside Reddit.</sub></p>
+
+  <br/>
+
+  [![Devvit App](https://img.shields.io/badge/🏮_Devvit-App-f59e0b?style=for-the-badge)](https://developers.reddit.com/apps/semalam-market)
+  [![Built for Reddit Game of the Day 2026](https://img.shields.io/badge/Devpost-Game_of_the_Day_2026-ff4500?style=for-the-badge)](https://redditgameofday2026.devpost.com/)
+  [![Ported from Semalam](https://img.shields.io/badge/📦_Port_of-Semalam-8b5cf6?style=for-the-badge)](PORT.md)
+
+  <br/>
+
+  ![Devvit Web](https://img.shields.io/badge/Devvit_Web_0.15-ff4500?style=flat)
+  ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
+  ![React](https://img.shields.io/badge/React_19-20232a?style=flat&logo=react)
+  ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
+  ![Tests](https://img.shields.io/badge/vitest-145_passing-brightgreen?style=flat)
+  [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+
+</div>
+
+---
+
+> **This entry is a declared port.** The game engine comes from **Semalam** (World Is Flat hackathon, 2026, same author,
+> MIT). What changed for Reddit, and what was dropped, is in [PORT.md](PORT.md) and in [Ported from Semalam: what changed](#ported-from-semalam-what-changed) below.
+
+## 📸 See it in Action
+
+The GIF above is one real take of the built webview: pick a ticket, an **instant practice night** against last night's
+market, **seal**, the **nightly settle**, then the **breakfast verdict**. Every settled figure on screen (ranks, theft counts, field size) comes from the pinned
+night in [`evidence/broll-night.json`](evidence/broll-night.json). Launch art and the Devvit icon are in
+[`docs/assets/`](docs/assets/).
+
+**Status:** the app is uploaded (never published) and installed in a playtest subreddit. The playtest post has not yet been
+walked end to end, so the Reddit-side behaviour below is covered by tests against in-memory stand-ins for Devvit's Redis
+and Reddit APIs, not yet by a recorded live run.
+
+## 💡 The Problem & Solution
+
+### The Problem
+A daily game is usually a solo puzzle you share a result of. A strategy game against other redditors normally needs long sessions.
+
+### The Solution
+A **daily strategy game where the whole subreddit is the opponent.** Once a day you write up to three rules
+for your market stall. When the night closes, every redditor's stall trades against every other for 300 turns, using the
+same deterministic engine for everyone. The next morning you open the post and **watch the replay of who robbed you**,
+with usernames on every awning.
+
+- **Open on last night's replay**, not a menu.
+- **Four one-tap presets** plus one rule chip.
+- **Practice night** computed on your device against last night's real field, with a one-rule what-if, before you commit.
+- **Sealed rules keep trading** (up to 21 nights) until you re-seal them, so missing a day costs you nothing but the streak.
+- **"How do I know it's fair?"**: the expanded view re-runs the night from the served field and seed and checks the stored
+  result hash.
+
+## 🏗️ Architecture & Tech Stack
+
 <p align="center">
-  <img src="docs/assets/readme-hero-animated.svg" alt="Semalam: Night Market — your awning lit under the lamps; the lamp of Phone Cases flashes red at turn 52; re-stamped amber: SETTLED · 4TH OF 31." width="100%">
+  <img src="docs/architecture.png" alt="Architecture: the Devvit client webview talks to Hono server routes, which use Redis keys, the scheduler jobs and the Reddit API, and run the ported sim and policy engine; the port boundary from Semalam is marked." width="100%">
 </p>
 
-# Semalam: Night Market
+Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
 
-A daily strategy game for Reddit. Write your stall's rules before bed; at the nightly close every redditor's stall
-trades for 300 turns; at breakfast, watch who robbed you.
+| Layer | What | Where |
+|---|---|---|
+| Client | React webview: launch card (inline post) and expanded game | `src/client/` |
+| Server | Hono routes: `/api/init`, `/api/night/:n`, `/api/suggest`, `/api/seal`, `/api/keep`, `/api/close` | `src/server/index.ts` |
+| Engine | Deterministic 300-turn market, ported from Semalam (`semalam-sim/1`) | `src/shared/sim/`, `src/shared/policy/` |
+| Reddit layer | Nightly settle, daily post, flair, streaks, mod menu | `src/server/market.ts`, `src/server/loop.ts` |
+| Platform | Devvit Web 0.15.6, Vite, vitest, zod | `devvit.json` |
 
-> Work in progress for Reddit's Game of the Day 2026 hackathon. This entry is a declared **port**: see [PORT.md](PORT.md).
+### Ported from Semalam: what changed
 
-## Run it
+| Kept (byte-identical or import paths only) | Removed | Added |
+|---|---|---|
+| `sim`, `policy`, the 30-stall house set, the look (palette, Bungee / Atkinson Hyperlegible / Martian Mono) | Solidity contracts, drand beacon, token, wallet, relay, the LLM orders compiler | Devvit Web app, nightly scheduler settle, Redis storage, Reddit identity on every awning, presets, instant practice night with what-if, streaks, flair |
 
+Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). Source repo:
+[edycutjong/semalam](https://github.com/edycutjong/semalam).
+
+## 🏆 Devvit & Reddit Integration
+
+| Platform feature | How it is used | Code |
+|---|---|---|
+| Scheduler | `settle-close` cron `0 8 * * *` (the nightly close), a `*/15` catch-up that settles any overdue night, and a runtime job | `devvit.json`, `/internal/scheduler/settle` |
+| Custom posts | One interactive post per night, created by the app (`submitCustomPost`); inline launch card, expanded `game` entrypoint | `src/server/market.ts` |
+| Redis | Seals, fields, results, leaderboards, per-night commitments, and a per-player streak bitfield (one bit per close day) | `src/server/loop.ts` `streakOf` |
+| Flair | Post flair progress line, user flair for the player | `src/server/loop.ts` |
+| Comments | A nightly settle comment posted from the app account (`runAs: "APP"`); results are shared by copying a line to paste as your own comment | `src/server/devvit.ts`, `src/server/market.ts` |
+| Mod menu | "open today now" (never settles early), export last night, platform probes, and two playtest-only items | `devvit.json` `menu` |
+| Triggers / settings | `onAppInstall` runs a house-only Night 0 so the first post has a night to replay; two playtest-only subreddit settings | `devvit.json` |
+
+## 📊 Engineering Rigor
+
+| Metric | Value | Evidence |
+|---|---|---|
+| Tests | 145 passing, 14 files | `npm test` |
+| Engine speed | p50 16.53 ms for a 230-stall night (3.05 ms at 31 stalls) | [`evidence/bench-engine.json`](evidence/bench-engine.json) |
+| Golden vectors | The ported engine reproduces the original Semalam hashes | `src/shared/__tests__/vectors.test.ts` |
+| Fairness | The seed's keccak256 commitment is stored when a night opens and revealed at the close; re-running the engine reproduces the stored result hash | `verifyNight` in `src/server/market.ts` |
+
+### Honest limits
+1. The seed is an **operator seed with a published commitment**, not third-party randomness like the drand beacon Semalam used.
+2. The Reddit layer is covered by tests against in-memory stand-ins; the live playtest-post walk is still pending (see Status above).
+3. The app stays **unpublished**, as the rules require, so its nightly settle comment is posted from the app account.
+4. The GIF is recorded on a local preview harness, not inside Reddit.
+5. 40 of the 73 source tests cover code this port removes (see [PORT.md](PORT.md)); 33 run here.
+
+## 🚀 Getting Started
+
+### Prerequisites
+Node 22 (tested on 22.22.0) and a Reddit account with a Devvit app created at developers.reddit.com.
+
+### Installation
 ```bash
 npm install
-npm test          # vitest
-npm run build     # vite → dist/client + dist/server
-npx devvit upload # unpublished app; then install it in a test subreddit
+npm run build      # vite → dist/client + dist/server
+npx devvit upload  # unpublished app; install it in a test subreddit
 ```
 
-Licence: MIT (see [LICENSE](LICENSE)).
+## 🧪 Testing & CI
+
+```bash
+npm test           # vitest, 145 tests
+npm run typecheck  # tsc, server + client
+npm run bench      # engine timing → p50/p95
+npm run ci         # typecheck + test + build
+```
+
+## 📁 Project Structure
+
+```
+src/client/   React webview (launch card, game, replay)
+src/server/   Hono routes, nightly settle, streaks, flair
+src/shared/   ported engine (sim, policy) and Night Market modules
+docs/         architecture.html/.png, broll.gif, assets/
+evidence/     measured benchmarks and the pinned night behind the GIF
+PORT.md       what was ported from Semalam, changed and removed
+```
+
+## 📄 License
+
+MIT. See [LICENSE](LICENSE).
+
+## 🙏 Acknowledgments
+
+Semalam's engine and look from [World Is Flat 2026](https://github.com/edycutjong/semalam); built on Reddit's Devvit Web.

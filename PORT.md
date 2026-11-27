@@ -54,14 +54,14 @@ as the original.
 
 - `contracts/` (Solidity commit/reveal + results), `packages/beacon` (drand randomness), `scripts/settle`, the token.
 - `packages/policy/src/compile.ts`: the LLM that turned free-text orders into a policy. Players now pick one of four
-  tickets (and, later, edit rule chips): no model in the product.
+  tickets plus one rule chip: no model in the product.
 - `packages/cli`, and the web app's wallet, relay, scrimmage and verify paths.
 
 ## What was added (the other half: the Reddit layer)
 
-**Status, 27 Nov 2026:** the Reddit layer below is written and covered by vitest against in-memory stand-ins for
-Devvit's Redis and Reddit APIs (`src/server/__tests__/`). It has **not yet run on Reddit**: the first upload of the
-(unpublished) app is pending. This file is updated when it has.
+**Status, 28 Nov 2026:** the Reddit layer below is written and covered by vitest against in-memory stand-ins for
+Devvit's Redis and Reddit APIs (`src/server/__tests__/`). The (unpublished) app has been uploaded and installed in a
+playtest subreddit; a recorded end-to-end walk of the live post has **not** been done yet. This file is updated when it has.
 
 - A Devvit Web app (`devvit.json`): one interactive post per night, a launch card in the feed, and an expanded view:
   last night's replay with who robbed you, a practice night on last night's real market with a one-rule what-if, four
