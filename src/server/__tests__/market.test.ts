@@ -1,0 +1,307 @@
+import { describe, expect, test } from "vitest";
+import { FakeKV, FakeReddit, seq } from "./fakes.ts";
+import {
+  KEYS,
+  closeStall,
+  initState,
+  nightRecord,
+  readField,
+  readMeta,
+  readResult,
+  reconcile,
+  seal,
+  tick,
+  verifyNight,
+  type MarketOpts,
+} from "../market.ts";
+import { isPlaytestSub } from "../guards.ts";
+import { CARRY_CAP, DAY_MS, anchorFor, playerId, practiceId, presetPolicy, streakSlot } from "../../shared/night.ts";
+import type { Hex } from "viem";
+
+// Fri 27 Nov 2026 12:00 UTC → Night 1 closes Sat 28 Nov 08:00 UTC (first 08:00 ≥ 12 h later)
+const T0 = Date.UTC(2026, 10, 27, 12, 0);
+const mk = () => {
+  const kv = new FakeKV();
+  const rd = new FakeReddit();
+  const randomSeed = seq();
+  const logs: string[] = [];
+  const o = (now: number, extra: Partial<MarketOpts> = {}): MarketOpts => ({ now, randomSeed, log: (l) => logs.push(l), ...extra });
+  return { kv, rd, o, logs };
+};
+
+describe("(a) bootstrap on an empty market", () => {
+  test("Night 0 house rehearsal settles, anchor set, Night 1 opens with one post", async () => {
+    const { kv, rd, o } = mk();
+    const r = await tick(kv, rd, o(T0));
+    expect(r.action).toBe("bootstrapped");
+    expect(await kv.get(KEYS.current)).toBe("1");
+    expect(Number(await kv.get(KEYS.anchor))).toBe(Date.UTC(2026, 10, 28, 8));
+    const r0 = await readResult(kv, 0);
+    expect(r0?.redditors).toBe(0);
+    expect(r0?.house).toBe(30);
+    expect(r0?.lantern).toBeNull();
+    expect((await readMeta(kv, 0))?.status).toBe("settled");
+    expect(rd.posts).toHaveLength(1);
+    expect(rd.posts[0].title).toBe("Night 1 · the market opens · be the first awning");
+    expect(rd.posts[0].flair).toBe("NIGHT 1 · 0 SEALED");
+    expect(Object.keys(rd.posts[0].postData).sort()).toEqual(["lantern", "night", "redditors", "sealed", "seedCommit", "tableId"]);
+    // a second tick (cron + install racing) never makes a second Night 1 post
+    const r2 = await tick(kv, rd, o(T0 + 60_000));
+    expect(r2.action).toBe("idle");
+    expect(rd.posts).toHaveLength(1);
+  });
+
+  test("anchor: first 08:00 UTC at least 12 h after install", () => {
+    expect(anchorFor(Date.UTC(2026, 10, 27, 19, 59))).toBe(Date.UTC(2026, 10, 28, 8));
+    expect(anchorFor(Date.UTC(2026, 10, 27, 20, 1))).toBe(Date.UTC(2026, 10, 29, 8));
+  });
+});
+
+describe("(b) not overdue", () => {
+  test("idle tick settles nothing but reconciles the live sealed count into flair", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    const r = await tick(kv, rd, o(T0 + 15 * 60_000));
+    expect(r.action).toBe("idle");
+    expect((await readMeta(kv, 1))?.status).toBe("open");
+    expect(rd.posts[0].flair).toBe("NIGHT 1 · 1 SEALED");
+  });
+});
+
+describe("(c) overdue settle", () => {
+  test("settles Night 1 on real seals, opens Night 2 with a lantern title, board line + flair, recompute matches", async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    await seal(kv, "t2_bob", "bob", presetPolicy("pickpocket"), o(T0 + 2000));
+    const close = Date.UTC(2026, 10, 28, 8);
+    const r = await tick(kv, rd, o(close + 5_000));
+    expect(r).toMatchObject({ action: "settled", settled: 1, opened: 2 });
+    expect(await kv.get(KEYS.current)).toBe("2");
+    const res = (await readResult(kv, 1))!;
+    expect(res.redditors).toBe(2);
+    expect(res.house).toBe(30);
+    expect(res.ranking).toHaveLength(32);
+    expect(res.lantern && ["u/ana", "u/bob"]).toContain(res.lantern!.label);
+    expect((await readMeta(kv, 1))?.status).toBe("settled");
+    const m2 = (await readMeta(kv, 2))!;
+    expect(m2.closesAt).toBe(close + DAY_MS);
+    expect(rd.posts[0].title).toBe(`Night 2 · ${res.lantern!.label} held the lantern`);
+    expect(rd.posts[1].flair).toBe("NIGHT 1 · SETTLED");
+    expect(rd.comments).toHaveLength(1);
+    expect(rd.comments[0].text).toMatch(/^Night 1 settled · 2 redditors \+ 30 house · u\/(ana|bob) held the lantern/);
+    expect(logs.some((l) => l.startsWith("EVIDENCE night-1 "))).toBe(true);
+    // the public record re-runs to the same hash
+    const rec = await nightRecord(kv, 1);
+    expect(rec.status).toBe(200);
+    const seed = (await kv.get(KEYS.seed(1))) as Hex;
+    expect(verifyNight(1, seed, await readField(kv, 1), res.resultHash)).toBe(true);
+    // stats + leaderboard, house excluded
+    expect(kv.z.get(KEYS.lb(1))?.size).toBe(2);
+    expect((await kv.hGetAll(KEYS.stats("t2_ana"))).nights).toBe("1");
+  });
+
+  test("an open night is not public; seed revealed only after the close", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    expect((await nightRecord(kv, 1)).status).toBe(403);
+    expect((await nightRecord(kv, 99)).status).toBe(404);
+  });
+
+  test("a night with zero redditors: the house holds the lantern", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
+    expect(rd.posts[0].title).toBe("Night 2 · the house held the lantern · be the first awning");
+  });
+});
+
+describe("(d) post-intent recovery", () => {
+  test("a post created but whose id was lost is looked up, never duplicated", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    rd.loseNextId = true;
+    const close = Date.UTC(2026, 10, 28, 8);
+    await tick(kv, rd, o(close + 1000)).catch(() => undefined);
+    expect(rd.posts.filter((p) => p.title.startsWith("Night 2 ·"))).toHaveLength(1);
+    expect(await kv.get(KEYS.current)).toBe("1"); // loop held: the post id was not stored
+    const r = await tick(kv, rd, o(close + 16 * 60_000));
+    expect(r.action).toBe("settled");
+    expect(rd.posts.filter((p) => p.title.startsWith("Night 2 ·"))).toHaveLength(1);
+    expect((await readMeta(kv, 2))?.postId).toBe(rd.posts.find((p) => p.title.startsWith("Night 2 ·"))!.id);
+  });
+
+  test("submitCustomPost failing holds the loop at N; the retry does not re-run the night", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    rd.failSubmit = 1;
+    const close = Date.UTC(2026, 10, 28, 8);
+    await expect(tick(kv, rd, o(close + 1000))).rejects.toThrow(/submitCustomPost/);
+    expect((await readMeta(kv, 1))?.status).toBe("counted");
+    const hash1 = (await readResult(kv, 1))!.resultHash;
+    await kv.del(KEYS.lock(1)); // the 600 s lock expires
+    const r = await tick(kv, rd, o(close + 16 * 60_000));
+    expect(r.action).toBe("settled");
+    expect((await readResult(kv, 1))!.resultHash).toBe(hash1);
+    expect(kv.z.get(KEYS.lb(1))?.size).toBe(1);
+    expect((await kv.hGetAll(KEYS.stats("t2_ana"))).nights).toBe("1"); // stats applied once
+  });
+});
+
+describe("(e) self-heal", () => {
+  test("status settled while night:current still points at it → advance", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
+    await kv.set(KEYS.current, "1"); // a tick died between "settled" and "advance"
+    const r = await tick(kv, rd, o(Date.UTC(2026, 10, 28, 9)));
+    expect(r.night).toBe(2);
+    expect(r.notes.join()).toMatch(/self-heal/);
+    expect(rd.posts.filter((p) => p.title.startsWith("Night 2 ·"))).toHaveLength(1);
+  });
+});
+
+describe("(f) settle lock", () => {
+  test("a held lock means another tick owns the settle", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await kv.set(KEYS.lock(1), "someone-else");
+    const r = await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
+    expect(r.action).toBe("locked");
+    expect((await readMeta(kv, 1))?.status).toBe("open");
+  });
+});
+
+describe("(g) board line claim", () => {
+  test("a failed comment releases the claim and the next tick posts exactly one", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    rd.failComment = 1;
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
+    expect(rd.comments).toHaveLength(0);
+    expect(await kv.get(KEYS.board(1))).toBeUndefined();
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 16)));
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 31)));
+    expect(rd.comments).toHaveLength(1);
+    expect(await kv.get(KEYS.board(1))).toBe(rd.comments[0].id);
+  });
+
+  test("concurrent reconciles: only the claimant comments", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    rd.failComment = 1;
+    await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1)));
+    await Promise.all([reconcile(kv, rd, 2, o(Date.UTC(2026, 10, 28, 9)), []), reconcile(kv, rd, 2, o(Date.UTC(2026, 10, 28, 9)), [])]);
+    expect(rd.comments).toHaveLength(1);
+  });
+
+  test("reconcile gives up after 8 tries", async () => {
+    const { kv, rd, o, logs } = mk();
+    await tick(kv, rd, o(T0));
+    rd.failComment = 100;
+    for (let i = 0; i < 11; i++) await tick(kv, rd, o(Date.UTC(2026, 10, 28, 8, 1) + i * 15 * 60_000));
+    expect(rd.failComment).toBe(100 - 8);
+    expect(logs.some((l) => l.startsWith("RECONCILE night-1 gave up"))).toBe(true);
+  });
+});
+
+describe("(h) carry-over, re-seal while counting, close", () => {
+  const close1 = Date.UTC(2026, 10, 28, 8);
+  test("a sealed stall trades again next night (lamp left on) until re-sealed", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    await tick(kv, rd, o(close1 + 1000));
+    await tick(kv, rd, o(close1 + DAY_MS + 1000));
+    const f2 = await readField(kv, 2);
+    const ana = f2.find((s) => s.userId === "t2_ana")!;
+    expect(ana.carried).toBe(true);
+    expect(ana.sealedNight).toBe(1);
+    expect(rd.posts[0].title).toBe("Night 3 · u/ana held the lantern · lamp left on");
+  });
+
+  test("re-seal while counting: Night N keeps the old policy, N+1 gets the new", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    const s = await seal(kv, "t2_ana", "ana", presetPolicy("pickpocket"), o(close1 + 500)); // after close, before the tick
+    expect(s).toMatchObject({ night: 2, counting: true });
+    await tick(kv, rd, o(close1 + 1000));
+    expect((await readField(kv, 1)).find((x) => x.userId === "t2_ana")!.policy.name).toBe("haggler");
+    await tick(kv, rd, o(close1 + DAY_MS + 1000));
+    const a2 = (await readField(kv, 2)).find((x) => x.userId === "t2_ana")!;
+    expect(a2.policy.name).toBe("pickpocket");
+    expect(a2.carried).toBe(false);
+  });
+
+  test("closing a stall removes it from every night that closes after the tap", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    await tick(kv, rd, o(close1 + 1000));
+    await closeStall(kv, "t2_ana", o(close1 + 60_000));
+    await tick(kv, rd, o(close1 + DAY_MS + 1000));
+    expect((await readField(kv, 2)).some((x) => x.userId === "t2_ana")).toBe(false);
+    // re-seal after closing brings it back
+    await seal(kv, "t2_ana", "ana", presetPolicy("steady-hand"), o(close1 + DAY_MS + 60_000));
+    await tick(kv, rd, o(close1 + 2 * DAY_MS + 1000));
+    expect((await readField(kv, 3)).some((x) => x.userId === "t2_ana")).toBe(true);
+  });
+
+  test(`carry-over stops after ${CARRY_CAP} nights`, async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("haggler"), o(T0 + 1000));
+    for (let n = 1; n <= CARRY_CAP + 1; n++) await tick(kv, rd, o(close1 + (n - 1) * DAY_MS + 1000));
+    expect((await readField(kv, CARRY_CAP)).some((x) => x.userId === "t2_ana")).toBe(true);
+    expect((await readField(kv, CARRY_CAP + 1)).some((x) => x.userId === "t2_ana")).toBe(false);
+  });
+});
+
+describe("seal, streak, init, identity", () => {
+  test("seal sets the streak bit at the close's day-of-year and init reads live state", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0));
+    await seal(kv, "t2_ana", "ana", presetPolicy("night-watch"), o(T0 + 1000));
+    const { year, day } = streakSlot(Date.UTC(2026, 10, 28, 8));
+    expect(day).toBe(331);
+    expect(await kv.bitfield(`streak:t2_ana:${year}`, "get", "u1", day)).toEqual([1]);
+    const s = await initState(kv, "t2_ana", o(T0 + 2000));
+    expect(s).toMatchObject({ night: 1, sealed: 1, counting: false, me: { sealedTonight: true } });
+    const anon = await initState(kv, undefined, o(T0 + 2000));
+    expect(anon.me).toBeNull();
+    expect(anon.last?.night).toBe(0);
+  });
+
+  test("ids: player id is keyed by t2 id only; one shared practice id per night", () => {
+    expect(playerId("t2_abc")).toBe(playerId("t2_abc"));
+    expect(playerId("t2_abc")).not.toBe(playerId("t2_abd"));
+    expect(playerId("t2_abc")).toMatch(/^0x[0-9a-f]{40}$/);
+    expect(practiceId(7)).toBe(practiceId(7));
+    expect(practiceId(7)).not.toBe(practiceId(8));
+  });
+
+  test("presets map onto Semalam's own policies with the market names", () => {
+    expect(presetPolicy("haggler").opening).toBe("SHARE");
+    expect(presetPolicy("steady-hand").rules).toEqual([]);
+    expect(presetPolicy("pickpocket").rules[0]).toMatchObject({ if: "partner_richer", then: "STEAL" });
+    expect(presetPolicy("night-watch").default).toBe("SHARE");
+  });
+
+  test("playtest close-every-tick: a tick ≥ 60 s after open closes the night", async () => {
+    const { kv, rd, o } = mk();
+    await tick(kv, rd, o(T0, { closeEveryTick: true }));
+    expect((await tick(kv, rd, o(T0 + 30_000, { closeEveryTick: true }))).action).toBe("idle");
+    const r = await tick(kv, rd, o(T0 + 15 * 60_000, { closeEveryTick: true }));
+    expect(r).toMatchObject({ action: "settled", settled: 1 });
+    expect((await readMeta(kv, 2))!.closesAt).toBe(T0 + 30 * 60_000);
+  });
+
+  test("playtest-only guard", () => {
+    expect(isPlaytestSub("semalam_market_dev")).toBe(true);
+    expect(isPlaytestSub("SemalamNightMarket")).toBe(false);
+    expect(isPlaytestSub(undefined)).toBe(false);
+  });
+});

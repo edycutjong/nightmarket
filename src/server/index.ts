@@ -1,0 +1,166 @@
+import { Hono } from "hono";
+import type { Context as HonoContext } from "hono";
+import { getRequestListener } from "@hono/node-server";
+import { context, createServer, getServerPort, reddit, scheduler, settings } from "@devvit/web/server";
+import { kv, redditPort } from "./devvit.ts";
+import { closeStall, initState, nightRecord, readResult, readField, seal, tick, verifyNight, KEYS, type MarketOpts } from "./market.ts";
+import { PRESET_KEYS, presetPolicy, parsePolicy, type PresetKey } from "../shared/night.ts";
+import type { Hex } from "viem";
+import { isPlaytestSub } from "./guards.ts";
+
+const app = new Hono();
+const log = (line: string) => console.log(line);
+
+
+async function opts(): Promise<MarketOpts> {
+  const fast = isPlaytestSub(context.subredditName) && (await settings.get<boolean>("playtestCloseEveryTick")) === true;
+  return { now: Date.now(), closeEveryTick: fast, log };
+}
+
+const toast = (c: HonoContext, text: string, appearance: "success" | "neutral" = "neutral") =>
+  c.json({ showToast: { text, appearance } });
+
+// ---------- webview API ----------
+app.get("/api/init", async (c) => {
+  const state = await initState(kv, context.userId, await opts());
+  return c.json({ ...state, username: context.username ?? null, loggedIn: !!context.userId });
+});
+
+app.get("/api/night/:n", async (c) => {
+  const r = await nightRecord(kv, Number(c.req.param("n")));
+  if (r.status !== 200) return c.json({ error: r.status === 403 ? "night still open" : "no such night" }, r.status);
+  return c.json(r.body);
+});
+
+app.post("/api/seal", async (c) => {
+  const userId = context.userId;
+  if (!userId) return c.json({ error: "log in to seal a stall" }, 401);
+  const body = (await c.req.json().catch(() => ({}))) as { preset?: string; policy?: unknown };
+  let policy;
+  try {
+    if (body.preset && (PRESET_KEYS as readonly string[]).includes(body.preset)) policy = presetPolicy(body.preset as PresetKey);
+    else policy = parsePolicy(body.policy).policy;
+  } catch (e) {
+    return c.json({ error: `invalid policy: ${String((e as Error).message).slice(0, 160)}` }, 400);
+  }
+  const username = context.username ?? (await reddit.getCurrentUsername()) ?? "redditor";
+  const r = await seal(kv, userId, username, policy, await opts());
+  return c.json({ ok: true, ...r });
+});
+
+app.post("/api/keep", async (c) => {
+  const userId = context.userId;
+  if (!userId) return c.json({ error: "log in first" }, 401);
+  const stall = await kv.hGetAll(KEYS.stall(userId));
+  if (!stall.policy) return c.json({ error: "no stall to keep" }, 404);
+  const r = await seal(kv, userId, stall.username ?? context.username ?? "redditor", JSON.parse(stall.policy), await opts());
+  return c.json({ ok: true, ...r });
+});
+
+app.post("/api/close", async (c) => {
+  const userId = context.userId;
+  if (!userId) return c.json({ error: "log in first" }, 401);
+  await closeStall(kv, userId, await opts());
+  return c.json({ ok: true });
+});
+
+// ---------- scheduler ----------
+async function runTick(source: string) {
+  const o = await opts();
+  const r = await tick(kv, redditPort(), o);
+  log(`TICK ${source} ${JSON.stringify({ ...r, at: new Date(o.now).toISOString(), fast: !!o.closeEveryTick })}`);
+  return r;
+}
+
+app.post("/internal/scheduler/settle", async (c) => {
+  await runTick("cron");
+  return c.json({ status: "ok" });
+});
+
+// ---------- triggers ----------
+app.post("/internal/triggers/install", async (c) => {
+  await runTick("install");
+  return c.json({ status: "ok" });
+});
+app.post("/internal/triggers/upgrade", async (c) => {
+  await runTick("upgrade");
+  return c.json({ status: "ok" });
+});
+
+// ---------- moderator menu ----------
+app.post("/internal/menu/open-now", async (c) => {
+  const r = await runTick("menu");
+  return toast(c, r.action === "settled" ? `Night ${r.settled} settled · Night ${r.opened} is open` : `Night ${r.night} is open`, "success");
+});
+
+app.post("/internal/menu/settle-now", async (c) => {
+  if (!isPlaytestSub(context.subredditName) || (await settings.get<boolean>("allowManualSettle")) !== true)
+    return toast(c, "settle-now runs only in a playtest sub with allowManualSettle on");
+  const o = await opts();
+  const r = await tick(kv, redditPort(), { ...o, closeEveryTick: true, now: Date.now() + 120_000 });
+  log(`TICK settle-now ${JSON.stringify(r)}`);
+  return toast(c, `settle-now: ${r.action} (night ${r.night})`, "success");
+});
+
+app.post("/internal/menu/export-night", async (c) => {
+  const n = Number((await kv.get(KEYS.current)) ?? 0) - 1;
+  if (n < 0) return toast(c, "no settled night yet");
+  const [res, field, seed] = await Promise.all([readResult(kv, n), readField(kv, n), kv.get(KEYS.seed(n))]);
+  if (!res || !seed) return toast(c, `night ${n} has no result`);
+  const ok = verifyNight(n, seed as Hex, field, res.resultHash);
+  log(`EVIDENCE-EXPORT night-${n} ${JSON.stringify({ redditors: res.redditors, house: res.house, resultHash: res.resultHash, recomputed: ok })}`);
+  const blob = Buffer.from(JSON.stringify({ night: n, seed, field, resultHash: res.resultHash })).toString("base64");
+  const parts = Math.ceil(blob.length / 4000);
+  for (let i = 0; i < parts; i++) log(`EVIDENCE-FIELD night-${n} ${i + 1}/${parts} ${blob.slice(i * 4000, (i + 1) * 4000)}`);
+  return toast(c, `night ${n} exported (${parts} chunks, recompute ${ok ? "matches" : "MISMATCH"})`, "success");
+});
+
+app.post("/internal/menu/seed-test-stalls", async (c) => {
+  if (!isPlaytestSub(context.subredditName) || (await settings.get<boolean>("allowManualSettle")) !== true)
+    return toast(c, "TEST stalls are playtest-sub only");
+  const o = await opts();
+  for (const [i, p] of (["pickpocket", "haggler", "night-watch"] as const).entries())
+    await seal(kv, `t2_test${i + 1}`, `TEST · ${p}`, presetPolicy(p), o);
+  return toast(c, "3 TEST stalls sealed", "success");
+});
+
+// P1a spike: the platform calls the spec marks "unverified until P1a". Each result → one PROBE log line.
+app.post("/internal/menu/probe", async (c) => {
+  const out: Record<string, unknown> = { sub: context.subredditName, appVersion: context.appVersion };
+  const t = async (k: string, f: () => Promise<unknown>) => {
+    try {
+      out[k] = (await f()) ?? "ok";
+    } catch (e) {
+      out[k] = `ERR ${String((e as Error)?.message ?? e).slice(0, 200)}`;
+    }
+  };
+  const n = Number((await kv.get(KEYS.current)) ?? 0);
+  const meta = n ? await kv.hGetAll(KEYS.meta(n)) : {};
+  await t("redisRoundTrip", async () => {
+    await kv.set("probe:rt", "x");
+    return (await kv.get("probe:rt")) === "x";
+  });
+  await t("bitfield", async () => {
+    await kv.bitfield("probe:bits", "set", "u1", 5, 1);
+    return (await kv.bitfield("probe:bits", "get", "u1", 5))[0];
+  });
+  await t("postData", async () => (meta.postId ? (await reddit.getPostById(meta.postId as `t3_${string}`)).id : "no post"));
+  await t("findPost", async () => redditPort().findPost(`Night ${n} ·`));
+  await t("setUserFlair", async () => {
+    const me = context.username ?? (await reddit.getCurrentUsername());
+    await reddit.setUserFlair({ subredditName: context.subredditName, username: me!, text: "NIGHT MARKET · probe" });
+  });
+  await t("runtimeJob", async () =>
+    scheduler.runJob({ name: "settle-runtime", runAt: new Date(Date.now() + 60_000), data: { source: "probe" } }),
+  );
+  log(`PROBE ${JSON.stringify(out)}`);
+  return toast(c, "probes logged (devvit logs)", "success");
+});
+
+app.post("/internal/scheduler/settle-runtime", async (c) => {
+  await runTick("runtime-job");
+  return c.json({ status: "ok" });
+});
+
+const listener = getRequestListener(app.fetch);
+createServer(listener).listen(getServerPort());
