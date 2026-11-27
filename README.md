@@ -3,7 +3,7 @@
   <h1>Semalam: Night Market 🏮</h1>
   <p><em>A daily Reddit game where your subreddit is the opponent. Pick your stall's rules before bed; at the nightly close every stall in the market plays 300 turns; at breakfast, watch who robbed you.</em></p>
   <img src="docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38×." width="100%">
-  <p><sub>Recorded from the real built webview on a local preview harness, not filmed inside Reddit, at 1× speed. The recorded night has one player and 30 house stalls, so its robber is a house stall; redditor names appear on a live night's street.</sub></p>
+  <p><sub>Recorded from the real built webview on a local preview harness, not filmed inside Reddit, at 1× speed, on an earlier build (two labels have since changed: PICK A TICKET, KEEP MY STREAK). The recorded night has one player and 30 house stalls, so its robber is a house stall; redditor names appear on a live night's street.</sub></p>
 
   <br/>
 
@@ -46,11 +46,13 @@ same deterministic engine for everyone. The next morning you open the post and *
 with usernames on every awning. When a redditor robbed you, the verdict names them before any house stall.
 
 - **Open on last night's replay**, not a menu.
-- **Four one-tap tickets**, then rule chips up to three rules in total. A rule is one if-then line your stall follows every
-  turn, like `if neighbour is a thief → GUARD`; each turn a stall can GATHER, GUARD, SHARE or STEAL, and a ticket is a
-  ready-made rule set (Haggler, Steady Hand, Pickpocket, Tit for Tat).
+- **Four one-tap tickets**, then rule chips up to three rules in total. A rule is one if-then line your stall checks every
+  turn from turn 11 (turns 1–10 play the ticket's opening move), like `if neighbour is a thief → GUARD`; each turn a stall
+  does one of four things: GATHER, GUARD, SHARE or STEAL. A ticket is a ready-made rule set (Haggler, Steady Hand,
+  Pickpocket, Tit for Tat). Each pairing pays coins by the night's payoff table; after 300 turns, stalls rank by coins.
 - **Practice night** on your device against last night's real field, then a **one-rule what-if** that tries every legal
-  one-rule change to your stall on that same night and offers the best one if any beats your rank.
+  one-rule change to your stall on that same night (52 for Haggler) and offers the best one if it beats your rank;
+  failing that, a different ticket if one does.
 - **Tonight's market changes by weekday.** Seven payoff tables feed the same engine: OPENING BELL (the usual market),
   HARVEST (gathering pays more), NIGHT WATCH (guards get paid), FESTIVAL (sharing pays more), PAYDAY (thieves smell money),
   LANTERN SALE (gathering and sharing both pay more) and QUIET NIGHT (thefts pay less). Measured over 48 seeded nights per table (30 house stalls + 8 preset
@@ -61,8 +63,9 @@ with usernames on every awning. When a redditor robbed you, the verdict names th
   scouting for tonight. New or changed rules stay hidden until the close.
 - **The lantern** goes to the night's best redditor stall (house stalls can outrank it; a house stall holds it only on a night with no redditors), and that username
   goes in the next day's post title.
-- **Seal, or keep.** Sealing sets new rules for tonight. Miss a night and your last rules keep trading (up to 21 nights)
-  until you re-seal or close, but your streak breaks; **KEEP MY STREAK** re-seals the same rules in one tap. The sealed
+- **Seal, or keep.** Sealing sets new rules for tonight. Skip a night and your last rules keep trading (up to 21 nights)
+  until you re-seal or close, but your streak breaks at that close; tap **KEEP MY STREAK** before the close to re-seal
+  the same rules in one tap and keep it. The sealed
   ticket shows your night streak, and so does your user flair in the sub (mods can switch the flair off).
 - **"How do I know it's fair?"**: the expanded view re-runs the night from the served field and seed and checks the stored
   result hash.

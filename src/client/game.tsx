@@ -413,7 +413,7 @@ function Game() {
     const holder = l && !l.house ? rec.field.find((s) => s.id.toLowerCase() === l.id.toLowerCase()) : undefined;
     if (rec.night === 0) return "Night 0 · house rehearsal · 30 house stalls";
     return `Night ${rec.night} · ${rec.result.redditors} redditor${rec.result.redditors === 1 ? "" : "s"} · ${rec.result.house} house · ${
-      holder ? `${plain(holder.label)} held the lantern (best redditor stall, playing ${nameOf(holder.policy)})` : "the house held the lantern"
+      holder ? `${plain(holder.label)} held the lantern (best redditor stall)` : "the house held the lantern"
     }`;
   })();
 
