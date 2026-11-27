@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { houseField, runNight } from "../night.ts";
-import { TABLES, WEEKDAY_TABLE, asTableId, payoffOf, tableIdFor, tableLine, type TableId } from "../tables.ts";
+import { TABLES, WEEKDAY_TABLE, asTableId, payoffOf, tableIdFor, tableLabel, tableLine, tableTail, type TableId } from "../tables.ts";
 
 const SEED = `0x${"cd".repeat(32)}` as const;
 
@@ -26,7 +26,9 @@ describe("tonight's market tables (N1)", () => {
       const a = runNight(1, SEED, f, Date.now, false, id).result.resultHash;
       expect(a).not.toBe(base);
       expect(a).toBe(runNight(1, SEED, f, Date.now, false, id).result.resultHash);
-      expect(tableLine(id)).toMatch(/^[A-Z ]+ · [a-z ,]+$/);
+      expect(tableLabel(id)).toMatch(/^[A-Z ]+$/);
+      expect(tableTail(id)).toMatch(/^[a-z ,]+$/);
+      expect(tableLine(id)).toBe(`${tableLabel(id)} · ${tableTail(id)}`);
     }
   });
 });

@@ -29,6 +29,5 @@ html, body { height: 100%; overflow: hidden; }
 .footer { margin: 0; font-size: 12px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .lamp { animation: none; } .ticket-cta, .keep { transition: none; } }
 @media (hover: hover) { .ticket-cta:hover { transform: translateY(-2px); } .keep:hover { background: rgba(255, 181, 71, 0.12); } }
-.tonight { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--after); }
-.tonight b { display: block; font-weight: 700; color: var(--after); }
-.tonight { color: var(--muted); }
+.tonight { margin: 0; font-size: 12px; line-height: 1.35; letter-spacing: 0.04em; color: var(--muted); }
+.tonight b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--after); }

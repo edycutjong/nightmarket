@@ -380,7 +380,7 @@ function Game() {
         {header}
         <Ticket className="result-ticket">
           <p className="display">STALL CLOSED</p>
-          <p>Your stall trades in no night that closes after now. Your streak and past nights stay.</p>
+          <p>Your stall trades in no night that closes after now. Your streak and past nights stay. Seal again any night before the close to reopen it.</p>
         </Ticket>
         <button type="button" className="cta" onClick={() => { setClosed(false); setScreen(rec ? "pick" : "empty"); }}>OPEN A STALL AGAIN</button>
       </main>
@@ -508,10 +508,10 @@ function Game() {
             {breakfast
               ? `${st.fieldSize} stalls · ${st.redditors} redditors`
               : cold && presetOf(run.policy)
-                ? `practice uses last night's real stalls — everyone who taps ${nameOf(run.policy)} gets this same night`
+                ? `practice uses last night's real stalls — everyone who taps ${nameOf(run.policy)} gets this same night.`
                 : cold
-                ? "practice uses last night's real stalls, with your edited stall in it"
-                : "last night's market, with you in it"}
+                ? "practice uses last night's real stalls, with your edited stall in it."
+                : "last night's market, with you in it."}
             {!breakfast && init && rec.meta.tableId !== init.tableId && <><br />Played on last night's table ({tableLabel(rec.meta.tableId)}), not tonight's.</>}
           </p>
           <p className={`robber${st.topRobber ? "" : " kind"}`}>{st.topRobber ? "" : "🏮 "}{robberLine(st)}</p>

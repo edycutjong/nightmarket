@@ -104,11 +104,11 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
   .stamp, .chip.suggested { animation: none; }
   .lamp, .cta, .ticket.preset, .link, .chip, button.awning, .stage { transition: none; }
 }
-.ticket .muted { color: var(--paper-ink); opacity: 0.72; }
+.ticket .muted { color: var(--paper-ink); opacity: 0.84; }
 .sealed-line { text-align: center; color: var(--before); }
 .sealed-line .display { color: var(--before); margin-right: 4px; }
 .top { flex-wrap: wrap; }
-.top .tonight { flex-basis: 100%; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+.top .tonight { flex-basis: 100%; font-size: 12px; line-height: 1.35; letter-spacing: 0.04em; color: var(--muted); }
 
 /* hover feedback only where a real pointer exists (Reddit desktop); touch gets :active above */
 @media (hover: hover) {
@@ -118,4 +118,4 @@ button.awning:focus-visible { outline: 2px solid var(--after); outline-offset: 2
   .chip:hover { border-color: var(--after); }
   button.awning:hover { filter: brightness(1.12); }
 }
-.top .tonight b { display: block; font-weight: 700; color: var(--after); }
+.top .tonight b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--after); }
