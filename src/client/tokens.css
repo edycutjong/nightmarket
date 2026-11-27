@@ -1,0 +1,30 @@
+@import "@fontsource/bungee/400.css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/martian-mono/400.css";
+
+:root {
+  --bg: #1b1530;
+  --bg-lift: #241c3e;
+  --ink: #f7e9cc;
+  --muted: #a89c8a;
+  --before: #7c8cc4;
+  --after: #ffb547;
+  --rule: #3a2f55;
+  --paper: #f7e9cc;
+  --paper-ink: #2a2140;
+  --act-gather: #8fcb6b;
+  --act-guard: #7c8cc4;
+  --act-share: #f2d16b;
+  --act-steal: #e2543b;
+  --font-display: "Bungee", "Arial Black", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+  --font-data: "Martian Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+button { font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--after); outline-offset: 2px; }
+.display { font-family: var(--font-display); letter-spacing: 0.02em; }
+.data { font-family: var(--font-data); }
+.muted { color: var(--muted); }
