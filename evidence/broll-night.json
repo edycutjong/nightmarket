@@ -182,7 +182,7 @@
   "(second terminal) curl -s localhost:5192/__as/you",
   "curl -s -X POST -H 'content-type: application/json' --data '{\"preset\":\"pickpocket\"}' localhost:5192/api/seal",
   "curl -s localhost:5192/__settle",
-  "the preview prints: EVIDENCE night-1 {\"field\":31,\"redditors\":1,\"house\":30,\"resultHash\":\"0x2fe0655a…eed4\", …} (re-run 2026-11-28: identical)"
+  "the preview prints: EVIDENCE night-1 {\"field\":31,\"redditors\":1,\"house\":30,\"resultHash\":\"0x2fe0655a…eed4\", …}"
  ],
  "captions": {
   "08:00 UTC": "devvit.json scheduler cron '0 8 * * *'",
@@ -191,7 +191,7 @@
   "Rules stay hidden until the close": "the app's own seal copy (src/client/game.tsx)",
   "KERAK TELOR ROBBED YOU 38× / A house stall. Worst at turn 2.": "the settled ticket line of this take, parsed from screens.breakfast ('HOUSE · Kerak Telor robbed you 38×, worst at turn 2')",
   "1x speed · 2 cuts": "method above: phone footage at 1x; two cuts hidden under dark dips",
-  "EVERY STALL PLAYS · 31 stalls × 300 turns, settled at the close": "settle.night-1 field 31; TURNS = 300 in src/shared/sim/index.ts; every stall is paired every turn (a Steady Hand plays without trading); live, the close is the devvit.json scheduler, in this take the same tick via the preview",
+  "EVERY STALL PLAYS · 31 stalls × 300 turns, settled at the close": "settle.night-1 field 31; TURNS = 300 in src/shared/sim/index.ts; every stall is in the pairing rotation (each turn the field is paired off; an odd field like 31 leaves one stall alone that turn, pairing() in src/shared/sim/index.ts; a Steady Hand plays without trading); live, the close is the devvit.json scheduler, in this take the same tick via the preview",
   "One tap seals your stall for tonight": "a single tap on SEAL FOR NIGHT 1 seals the stall, no confirm (session step 5, screens.sealed); re-sealing before the close replaces the rules",
   "Same stalls, your rules, no waiting": "practiceField in src/shared/story.ts runs last night's field with your stall, on the device",
   "Last night's replay, turn by turn": "Stage in src/client/ui.tsx (about 6.5 s, slows around key turns)",
