@@ -512,7 +512,7 @@ export async function tick(kv: KV, rd: RedditPort, o: MarketOpts): Promise<TickR
   return { action: "settled", night: n + 1, settled: n, opened: n + 1, postId, notes };
 }
 
-export type SealResult = { night: number; counting: boolean; streakDay: number };
+export type SealResult = { night: number; counting: boolean; streakDay: number; from: number };
 
 /** Seal (or re-seal) my stall. After the close it goes to night N+1 — never refused. */
 export async function seal(
@@ -567,7 +567,8 @@ export async function seal(
   await kv.hSet(K.sealers, { [userId]: String(sealedAt) });
   const { year, day } = streakSlot(close);
   await kv.bitfield(K.streak(userId, year), "set", "u1", day, 1);
-  return { night: finalTarget, counting: counting || finalTarget !== target, streakDay: day };
+  // from = the market's current night at seal time: the one being counted when `counting` (copy never guesses night - 1)
+  return { night: finalTarget, counting: counting || finalTarget !== target, streakDay: day, from: n };
 }
 
 /** Close my stall: in no night that closes after now. */

@@ -63,38 +63,77 @@ function actionMix(run: Run): number[] {
 let worker: Worker | null = null;
 let workerBroken = false;
 let job = 0;
-/** Worker first (inlined into the bundle); if the webview refuses it, the same search on the main thread, yielding. */
+/** last time the worker said anything (any job): a live worker reports progress every 8 candidates */
+let heardAt = 0;
+const WORKER_SILENCE_MS = 6000;
+function killWorker() {
+  workerBroken = true;
+  try {
+    worker?.terminate();
+  } catch {
+    /* already gone */
+  }
+  worker = null;
+}
+/**
+ * Worker first (inlined into the bundle); if the webview refuses it — an error event, or a worker that was created but
+ * never speaks (CSP behaviour varies) — the same search runs on the main thread, yielding, so the chip never hangs.
+ */
 function searchInWorker(rec: NightRecord, policy: Policy, myId: Hex | null): Promise<Suggestion> {
   const fallback = () => suggestAsync(rec.night, rec.seed, rec.field, policy, myId, undefined, rec.meta.tableId);
   if (workerBroken) return fallback();
   return new Promise((resolve) => {
+    let w: Worker;
     try {
-      worker ??= new WhatIfWorker();
+      w = worker ??= new WhatIfWorker();
     } catch {
       workerBroken = true;
       return resolve(fallback());
     }
     const mine = ++job;
+    let watch = 0;
+    // every handler works on its own `w`: a sibling search that killed the worker must not leave this one hanging
     const done = () => {
-      worker!.removeEventListener("message", onMsg);
-      worker!.removeEventListener("error", onErr);
+      clearInterval(watch);
+      w.removeEventListener("message", onMsg);
+      w.removeEventListener("error", onErr);
+    };
+    const giveUp = () => {
+      done();
+      if (worker === w) killWorker();
+      resolve(fallback());
     };
     const onMsg = (e: MessageEvent) => {
+      heardAt = performance.now();
       if (e.data.job !== mine || e.data.progress) return;
       done();
       if (e.data.error) resolve(fallback());
       else resolve(e.data.result as Suggestion);
     };
-    const onErr = () => {
-      done();
-      workerBroken = true;
-      worker = null;
-      resolve(fallback());
-    };
-    worker.addEventListener("message", onMsg);
-    worker.addEventListener("error", onErr);
-    worker.postMessage({ job: mine, n: rec.night, seed: rec.seed, field: rec.field, policy, myId, tableId: rec.meta.tableId });
+    const onErr = () => giveUp();
+    watch = window.setInterval(() => {
+      if (performance.now() - heardAt >= WORKER_SILENCE_MS) giveUp();
+    }, 1000);
+    w.addEventListener("message", onMsg);
+    w.addEventListener("error", onErr);
+    heardAt = performance.now();
+    w.postMessage({ job: mine, n: rec.night, seed: rec.seed, field: rec.field, policy, myId, tableId: rec.meta.tableId });
   });
+}
+
+/** "your record · 5 nights traded · best #2 · 🏮 1 lantern" from the per-player record the settle keeps (user:{id}:stats). */
+function recordLine(st: { nights?: string; bestRank?: string; lanterns?: string } | undefined) {
+  const nights = Number(st?.nights ?? 0);
+  if (!nights) return null;
+  const best = Number(st?.bestRank ?? 0);
+  const lan = Number(st?.lanterns ?? 0);
+  return (
+    <p className="muted small record">
+      your record · <span className="data">{nights}</span> night{nights === 1 ? "" : "s"} traded
+      {best ? <> · best <span className="data">#{best}</span></> : null}
+      {lan ? <> · 🏮 <span className="data">{lan}</span> lantern{lan === 1 ? "" : "s"}</> : null}
+    </p>
+  );
 }
 
 function Game() {
@@ -109,7 +148,7 @@ function Game() {
   const [history, setHistory] = useState<Run[]>([]);
   const [sugg, setSugg] = useState<Suggestion | "loading" | "error" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number } | null>(null);
+  const [sealed, setSealed] = useState<{ night: number; counting: boolean; streak: number; from: number } | null>(null);
   const [closed, setClosed] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -150,7 +189,7 @@ function Game() {
       const mine = !!meId && r.field.some((x) => !x.house && x.id.toLowerCase() === meId.toLowerCase());
       // a shared link ({n, stall}) opens that night's replay on the sharer's stall
       const raw = safe(() => getShareData(), undefined);
-      const data = raw ? safe(() => JSON.parse(raw) as { n?: number; stall?: string }, {}) : {};
+      const data = raw ? safe(() => JSON.parse(raw) as { n?: number; stall?: string; invite?: number; from?: string }, {}) : {};
       if (data.stall && typeof data.n === "number") {
         try {
           const sr = data.n === r.night ? r : await getNight(data.n);
@@ -162,6 +201,11 @@ function Game() {
         } catch {
           /* fall through to the normal opener */
         }
+      }
+      // an invite ({n, invite, from}) says who asked you in; the name is checked, the link is untrusted text
+      if (data.invite && typeof data.n === "number") {
+        const who = typeof data.from === "string" && /^[A-Za-z0-9_-]{3,20}$/.test(data.from) ? `u/${data.from}` : "a redditor";
+        safe(() => showToast(`${who} opened a stall for Night ${data.n} and invited you: pick a ticket to trade next to them`), undefined);
       }
       // a draft kept across the login boundary goes straight back to its practice night
       const kept = safe(() => sessionStorage.getItem(DRAFT_KEY), null);
@@ -190,14 +234,19 @@ function Game() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the four tickets' practice nights, computed once (tapping a ticket is then instant) + their action mix
+  const mixCache = useRef<{ key: string; out: Map<PresetKey, number[]> } | null>(null);
   const mixes = useMemo(() => {
     if (!rec || screen !== "pick") return null;
+    // four traced practice nights: computed once per night + player, not again on every return to the pick screen
+    const key = `${rec.night}|${inLast ? myId : ""}|${myLabel}`;
+    if (mixCache.current?.key === key) return mixCache.current.out;
     const out = new Map<PresetKey, number[]>();
     for (const k of PRESET_KEYS) {
       const r = runPractice(rec, presetPolicy(k), inLast ? myId : null, myLabel);
       presetRuns.current.set(k, r);
       out.set(k, actionMix(r));
     }
+    mixCache.current = { key, out };
     return out;
   }, [rec, screen, inLast, myId, myLabel]);
 
@@ -265,7 +314,7 @@ function Game() {
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(humanError(r.error, "Your stall could not be sealed")), undefined);
     safe(() => sessionStorage.removeItem(DRAFT_KEY), undefined);
-    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0 });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1 });
     setClosed(false);
     setScreen("sealed");
     refreshInit();
@@ -276,7 +325,7 @@ function Game() {
     const r = await postKeep().catch((e): SealReply => ({ error: String(e) }));
     setBusy(false);
     if (r.error || !r.night) return safe(() => showToast(humanError(r.error, "Your stall could not be kept")), undefined);
-    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0 });
+    setSealed({ night: r.night, counting: !!r.counting, streak: r.streak ?? 0, from: r.from ?? r.night - 1 });
     setClosed(false);
     setScreen("sealed");
     refreshInit();
@@ -324,7 +373,7 @@ function Game() {
       <h1 className="display">NIGHT {init.night}</h1>
       <span className="muted small">
         {init.counting ? (
-          <>counting · results by {resultsBy(init.closesAt)}</>
+          <>counting · {resultsBy(init.closesAt, now)}</>
         ) : (
           <>
             closes in <span className="data">{countdown(init.closesAt, now)}</span>
@@ -348,7 +397,7 @@ function Game() {
   const resultLine = init && (
     <p className="result-line">
       Tonight: <span className="data">{init.sealed}</span> sealed ·{" "}
-      {init.counting ? `counting, results by ${resultsBy(init.closesAt)}` : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>}
+      {init.counting ? `counting, ${resultsBy(init.closesAt, now)}` : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>}
       {init.last?.lantern && !init.last.lantern.house ? ` · ${plain(init.last.lantern.label)} holds the lantern` : ""}
       {init.street && init.street.redditors > 0 ? ` · ${init.street.carry} of last night's ${init.street.redditors} redditor stall${init.street.redditors === 1 ? "" : "s"} trade again tonight` : ""}
     </p>
@@ -563,7 +612,9 @@ function Game() {
         <details className="proof-box">
           <summary className="link">How do I know it's fair?</summary>
           <p className="proof data small">
-            Night {rec.night}'s seed was committed at {rec.meta.seedCommit.slice(0, 10)}… in its post, before it closed · replay{" "}
+            {rec.night === 0
+              ? <>Night 0 is the house rehearsal, run once at install with seed commit {rec.meta.seedCommit.slice(0, 10)}…; its seed is public with the result · replay{" "}</>
+              : <>Night {rec.night}'s seed was committed at {rec.meta.seedCommit.slice(0, 10)}… in its post, before it closed · replay{" "}</>}
             {replayOk ? <span className="ok">✓ matches</span> : "✗ unavailable"}
           </p>
           {(run.ms !== undefined || suggMs !== null) && (
@@ -595,7 +646,7 @@ function Game() {
         {header}
         <Ticket stub={`NIGHT ${sealed.night}`} className="result-ticket">
           <Stamp kind="sealed">SEALED · NIGHT {sealed.night}</Stamp>
-          {sealed.counting && <p className="sub">Night {sealed.night - 1} is being counted, so your stall opens on Night {sealed.night}.</p>}
+          {sealed.counting && <p className="sub">Night {sealed.from} is being counted, so your stall opens on Night {sealed.night}.</p>}
           <p>
             {streak > 0 ? (
               <>
@@ -605,9 +656,10 @@ function Game() {
               "seal tomorrow too to start a streak"
             )}
           </p>
-          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.night - 1} is still being counted · results by {resultsBy(init.closesAt)}</> : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>} · breakfast is the replay of who robbed you</p>
+          {recordLine(init.me?.stats)}
+          <p className="muted">{sealed.counting || init.counting ? <>Night {sealed.from} is still being counted · {resultsBy(init.closesAt, now)}</> : <>closes in <span className="data">{countdown(init.closesAt, now)}</span></>} · breakfast is the replay of who robbed you</p>
         </Ticket>
-        <button type="button" className="cta" onClick={() => share({ n: sealed.night, invite: 1 }, `I opened a stall for Night ${sealed.night}. Come rob me.`)}>
+        <button type="button" className="cta" onClick={() => share({ n: sealed.night, invite: 1, from: init.username ?? undefined }, `I opened a stall for Night ${sealed.night}. Come rob me.`)}>
           SHARE AN INVITE
         </button>
         {sealNote}

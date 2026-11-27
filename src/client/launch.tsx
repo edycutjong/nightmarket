@@ -55,7 +55,7 @@ function Launch() {
       <header className="card-top">
         <span className="display brand">SEMALAM · NIGHT {night ?? "…"}</span>
         {s && (
-          <span className="data clock">{s.counting ? `results by ${resultsBy(s.closesAt)}` : `◖${countdown(s.closesAt, now)}◗`}</span>
+          <span className="data clock">{s.counting ? resultsBy(s.closesAt, now) : `◖${countdown(s.closesAt, now)}◗`}</span>
         )}
       </header>
       <p className="tagline">Set your stall's rules before bed. Wake up to see who robbed you.</p>

@@ -4,7 +4,7 @@
 import type { Hex } from "viem";
 import { closesAt as closeOf, presetPolicy, streakSlot, playerId, CARRY_CAP, DAY_MS, PRESET_KEYS, type PresetKey } from "../shared/night.ts";
 import { suggest, type Suggestion } from "../shared/whatif.ts";
-import { KEYS, initState, readField, readMeta, readResult, type KV, type MarketOpts, type RedditPort } from "./market.ts";
+import { KEYS, claim, initState, readField, readMeta, readResult, release, type KV, type MarketOpts, type RedditPort } from "./market.ts";
 
 export const SUGGEST_KEY = (n: number, preset: PresetKey) => `suggest:${n}:${preset}`;
 export const POST_FLAIR_THROTTLE_MS = 60_000;
@@ -21,6 +21,9 @@ export async function latestSettled(kv: KV): Promise<number | null> {
 
 export type CachedSuggestion = Suggestion & { night: number; preset: PresetKey; ms: number };
 
+/** Another request is computing this chip right now: the caller answers 503 and the webview searches on its own. */
+export class SuggestBusy extends Error {}
+
 /** suggest:{N}:{preset} — read, or compute once and store (two visitors with the same preset get the same chip). */
 export async function suggestionFor(kv: KV, preset: PresetKey, o: Pick<MarketOpts, "clock">, night?: number): Promise<CachedSuggestion | null> {
   const n = night ?? (await latestSettled(kv));
@@ -33,14 +36,21 @@ export async function suggestionFor(kv: KV, preset: PresetKey, o: Pick<MarketOpt
   if (hit) return JSON.parse(hit) as CachedSuggestion;
   const seed = (await kv.get(KEYS.seed(n))) as Hex | undefined;
   if (!seed) return null;
-  const field = await readField(kv, n);
-  const tableId = (await readMeta(kv, n))?.tableId;
-  const clock = o.clock ?? Date.now;
-  const t0 = clock();
-  const s = suggest(n, seed, field, presetPolicy(preset), null, undefined, tableId);
-  const out: CachedSuggestion = { ...s, night: n, preset, ms: clock() - t0 };
-  await kv.set(SUGGEST_KEY(n, preset), JSON.stringify(out), { nx: true });
-  return JSON.parse((await kv.get(SUGGEST_KEY(n, preset))) ?? JSON.stringify(out)) as CachedSuggestion;
+  // one compute per chip: a miss runs ~20 full nights, so concurrent cold visitors must not each burn a request on it
+  const lock = await claim(kv, `lock:suggest:${n}:${preset}`, 30);
+  if (!lock) throw new SuggestBusy(`suggestion for night ${n} (${preset}) is being computed`);
+  try {
+    const field = await readField(kv, n);
+    const tableId = (await readMeta(kv, n))?.tableId;
+    const clock = o.clock ?? Date.now;
+    const t0 = clock();
+    const s = suggest(n, seed, field, presetPolicy(preset), null, undefined, tableId);
+    const out: CachedSuggestion = { ...s, night: n, preset, ms: clock() - t0 };
+    await kv.set(SUGGEST_KEY(n, preset), JSON.stringify(out), { nx: true });
+    return JSON.parse((await kv.get(SUGGEST_KEY(n, preset))) ?? JSON.stringify(out)) as CachedSuggestion;
+  } finally {
+    await release(kv, `lock:suggest:${n}:${preset}`, lock);
+  }
 }
 
 /** The settle's last, non-fatal step: all four presets' chips for the night that just settled. */
@@ -144,11 +154,12 @@ export async function initView(kv: KV, userId: string | undefined, o: MarketOpts
       const awnings = [...reds, ...rows.filter((r) => r.house)].slice(0, 3);
       const size = rows.length;
       // lamps in field order (the street), brightness 1..9 by final rank
+      const rankById = new Map(res.ranking.map((x) => [x.id.toLowerCase(), x]));
       const lamps = field.map((s) => {
-        const r = res.ranking.find((x) => x.id.toLowerCase() === s.id.toLowerCase());
+        const r = rankById.get(s.id.toLowerCase());
         return { h: (s.house ? 1 : 0) as 0 | 1, b: r ? Math.max(1, 9 - Math.floor(((r.rank - 1) / Math.max(1, size)) * 9)) : 1 };
       });
-      street = { awnings, lamps: lamps.slice(0, 80), size, redditors: reds.length, carry: await carryCount(kv, n, field) };
+      street = { awnings, lamps: lamps.slice(0, 80), size, redditors: reds.length, carry: await carryCount(kv, n, field, base.closesAt ?? Infinity) };
     }
   }
   let mine: Record<string, unknown> | null = null;
@@ -172,22 +183,30 @@ export async function initView(kv: KV, userId: string | undefined, o: MarketOpts
 
 /**
  * How many of last night's redditor stalls trade again tonight — the same test buildField applies at the close: re-sealed
- * for tonight, or carried (under the 21-night cap and not closed after its seal). House stalls always return; not counted.
+ * for tonight, or carried (under the 21-night cap and not closed after its seal and before tonight's close). House stalls
+ * always return; not counted. The closedAt reads go out together (one round trip per stall, not one after another).
  */
-export async function carryCount(kv: KV, n: number, lastField: { house: boolean; userId?: string; sealedNight: number; sealedAt?: number }[]): Promise<number> {
+export async function carryCount(
+  kv: KV,
+  n: number,
+  lastField: { house: boolean; userId?: string; sealedNight: number; sealedAt?: number }[],
+  closesAtMs = Infinity,
+): Promise<number> {
   const seals = await kv.hGetAll(KEYS.seals(n));
+  const reds = lastField.filter((s) => !s.house && s.userId);
+  const closed = await Promise.all(reds.map((s) => kv.hGet(KEYS.stall(s.userId!), "closedAt")));
   let count = 0;
-  for (const s of lastField) {
-    if (s.house || !s.userId) continue;
-    const closedAt = Number((await kv.hGet(KEYS.stall(s.userId), "closedAt")) ?? 0);
-    if (seals[s.userId]) {
-      const sealedAt = (JSON.parse(seals[s.userId]) as { sealedAt: number }).sealedAt;
-      if (!(closedAt && closedAt > sealedAt)) count++;
-      continue;
+  reds.forEach((s, i) => {
+    const closedAt = Number(closed[i] ?? 0);
+    const closedAfter = (sealedAt: number) => closedAt > 0 && closedAt > sealedAt && closedAt < closesAtMs;
+    const fresh = seals[s.userId!];
+    if (fresh) {
+      if (!closedAfter((JSON.parse(fresh) as { sealedAt: number }).sealedAt)) count++;
+      return;
     }
-    if (n - s.sealedNight >= CARRY_CAP) continue;
-    if (closedAt && closedAt > (s.sealedAt ?? 0)) continue;
+    if (n - s.sealedNight >= CARRY_CAP) return;
+    if (closedAfter(s.sealedAt ?? 0)) return;
     count++;
-  }
+  });
   return count;
 }

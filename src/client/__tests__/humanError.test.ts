@@ -15,3 +15,16 @@ describe("humanError", () => {
     expect(humanError("x ".repeat(80), fb)).toBe(fb);
   });
 });
+
+describe("a2a r03: honest copy when the settle runs late, no zod text in toasts", () => {
+  const fb = "Your stall could not be sealed";
+  it("a zod 'invalid policy' message becomes the fallback", () => expect(humanError("invalid policy: Too big: expected array", fb)).toBe(fb));
+  it("results-by never shows a time that has already passed", async () => {
+    const { resultsBy } = await import("../api.ts");
+    const close = Date.UTC(2026, 11, 9, 8);
+    expect(resultsBy(close, close + 5 * 60_000)).toMatch(/^results by \d/);
+    expect(resultsBy(close, close + 15 * 60_000)).toBe("results any minute now");
+    expect(resultsBy(close, close + 3 * 86_400_000)).toBe("results any minute now");
+    expect(resultsBy(null, close)).toBe("results soon");
+  });
+});

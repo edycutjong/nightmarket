@@ -172,23 +172,24 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
   const sched = useMemo(() => schedule(beats, turns), [beats, turns]);
   const [t, setT] = useState(() => (reducedMotion() ? turns : 1));
   const done = useRef(false);
+  const raf = useRef(0);
   useEffect(() => {
     if (reducedMotion()) {
       onDone?.();
       return;
     }
-    let raf = 0;
     const t0 = performance.now();
     const step = (now: number) => {
+      if (done.current) return; // skipped: a frame already in flight must never step the night back
       const units = ((now - t0) / durationMs) * sched.total;
       let k = sched.cum.findIndex((c) => c >= units);
       if (k < 0) k = turns - 1;
       setT(k + 1);
-      if (k + 1 < turns) raf = requestAnimationFrame(step);
-      else if (!done.current) (done.current = true), onDone?.();
+      if (k + 1 < turns) raf.current = requestAnimationFrame(step);
+      else (done.current = true), onDone?.();
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
   }, [sched, turns, durationMs]); // eslint-disable-line react-hooks/exhaustive-deps
   const row = res.trace![t - 1];
   const p = row.partner[i];
@@ -204,6 +205,7 @@ export function Stage({ res, field, youId, youText, beats, onDone, durationMs = 
         : `the decisive turn · ${beat.delta >= 0 ? "+" : ""}${beat.delta}`
     : null;
   const skip = () => {
+    cancelAnimationFrame(raf.current); // the stage stays mounted under the result (breakfast, shared): stop it, don't replay it
     done.current = true;
     setT(turns);
     onDone?.();

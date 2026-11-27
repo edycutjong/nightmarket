@@ -7,7 +7,7 @@ import { closeStall, nightRecord, publicField, readResult, readField, seal, tick
 import { PRESET_KEYS, presetPolicy, parsePolicy, type PresetKey } from "../shared/night.ts";
 import type { Hex } from "viem";
 import { isPlaytestSub } from "./guards.ts";
-import { afterSeal, initView, precomputeSuggestions, suggestionFor } from "./loop.ts";
+import { SuggestBusy, afterSeal, initView, precomputeSuggestions, suggestionFor } from "./loop.ts";
 
 const app = new Hono();
 const log = (line: string) => console.log(line);
@@ -40,7 +40,13 @@ app.get("/api/suggest", async (c) => {
   const nq = c.req.query("night");
   const night = nq === undefined ? undefined : /^\d+$/.test(nq) ? Number(nq) : NaN;
   if (night !== undefined && !Number.isInteger(night)) return c.json({ error: "bad night" }, 400);
-  const s = await suggestionFor(kv, preset as PresetKey, await opts(), night);
+  let s;
+  try {
+    s = await suggestionFor(kv, preset as PresetKey, await opts(), night);
+  } catch (e) {
+    if (e instanceof SuggestBusy) return c.json({ error: "busy" }, 503); // the webview falls back to its own search
+    throw e;
+  }
   if (!s) return c.json({ error: "no settled night yet" }, 404);
   return c.json(s);
 });
@@ -70,7 +76,13 @@ app.post("/api/keep", async (c) => {
   if (!stall.policy) return c.json({ error: "no stall to keep" }, 404);
   const o = await opts();
   const username = stall.username ?? context.username ?? "redditor";
-  const r = await seal(kv, userId, username, JSON.parse(stall.policy), o);
+  let policy;
+  try {
+    policy = parsePolicy(JSON.parse(stall.policy)).policy; // stored by /api/seal, re-checked anyway
+  } catch {
+    return c.json({ error: "your saved stall could not be read — pick a ticket and seal again" }, 400);
+  }
+  const r = await seal(kv, userId, username, policy, o);
   const flair = await afterSeal(kv, redditPort(), userId, username, r.night, o);
   return c.json({ ok: true, ...r, streak: flair.streak, userFlair: flair.userFlair ?? null });
 });

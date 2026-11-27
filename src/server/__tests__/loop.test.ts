@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FakeKV, FakeReddit, seq } from "./fakes.ts";
 import { KEYS, readField, readMeta, seal, tick, nightRecord, closeStall, type MarketOpts } from "../market.ts";
-import { POST_FLAIR_THROTTLE_MS, SUGGEST_KEY, afterSeal, initView, precomputeSuggestions, suggestionFor, streakOf, userFlairText, latestSettled } from "../loop.ts";
+import { POST_FLAIR_THROTTLE_MS, SUGGEST_KEY, SuggestBusy, afterSeal, carryCount, initView, precomputeSuggestions, suggestionFor, streakOf, userFlairText, latestSettled } from "../loop.ts";
 import { DAY_MS, PRESET_KEYS, playerId, presetPolicy } from "../../shared/night.ts";
 import { practiceField, storyOf, traceNight, robberLine } from "../../shared/story.ts";
 import { rankIn } from "../../shared/whatif.ts";
@@ -61,6 +61,27 @@ describe("suggestions for the shared practice stall (M5)", () => {
     expect(JSON.parse(stored!)).toEqual(a);
     await kv.set(SUGGEST_KEY(1, "haggler"), JSON.stringify({ ...a, ms: -1 }));
     expect((await suggestionFor(kv, "haggler", o(CLOSE1 + 3000)))!.ms).toBe(-1);
+  });
+
+  test("a cold chip being computed by another request answers busy (the webview searches itself), then serves the cache", async () => {
+    const { kv, o } = await oneNight();
+    await kv.set("lock:suggest:1:haggler", "someone-else", { nx: true });
+    await expect(suggestionFor(kv, "haggler", o(CLOSE1 + 2000), 1)).rejects.toBeInstanceOf(SuggestBusy);
+    await kv.del("lock:suggest:1:haggler");
+    const a = (await suggestionFor(kv, "haggler", o(CLOSE1 + 3000), 1))!;
+    expect(a.night).toBe(1);
+    expect(await kv.get("lock:suggest:1:haggler")).toBeUndefined(); // released by its owner
+  });
+
+  test("carryCount applies buildField's test: a close tapped after tonight's close still carries tonight", async () => {
+    const { kv, o } = await oneNight();
+    const field = await readField(kv, 1);
+    const close2 = (await readMeta(kv, 2))!.closesAt;
+    expect(await carryCount(kv, 2, field, close2)).toBe(5);
+    await closeStall(kv, "t2_ana", o(close2 + 60_000)); // during the count: affects Night 3 onward
+    expect(await carryCount(kv, 2, field, close2)).toBe(5);
+    await closeStall(kv, "t2_bob", o(close2 - 60_000)); // before the close: leaves tonight
+    expect(await carryCount(kv, 2, field, close2)).toBe(4);
   });
 
   test("a named night is served only once its field is public (never the open night)", async () => {

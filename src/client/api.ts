@@ -21,6 +21,7 @@ export type InitState = {
     lastSealedNight: number | null;
     lastRank: number | null;
     policy: Policy | null;
+    stats?: { nights?: string; bestRank?: string; lanterns?: string };
     streak: number;
     closed: boolean;
     lampLeftOn: number | null;
@@ -40,7 +41,7 @@ export type NightRecord = {
   result: { ranking: { id: Hex; coins: number; steals: number; rank: number; house: boolean }[]; resultHash: Hex; redditors: number; house: number; lantern: { id: Hex; label: string; house: boolean; carried: boolean } | null } | null;
 };
 
-export type SealReply = { ok?: boolean; night?: number; counting?: boolean; streakDay?: number; streak?: number; userFlair?: string | null; error?: string };
+export type SealReply = { ok?: boolean; night?: number; counting?: boolean; from?: number; streakDay?: number; streak?: number; userFlair?: string | null; error?: string };
 
 async function json<T>(r: Response, what: string): Promise<T> {
   if (!r.ok) {
@@ -81,12 +82,17 @@ export function countdown(closesAt: number | null, now: number): string {
 }
 
 /** close + 15 min in the viewer's local time ("results by 3:15 PM") */
-export const resultsBy = (closesAt: number | null) =>
-  closesAt ? new Date(closesAt + 15 * 60_000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "soon";
+/** "results by 3:15 PM" — and once that time has passed (a late settle), an honest "results any minute now", never a past time. */
+export const resultsBy = (closesAt: number | null, now: number = Date.now()) => {
+  if (!closesAt) return "results soon";
+  const by = closesAt + 15 * 60_000;
+  return by <= now ? "results any minute now" : `results by ${new Date(by).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+};
 
-/** A server/network error string becomes a sentence a player can act on; raw error text never reaches a toast. */
+/** A server/network error string becomes a sentence a player can act on: the server's own short sentences pass through; technical or validation text (stack-ish, network, JSON, status codes, zod) becomes the fallback. */
 export function humanError(e: string | undefined, fallback: string): string {
   if (!e) return fallback;
   if (/^(Error|TypeError)|fetch|network|failed to|json|abort|^\W*\d{3}\b/i.test(e)) return `${fallback} — check your connection and tap again.`;
+  if (/^invalid policy/i.test(e)) return fallback; // zod detail is for the log, not the player
   return e.length <= 100 && /\s/.test(e) ? e : fallback;
 }
