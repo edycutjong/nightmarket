@@ -2,7 +2,7 @@
  "what": "Facts behind the settled numbers and the caption claims on screen in docs/broll.gif, the README b-roll. Every phone pixel is a captured frame of the real build. Mid-replay readings (turn counter, coins, per-turn captions while a replay plays) are the app replaying these same pinned nights; they are not enumerated here.",
  "recorded": "2026-11-28",
  "source": "dist/client served by scripts/preview.ts with PREVIEW_FIELD=house: the real market code (src/server/market.ts, loop.ts) on an in-memory Redis, 30 house stalls plus one test viewer (t2_you), preset Pickpocket. Not filmed inside Reddit: recording a logged-in session of the live post needs the developer's own Reddit account, so this is the local preview of the build's own client and market code.",
- "method": "One continuous session recorded with a Playwright CDP screencast (PNG frames) at a 390x844 CSS viewport, device scale 2, mobile + touch taps. Phone footage plays at 1x real time. Two cuts (the closing verdict back to the evening, and the sealed screen to breakfast) are hidden under a dark dip; the night was settled between them by the same tick the scheduler runs (preview GET /__settle). The replays are shortened only by tapping the app's own 'skip to the result'. Camera = crop, pan and a slight push-in. Rings mark the real taps. Composited at 2x, encoded with gifski at 25 fps.",
+ "method": "One continuous session recorded with a Playwright CDP screencast (PNG frames) at a 390x844 CSS viewport, device scale 2, mobile + touch taps. Phone footage plays at 1x real time. Two cuts (the closing verdict back to the evening, and the sealed screen to breakfast) are hidden under a dark dip; the night was settled between them by the same tick the scheduler runs (preview GET /__settle). The replays are shortened only by tapping the app's own 'skip to the result'. The replay's own pace varies by design (it slows around key turns, src/client/ui.tsx). Camera = crop, pan and a slight push-in. Rings mark the real taps. Composited at 2x, encoded with gifski at 25 fps.",
  "session": [
   "open the game (Night 1 open, Night 0 = house rehearsal)",
   "tap PICK A STALL",
@@ -60,19 +60,14 @@
    "closes in 20h 00m",
    "TONIGHT · LANTERN SALE",
    "gathering and sharing both pay more",
-   "PRACTICE · PICKPOCKET ON NIGHT 0'S REAL MARKET",
-   "NIGHT 0",
-   "PRACTICE · #20 OF 31",
-   "practice uses last night's real stalls — everyone who taps Pickpocket gets this same night.",
-   "Played on last night's market mood (PAYDAY); tonight's is different.",
-   "HOUSE · Kerak Telor robbed you 36×, worst at turn 2",
-   "you robbed HOUSE · Last Bus Snacks 25×",
-   "WHAT IF · ONE RULE DIFFERENT, SAME NIGHT",
-   "opens GATHER · else GATHER",
-   "if neighbour is richer → STEAL ×",
-   "if robbed (last 4 turns) → GUARD ×",
-   "+ one rule",
-   "drop: if neighbour is richer → ST"
+   "NIGHT 1",
+   "SEALED · NIGHT 1",
+   "🏮 1 night streak",
+   "closes in 20h 00m · breakfast is the replay of who robbed you",
+   "SHARE AN INVITE",
+   "New or changed rules stay hidden until the close, then appear with your name in the replay; a stall left on trades with rules already public. It keeps trading every night until you re-seal or close it (21 nights at most). Last night's winner is named in the next post's title.",
+   "Join the sub",
+   "Close my stall"
   ],
   "breakfast": [
    "NIGHT 2",
@@ -162,7 +157,7 @@
    "house": 30,
    "resultHash": "0xcafe89461eb955d91dd9a2ad42ba3005a77c6ba7022efdf17e0e3f3a7b364138",
    "policySetHash": "0x569e75fc77c1a856f6daaf9e69d8a9566ca34aa47f9133711ce065a571af0cfd",
-   "settleMs": 5,
+   "settleMs": 6,
    "seed": "0x0000000000000000000000000000000000000000000000000000000000000001",
    "seedCommit": "0xb10e2d527612073b26eecdfd717e6a320cf44b4afac2b0732d9fcbe2b7fa0cf6",
    "closesAt": "2026-11-27T08:00:00.000Z",
@@ -174,21 +169,31 @@
    "house": 30,
    "resultHash": "0x2fe0655a50859523ff615bcf1448f5b5e7ab72021c23a0f3d2e3d7695fbeeed4",
    "policySetHash": "0xf30ebc8555078d66609887a0b7bd57f92594506cb66b2c37f156c3799c05da5f",
-   "settleMs": 6,
+   "settleMs": 5,
    "seed": "0x0000000000000000000000000000000000000000000000000000000000000002",
    "seedCommit": "0x405787fa12a823e0f2b7631cc41b3ba8828b3321ca811111fa75cd3aa3bb5ace",
    "closesAt": "2026-11-28T08:00:00.000Z",
    "settledAt": "2026-11-28T08:00:01.000Z"
   }
  },
- "deterministic": "Night 1 resultHash 0x2fe0655a50859523ff615bcf1448f5b5e7ab72021c23a0f3d2e3d7695fbeeed4 (settle.night-1) came out the same on every re-take of this session on 2026-11-28 (same preview seed sequence and clock); only this take's log is kept here.",
+ "deterministic": "Night 1 resultHash 0x2fe0655a50859523ff615bcf1448f5b5e7ab72021c23a0f3d2e3d7695fbeeed4 is a pure function of the preview's fixed seed sequence and clock, the 30 house stalls and the viewer's Pickpocket stall.",
+ "reproduce": [
+  "cd build && npx vite build && PREVIEW_FIELD=house npx tsx scripts/preview.ts 5192",
+  "curl -s localhost:5192/__as/you",
+  "curl -s -X POST -H 'content-type: application/json' --data '{\"preset\":\"pickpocket\"}' localhost:5192/api/seal",
+  "curl -s localhost:5192/__settle",
+  "the preview prints: EVIDENCE night-1 {\"field\":31,\"redditors\":1,\"house\":30,\"resultHash\":\"0x2fe0655a…eed4\", …} (re-run 2026-11-28: identical)"
+ ],
  "captions": {
   "08:00 UTC": "devvit.json scheduler cron '0 8 * * *'",
   "300 turns": "src/client/game.tsx opener copy; the engine runs 300 turns",
   "Four one-tap tickets": "PRESET_KEYS in src/shared/presets.ts (Haggler, Steady Hand, Pickpocket, Tit for Tat)",
   "Rules stay hidden until the close": "the app's own seal copy (src/client/game.tsx)",
   "KERAK TELOR ROBBED YOU 38× / A house stall. Worst at turn 2.": "the settled ticket line of this take, parsed from screens.breakfast ('HOUSE · Kerak Telor robbed you 38×, worst at turn 2')",
-  "1x speed · 2 cuts": "method above: phone footage at 1x; two cuts hidden under dark dips"
+  "1x speed · 2 cuts": "method above: phone footage at 1x; two cuts hidden under dark dips",
+  "31 stalls × 300 turns": "settle.night-1 field 31; TURNS = 300 in src/shared/sim/index.ts",
+  "One tap locks tonight's rules": "a single tap on SEAL FOR NIGHT 1 seals the stall (session step 5, screens.sealed)",
+  "A DAILY STRATEGY GAME FOR REDDIT": "README.md tagline"
  },
  "gif": {
   "path": "docs/broll.gif",
@@ -196,9 +201,10 @@
   "height": 550,
   "frames": 261,
   "fps": 25,
+  "frameNote": "variable delays: identical consecutive frames are merged, so frames x 40 ms < duration",
   "durationS": 11.8,
-  "bytes": 5223010,
-  "sha256": "3a45ea62fdb054d28984ccbfe78f66ff9cfd2413d8f97cac9f79fff8f530eb18",
+  "bytes": 5205020,
+  "sha256": "a4471d284d9df24eef29bac496fc8ede2f4c049a9e7b2f2f63bcab8e8a91b7ee",
   "loop": "infinite (NETSCAPE2.0 loop count 0)"
  }
 }
