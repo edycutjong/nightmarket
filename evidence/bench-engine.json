@@ -1,0 +1,32 @@
+{
+  "what": "runNight() 300 turns, ported semalam-sim/1",
+  "node": "v22.22.0",
+  "cpu": "Apple M1 Max",
+  "at": "2026-11-27T12:23:23.395Z",
+  "results": [
+    {
+      "stalls": 31,
+      "redditors": 1,
+      "reps": 15,
+      "p50_ms": 3.05,
+      "p95_ms": 7.06,
+      "resultHash": "0xade39712b499b951354cb9bf0d5210379b46664583cac3298348a0b1df005007"
+    },
+    {
+      "stalls": 61,
+      "redditors": 31,
+      "reps": 15,
+      "p50_ms": 3.52,
+      "p95_ms": 5.28,
+      "resultHash": "0x8aff3bc9b1c869138652b75f52524789cd47a6c169d5ceb5672ec293a834d3b5"
+    },
+    {
+      "stalls": 230,
+      "redditors": 200,
+      "reps": 15,
+      "p50_ms": 16.53,
+      "p95_ms": 32.02,
+      "resultHash": "0x04ea848bc9180cebd15ef55ecdabeec67013fb0dee28b238a99a52571f82a32f"
+    }
+  ]
+}
