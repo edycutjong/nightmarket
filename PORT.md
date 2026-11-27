@@ -24,6 +24,10 @@ Added beside the engine, never inside it: `src/shared/sim/house-names.ts` (displ
 ids and policies are untouched) and `src/shared/night.ts` (Reddit identities, the 08:00 UTC nightly clock, the four
 market tickets mapped onto Semalam's own presets).
 
+Carried over outside the engine, the look: `src/client/tokens.css` reuses Semalam's palette (from
+`apps/web/app/globals.css`) and its three fonts (Bungee, Atkinson Hyperlegible, Martian Mono, from
+`apps/web/app/layout.tsx`), bundled here with @fontsource instead of next/font.
+
 ## Tests carried over
 
 The source states sim 48 + policy 25 = 73 tests. 33 run here unchanged except imports (`node:test` → `vitest`) in
