@@ -6,7 +6,7 @@ import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "r
 import { createRoot } from "react-dom/client";
 import type { Hex } from "viem";
 import { context, getShareData, navigateTo, showLoginPrompt, showShareSheet, showToast } from "@devvit/web/client";
-import { PRESET_KEYS, PRESET_LABEL, PRESET_READBACK, presetPolicy, type PresetKey } from "../shared/night.ts";
+import { PRESET_KEYS, PRESET_LABEL, PRESET_READBACK, presetPolicy, type PresetKey, type PublicStall } from "../shared/night.ts";
 import { ACTIONS, CONDITIONS, Policy, canonical, shadowed } from "../shared/policy/index.ts";
 import type { NightResult } from "../shared/sim/index.ts";
 import { effectLine, practiceField, reportLine, robbedLine, robberLine, storyOf, theftCaptions, traceNight, type Story } from "../shared/story.ts";
@@ -32,6 +32,16 @@ const policySummary = (p: Policy) => {
   if (k) return PRESET_LABEL[k];
   const base = (PRESET_KEYS as readonly string[]).includes(p.name) ? PRESET_LABEL[p.name as PresetKey] : p.name;
   return `${base} + ${p.rules.map((r) => ruleChip(r, p.grudge)).join(" + ") || `${p.default} all night`}`;
+};
+/** "opens SHARE · else GATHER"; "always GATHER" for a stall with one action and no rules; "GATHER by default" when rules exist. */
+const baseChip = (p: Policy) =>
+  p.opening !== p.default
+    ? `opens ${ACTION_CHIP[p.opening]} · else ${ACTION_CHIP[p.default]}`
+    : p.rules.length ? `${ACTION_CHIP[p.default]} by default` : `always ${ACTION_CHIP[p.default]}`;
+/** A settled stall's rules, shown when you tap its awning: rules are public once a night has closed. */
+const rulesLine = (s: PublicStall) => {
+  const k = presetOf(s.policy);
+  return `${k ? `${PRESET_LABEL[k]} · ` : ""}${baseChip(s.policy)}${s.policy.rules.map((r) => ` · ${ruleChip(r, s.policy.grudge)}`).join("")}`;
 };
 const postUrl = (postId: string | null) => (postId ? `https://www.reddit.com/comments/${postId.replace(/^t3_/, "")}` : null);
 const safe = <T,>(f: () => T, fallback: T): T => {
@@ -403,7 +413,7 @@ function Game() {
     const holder = l && !l.house ? rec.field.find((s) => s.id.toLowerCase() === l.id.toLowerCase()) : undefined;
     if (rec.night === 0) return "Night 0 · house rehearsal · 30 house stalls";
     return `Night ${rec.night} · ${rec.result.redditors} redditor${rec.result.redditors === 1 ? "" : "s"} · ${rec.result.house} house · ${
-      holder ? `${plain(holder.label)} held the lantern with ${nameOf(holder.policy)}` : "the house held the lantern"
+      holder ? `${plain(holder.label)} held the lantern as top redditor, with ${nameOf(holder.policy)}` : "the house held the lantern"
     }`;
   })();
 
@@ -433,7 +443,7 @@ function Game() {
     <ul className="facts small" aria-label="how sealing works">
       <li><b>Hidden</b> new or changed rules stay secret until the close, then play under your name in the replay.</li>
       <li><b>Kept</b> your stall trades every night, rules public after its first close, until you re-seal or close it (21 nights at most).</li>
-      <li><b>Named</b> last night's winner goes in the next post's title.</li>
+      <li><b>Named</b> last night's top redditor stall goes in the next post's title.</li>
     </ul>
   ) : (
     <p className="seal-note small">Sealing puts your stall in tonight's real market; your rules stay hidden until the close.</p>
@@ -522,12 +532,12 @@ function Game() {
         {header}
         <h2 className="section">{rec.night === 0 ? "Night 0 · house rehearsal" : `last night · Night ${rec.night}`}</h2>
         <FieldReplay res={lastRes} captions={theftCaptions(lastRes, rec.field)} onDone={() => setScreen("pick")} onEnd={() => setStageDone(true)} />
-        <p className="muted small opener-why">Write a few rules tonight. At the nightly close every redditor's stall trades 300 turns; breakfast shows who robbed you.</p>
+        <p className="muted small opener-why">Pick a ticket tonight and tweak up to three rules. At the nightly close every sealed stall trades 300 turns; breakfast shows who robbed you.</p>
         <button type="button" className="cta" onClick={() => setScreen("pick")}>PICK A STALL →</button>
         {stageDone && (
           <>
             <p className="lantern-line">{lanternLine}</p>
-            <StreetGrid res={lastRes} field={rec.field} limit={12} />
+            <StreetGrid res={lastRes} field={rec.field} limit={12} describe={rulesLine} />
           </>
         )}
       </main>
@@ -541,7 +551,7 @@ function Game() {
         {!replayOk && (
           <>
             <p className="muted small">replay unavailable for this night — the ranking below is the stored result</p>
-            <StreetGrid res={null} field={rec.field} limit={12} />
+            <StreetGrid res={null} field={rec.field} limit={12} describe={rulesLine} />
           </>
         )}
         <h2 className="section">pick a stall · it trades last night's real market</h2>
@@ -640,7 +650,7 @@ function Game() {
               <button type="button" className="link" onClick={() => setScreen("pick")}>practice another ticket</button>
             </div>
             <h2 className="section">the street · {rec.field.length} stalls</h2>
-            <StreetGrid res={run.res} field={rec.field} youId={run.id} limit={12} collapsible />
+            <StreetGrid res={run.res} field={rec.field} youId={run.id} limit={12} collapsible describe={rulesLine} />
           </>
         )}
         {!breakfast && <button type="button" className="link" onClick={() => setScreen("pick")}>← other tickets</button>}
@@ -763,7 +773,7 @@ function WhatIf({ policy, sugg, onTry, onUndo }: { policy: Policy; sugg: Suggest
     <section className="whatif" aria-label="what if one rule were different">
       <h2 className="section">what if · one rule different, same night</h2>
       <div className="chips">
-        <span className="chip base">opens {ACTION_CHIP[policy.opening]} · else {ACTION_CHIP[policy.default]}</span>
+        <span className="chip base">{baseChip(policy)}</span>
         {policy.rules.map((r, i) => (
           <button key={i} type="button" className={`chip${shadow.some(([j]) => j === i) ? " shadowed" : ""}`} onClick={() => drop(i)} aria-label={`drop rule ${i + 1}: ${ruleChip(r, policy.grudge)}`}>
             {ruleChip(r, policy.grudge)} <span aria-hidden="true">×</span>

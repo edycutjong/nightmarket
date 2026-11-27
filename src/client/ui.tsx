@@ -38,7 +38,7 @@ export function Awning({ text, house, you, robber, rank, coins, onTap, small }: 
 }
 
 /** Every awning of a night with final rank + coins (M8): the street stays even when the replay is cut down. */
-export function StreetGrid({ res, field, youId, limit, collapsible }: { res: NightResult | null; field: PublicStall[]; youId?: Hex | null; limit?: number; collapsible?: boolean }) {
+export function StreetGrid({ res, field, youId, limit, collapsible, describe }: { res: NightResult | null; field: PublicStall[]; youId?: Hex | null; limit?: number; collapsible?: boolean; describe?: (s: PublicStall) => string }) {
   const [full, setFull] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const rows = useMemo(() => {
@@ -67,7 +67,7 @@ export function StreetGrid({ res, field, youId, limit, collapsible }: { res: Nig
               rank={x.rank}
               coins={x.coins}
               small
-              onTap={() => setFull(x.s!.house ? `HOUSE · ${x.s!.label}` : x.s!.label)}
+              onTap={() => setFull(`${x.s!.house ? `HOUSE · ${x.s!.label}` : x.s!.label}${describe ? ` · ${describe(x.s!)}` : ""}`)}
             />
           </div>
           </Fragment>
