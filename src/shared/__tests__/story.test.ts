@@ -9,7 +9,7 @@ import { candidates, changeChip, rankIn, suggest, ruleChip } from "../whatif.ts"
 const SEED = "0x9a1f00c0ffee5eed000000000000000000000000000000000000000000000042" as Hex;
 const NAMES = ["ana", "bob", "cici", "dewi", "eko", "fajar", "gita", "hana", "indra", "joko", "kiki"];
 const policies: Policy[] = [
-  presetPolicy("pickpocket"), presetPolicy("haggler"), presetPolicy("night-watch"), presetPolicy("steady-hand"),
+  presetPolicy("pickpocket"), presetPolicy("haggler"), presetPolicy("tit-for-tat"), presetPolicy("steady-hand"),
   Policy.parse({ v: 1, name: "all-in", opening: "STEAL", default: "STEAL", grudge: 0, rules: [] }),
   Policy.parse({ v: 1, name: "late-thief", opening: "SHARE", default: "SHARE", grudge: 0, rules: [{ if: "turn_after", n: 200, then: "STEAL" }] }),
 ];

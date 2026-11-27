@@ -63,7 +63,7 @@ const SOURCE: Record<PresetKey, string> = {
   haggler: "generous-neighbour",
   "steady-hand": "steady-gatherer",
   pickpocket: "rob-the-rich",
-  "night-watch": "thief-hunter",
+  "tit-for-tat": "tit-for-tat",
 };
 export function presetPolicy(key: PresetKey): Policy {
   const src = PRESETS.find((p) => p.name === SOURCE[key]);

@@ -21,9 +21,9 @@ const o = (): MarketOpts => ({ now: clock, clock: () => clock, randomSeed, log: 
 let viewer: string | undefined = undefined;
 
 const FIXTURE: [string, PresetKey][] = [
-  ["lanternkeeper_2042", "pickpocket"], ["bob", "haggler"], ["cici_night", "night-watch"], ["dewi", "steady-hand"],
-  ["eko", "pickpocket"], ["fajar", "haggler"], ["gita", "night-watch"], ["lanternkeeper_1999", "pickpocket"],
-  ["indra", "haggler"], ["joko", "steady-hand"], ["ana", "night-watch"],
+  ["lanternkeeper_2042", "pickpocket"], ["bob", "haggler"], ["cici_night", "tit-for-tat"], ["dewi", "steady-hand"],
+  ["eko", "pickpocket"], ["fajar", "haggler"], ["gita", "tit-for-tat"], ["lanternkeeper_1999", "pickpocket"],
+  ["indra", "haggler"], ["joko", "steady-hand"], ["ana", "tit-for-tat"],
 ];
 
 async function settle() {

@@ -265,7 +265,7 @@ describe("seal, streak, init, identity", () => {
   test("seal sets the streak bit at the close's day-of-year and init reads live state", async () => {
     const { kv, rd, o } = mk();
     await tick(kv, rd, o(T0));
-    await seal(kv, "t2_ana", "ana", presetPolicy("night-watch"), o(T0 + 1000));
+    await seal(kv, "t2_ana", "ana", presetPolicy("tit-for-tat"), o(T0 + 1000));
     const { year, day } = streakSlot(Date.UTC(2026, 10, 28, 8));
     expect(day).toBe(331);
     expect(await kv.bitfield(`streak:t2_ana:${year}`, "get", "u1", day)).toEqual([1]);
@@ -288,7 +288,7 @@ describe("seal, streak, init, identity", () => {
     expect(presetPolicy("haggler").opening).toBe("SHARE");
     expect(presetPolicy("steady-hand").rules).toEqual([]);
     expect(presetPolicy("pickpocket").rules[0]).toMatchObject({ if: "partner_richer", then: "STEAL" });
-    expect(presetPolicy("night-watch").default).toBe("SHARE");
+    expect(presetPolicy("tit-for-tat").default).toBe("SHARE");
   });
 
   test("playtest close-every-tick: a tick ≥ 60 s after open closes the night", async () => {

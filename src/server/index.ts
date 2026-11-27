@@ -144,7 +144,7 @@ app.post("/internal/menu/seed-test-stalls", async (c) => {
   if (!isPlaytestSub(context.subredditName) || (await settings.get<boolean>("allowManualSettle")) !== true)
     return toast(c, "TEST stalls are playtest-sub only");
   const o = await opts();
-  for (const [i, p] of (["pickpocket", "haggler", "night-watch"] as const).entries())
+  for (const [i, p] of (["pickpocket", "haggler", "tit-for-tat"] as const).entries())
     await seal(kv, `t2_test${i + 1}`, `TEST · ${p}`, presetPolicy(p), o);
   return toast(c, "3 TEST stalls sealed", "success");
 });

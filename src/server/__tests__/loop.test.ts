@@ -18,7 +18,7 @@ const mk = () => {
   return { kv, rd, o, logs };
 };
 const NAMES = ["ana", "bob", "cici", "dewi", "eko"];
-const PICKS = ["pickpocket", "haggler", "night-watch", "steady-hand", "pickpocket"] as const;
+const PICKS = ["pickpocket", "haggler", "tit-for-tat", "steady-hand", "pickpocket"] as const;
 
 /** bootstrap, five redditors seal for Night 1, Night 1 settles → Night 2 open */
 async function oneNight() {
@@ -212,7 +212,7 @@ describe("/api/init view (S0 card values, live)", () => {
 
   test("hidden until close: init exposes no other player's policy while the night is open", async () => {
     const { kv, o } = await oneNight();
-    await seal(kv, "t2_dewi", "dewi", presetPolicy("night-watch"), o(CLOSE1 + 5000));
+    await seal(kv, "t2_dewi", "dewi", presetPolicy("tit-for-tat"), o(CLOSE1 + 5000));
     const v = JSON.stringify(await initView(kv, "t2_eko", o(CLOSE1 + 6000)));
     expect(v).not.toContain("t2_dewi");
     expect((await nightRecord(kv, 2)).status).toBe(403);

@@ -1,0 +1,67 @@
+{
+  "what": "preset balance: 4 presets + 30 house, 48 seeds per set, field size 34",
+  "bar": "no preset top-3 on more than 24 of 48 seeds",
+  "pass": true,
+  "swap_log": "First run used thief-hunter as the 4th ticket (Night Watch): top-3 on 25/48 selection and 27/48 held-out seeds, over the 24 bar. Swapped, per seed-data.md, for the SEMALAM preset tit-for-tat (top-3 6/48 and 5/48 in the candidate run; night-nurse, copy-the-winner, late-bloomer also cleared the bar). Rules of every preset unchanged from SEMALAM; no seed or payoff was tuned.",
+  "selection": {
+    "haggler": {
+      "top3_of_48": 13,
+      "median_rank": 5,
+      "best": 1,
+      "worst": 17,
+      "mean_rank": 5.5
+    },
+    "steady-hand": {
+      "top3_of_48": 0,
+      "median_rank": 19,
+      "best": 4,
+      "worst": 34,
+      "mean_rank": 18.6
+    },
+    "pickpocket": {
+      "top3_of_48": 3,
+      "median_rank": 19,
+      "best": 2,
+      "worst": 34,
+      "mean_rank": 17.6
+    },
+    "tit-for-tat": {
+      "top3_of_48": 5,
+      "median_rank": 14,
+      "best": 1,
+      "worst": 31,
+      "mean_rank": 14.6
+    }
+  },
+  "held_out": {
+    "haggler": {
+      "top3_of_48": 13,
+      "median_rank": 5,
+      "best": 1,
+      "worst": 17,
+      "mean_rank": 5.8
+    },
+    "steady-hand": {
+      "top3_of_48": 1,
+      "median_rank": 19,
+      "best": 3,
+      "worst": 33,
+      "mean_rank": 18
+    },
+    "pickpocket": {
+      "top3_of_48": 3,
+      "median_rank": 20,
+      "best": 3,
+      "worst": 34,
+      "mean_rank": 19.3
+    },
+    "tit-for-tat": {
+      "top3_of_48": 4,
+      "median_rank": 14,
+      "best": 1,
+      "worst": 34,
+      "mean_rank": 14.9
+    }
+  },
+  "at": "2026-11-27T14:57:07.292Z"
+}

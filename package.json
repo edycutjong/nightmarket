@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.client.json",
     "test": "vitest run",
     "bench": "tsx scripts/bench.ts",
+    "tune": "tsx scripts/tune.ts",
     "ci": "npm run typecheck && npm test && npm run build"
   },
   "license": "MIT",
