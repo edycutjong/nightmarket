@@ -265,7 +265,7 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
   const who = (k: number) => `${labels[k]?.house ? "HOUSE · " : ""}${labels[k]?.text}`;
   const caption = end
     ? worst && worst.p >= 0
-      ? worst.count ? `${who(worst.p)} took ${worst.total}c from you in ${worst.count} thefts` : `worst theft: ${who(worst.p)} · turn ${worst.t} · −${worst.total}c`
+      ? worst.count ? `${who(worst.p)} took ${worst.total}c from you in ${worst.count} theft${worst.count === 1 ? "" : "s"}` : `worst theft: ${who(worst.p)} · turn ${worst.t} · −${worst.total}c`
       : "nobody robbed you all night"
     : beat
       ? beat.kind === "robbed"
@@ -305,12 +305,17 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
           {!end && <span className={`data delta ${delta < 0 ? "neg" : "pos"}`}>{delta >= 0 ? `+${delta}` : delta}</span>}
         </div>
       </div>
-      <p className={`caption${beat || end ? " display" : ""}${robbedNow ? " is-theft" : ""}`} aria-live="polite">{caption ?? " "}</p>
+      <p className={`caption${beat || end ? " display" : ""}${robbedNow ? " is-theft" : ""}`} aria-live="polite">{caption ? nums(caption) : " "}</p>
       {t < turns && (
         <button type="button" className="link skip" onClick={skip}>skip to the result</button>
       )}
     </section>
   );
+}
+
+/** numbers inside a display-face caption set in the data face (Bungee's 7 reads as "?" at 14 px; design.md: mono = numbers) */
+function nums(text: string): ReactNode {
+  return text.split(/(\d+)/).map((part, k) => (k % 2 ? <span key={k} className="data">{part}</span> : part));
 }
 
 function ActPill({ a }: { a: number }) {
@@ -343,7 +348,7 @@ export function FieldReplay({ res, captions, onDone, onEnd, durationMs = 4500 }:
   return (
     <section className="field-replay" aria-label="last night's market, replayed">
       <LampCanopy res={res} t={t} flash={hot} />
-      <p className={`caption${cap ? " display" : ""}${hot ? " is-theft" : ""}`} aria-live="polite">{cap ? cap.text : " "}</p>
+      <p className={`caption${cap ? " display" : ""}${hot ? " is-theft" : ""}`} aria-live="polite">{cap ? nums(cap.text) : " "}</p>
       <div className="field-foot">
         <span className="data turn">TURN {String(t).padStart(3, "0")}/{turns}</span>
         <button type="button" className="link" onClick={onDone}>{t < turns ? "skip" : "next"}</button>

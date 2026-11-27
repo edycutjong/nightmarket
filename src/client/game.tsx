@@ -679,7 +679,7 @@ function Game() {
           <LampString lamps={init.street?.lamps?.length ? init.street.lamps : Array.from({ length: 16 }, () => ({ h: 1 as const, b: 3 }))} />
           <div className="hang-awning"><Awning text={myLabel} house={false} you /></div>
         </section>
-        <Ticket stub={`NIGHT ${sealed.night}`} className="result-ticket drop">
+        <Ticket className="result-ticket drop">
           <Stamp kind="sealed">SEALED · NIGHT {sealed.night}</Stamp>
           {sealed.name && <p className="sealed-name display">{sealed.name} · {sealed.counting ? `opens Night ${sealed.night}` : "hanging tonight"}</p>}
           {!sealed.counting && !init.counting && <p className="small"><span className="data">{init.sealed}</span> stall{init.sealed === 1 ? "" : "s"} sealed for Night {init.night} so far</p>}
