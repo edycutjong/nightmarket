@@ -97,7 +97,7 @@ jobs:
         run: npm run site:build
       - name: Webview bundle budget
         run: |
-          # Baseline 2,744 KB measured on 2026-11-28 (JS, CSS, HTML and self-hosted fonts in dist/client).
+          # Baseline 2,748 KB measured in CI on 2026-11-28 (JS, CSS, HTML and self-hosted fonts in dist/client).
           SIZE=$(du -sk dist/client | cut -f1)
           echo "📦 dist/client: ${SIZE} KB (warn > 3293 KB = +20%, fail > 4116 KB = +50%)"
           if [ "$SIZE" -gt 4116 ]; then echo "::error::webview bundle ${SIZE} KB exceeds the 4116 KB budget"; exit 1;

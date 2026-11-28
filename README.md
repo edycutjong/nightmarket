@@ -1,15 +1,15 @@
 <div align="center">
-  <img src="docs/assets/icon.svg" alt="Semalam: Night Market icon" width="144">
+  <img src="docs/assets/icon-animated.svg" alt="Semalam: Night Market icon" width="144">
   <h1>Semalam: Night Market 🏮</h1>
   <p><em>A daily Reddit game where your subreddit is the opponent. Pick your stall's rules before bed; at the nightly close every stall in the market plays 300 turns; at breakfast, watch who robbed you.</em></p>
-  <img src="docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38× (an earlier build and night than the demo video)." width="100%">
-  <p><sub>Recorded from the real built webview on a local preview harness, not filmed inside Reddit, at 1× speed, on an earlier build (two labels have since changed: PICK A TICKET, KEEP MY STREAK). The recorded night has one player and 30 house stalls, so its robber is a house stall; redditor names appear on a live night's street.</sub></p>
+  <img src="docs/assets/readme-hero-animated.svg" alt="Semalam: Night Market — your awning lit under the lamps; the lamp of Phone Cases flashes red at turn 52; re-stamped amber: SETTLED · 4TH OF 31." width="100%">
 
   <br/>
 
   [![Devvit App](https://img.shields.io/badge/🏮_Devvit-App-f59e0b?style=for-the-badge)](https://developers.reddit.com/apps/semalam-market)
   [![Built for Reddit Game of the Day 2026](https://img.shields.io/badge/Devpost-Game_of_the_Day_2026-ff4500?style=for-the-badge)](https://redditgameofday2026.devpost.com/)
   [![Ported from Semalam](https://img.shields.io/badge/📦_Port_of-Semalam-8b5cf6?style=for-the-badge)](PORT.md)
+  [![For Judges](https://img.shields.io/badge/⚖️_For-Judges-06b6d4?style=for-the-badge)](JUDGE.md)
 
   <br/>
 
@@ -17,7 +17,10 @@
   ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
   ![React](https://img.shields.io/badge/React_19-20232a?style=flat&logo=react)
   ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
-  ![Tests](https://img.shields.io/badge/vitest-150_passing-brightgreen?style=flat)
+  ![Tests](https://img.shields.io/badge/vitest-157_passing-brightgreen?style=flat)
+  [![CI](https://github.com/edycutjong/nightmarket/actions/workflows/ci.yml/badge.svg)](https://github.com/edycutjong/nightmarket/actions/workflows/ci.yml)
+  [![CodeQL](https://github.com/edycutjong/nightmarket/actions/workflows/codeql.yml/badge.svg)](https://github.com/edycutjong/nightmarket/actions/workflows/codeql.yml)
+  [![Release](https://img.shields.io/github/v/release/edycutjong/nightmarket?style=flat)](https://github.com/edycutjong/nightmarket/releases)
   [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -28,6 +31,11 @@
 > MIT; play the original at [semalam.edycu.dev](https://semalam.edycu.dev)). *Semalam* is Indonesian for "last night". What changed for Reddit, and what was dropped, is in [PORT.md](PORT.md) and in [Ported from Semalam: what changed](#ported-from-semalam-what-changed) below.
 
 ## 📸 See it in Action
+
+<div align="center">
+  <img src="docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38× (an earlier build and night than the demo video)." width="100%">
+  <p><sub>Recorded from the real built webview on a local preview harness, not filmed inside Reddit, at 1× speed, on an earlier build (two labels have since changed: PICK A TICKET, KEEP MY STREAK). The recorded night has one player and 30 house stalls, so its robber is a house stall; redditor names appear on a live night's street.</sub></p>
+</div>
 
 The GIF above is one recorded session with two cuts, replays shortened by the app's own "skip to the result" button: pick a ticket, an **instant practice night** against last night's
 market, **seal**, the **nightly settle**, then the **breakfast verdict**. Every settled figure on screen (ranks, theft counts, field size) comes from the pinned
@@ -113,7 +121,9 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 
 | Metric | Value | Evidence |
 |---|---|---|
-| Tests | 150 passing in 16 files: 33 carried over from Semalam, 117 written for this port (server 73, client 23, shared 21) | `npm test` |
+| Tests | 157 passing in 18 files: 33 carried over from Semalam, 124 written for this port (server 79, client 23, shared 22) | `npm test` |
+| Property test | 2,000 generated markets per run (2 to 41 stalls, random policies, ids and seeds), each settled twice: input order never changes the result hash, every stall is ranked exactly once, coins stay within [0, 20 + 300 × max gain], ranking ordered by coins then fewer steals | `src/shared/__tests__/sim.property.test.ts` |
+| Permission boundary | Driven through the real HTTP routes: a logged-out seal is refused (401) with nothing written; playtest-only tools refuse in a public subreddit even with the mod setting on, leaving Redis unchanged | `src/server/__tests__/permissions.test.ts` |
 | Engine speed | p50 16.53 ms for a 230-stall night (3.05 ms at 31 stalls), desktop Node on an Apple M1 Max | [`evidence/bench-engine.json`](evidence/bench-engine.json) |
 | Golden vectors | The ported engine reproduces the original Semalam hashes | `src/shared/__tests__/vectors.test.ts` |
 | Fairness | The seed's keccak256 commitment is written into the night's post data when the night's post is created, before the close; the seed is revealed at the close, and re-running the engine reproduces the stored result hash | `verifyNight` in `src/server/market.ts` |
@@ -138,12 +148,36 @@ npx devvit upload  # unpublished app; install it in a test subreddit
 
 ## 🧪 Testing & CI
 
+**Six-stage pipeline** ([`ci.yml`](.github/workflows/ci.yml)): Quality and Security run in parallel → Build → E2E and
+Performance → Deploy Gate. Nothing in CI uploads or publishes the app; uploading stays a deliberate `npm run upload`.
+
 ```bash
-npm test           # vitest, 150 tests
-npm run typecheck  # tsc, server + client
-npm run bench      # engine timing → p50/p95
-npm run ci         # typecheck + test + build
+# ── Code quality ─────────────────────────────
+npm run lint           # ESLint (typescript-eslint + react-hooks)
+npm run typecheck      # tsc, server + client
+npm test               # vitest, 157 tests
+npm run test:coverage  # with v8 coverage
+npm run bench          # engine timing → p50/p95
+npm run ci             # audit + lint + typecheck + coverage + build
+
+# ── Advanced testing ─────────────────────────
+npm run site:build && npm run e2e   # Playwright: landing page + local preview harness
+npm run lighthouse                  # Lighthouse CI on the landing page and deck
+npm run build && npm run devvit:ready   # upload-readiness gate (CI Stage 6)
 ```
+
+| Stage | Gate | Result on 2026-11-28 |
+|---|---|---|
+| 1 · Code Quality | ESLint, tsc, vitest with coverage (Node 22 and 24) | 0 lint problems · 157/157 tests · coverage 58.2% lines, 86.1% branches (most uncovered lines are React view code; the E2E suite drives it) |
+| 2 · Security | TruffleHog (verified secrets, full history), `npm audit` (shipped dependencies blocking), license check; plus CodeQL, gitleaks and Dependabot workflows | 0 vulnerabilities in shipped dependencies |
+| 3 · Build | Devvit build (webview + server), landing page build, webview bundle budget | `dist/client` 2,748 KB in CI, incl. self-hosted fonts (warn +20%, fail +50%) |
+| 4 · E2E | Playwright on desktop Chrome and Pixel 7: smoke, the core loop (ticket → practice night → seal), layouts at 375 / 768 / 1440 px | 24/24 |
+| 5 · Performance | Lighthouse CI on the landing page and deck (advisory) | 100 / 100 / 100 / 92 (performance, accessibility, best practices, SEO; desktop preset, local run); CI run passes all assertions |
+| 6 · Deploy Gate | `devvit.json` against Reddit's published JSON Schema, every referenced file in the Stage 3 build, every routed endpoint, CLI = runtime version | 8/8 checks |
+
+The E2E core-loop test runs on the **local preview harness** (`scripts/preview.ts`): the real market code on an
+in-memory Redis with a simulated Reddit API. It proves the webview and the market logic work together; it is not a
+run inside Reddit. Releases are tagged automatically from conventional commits ([`release.yml`](.github/workflows/release.yml)).
 
 ## 📁 Project Structure
 
@@ -151,9 +185,13 @@ npm run ci         # typecheck + test + build
 src/client/   React webview (launch card, game, replay)
 src/server/   Hono routes, nightly settle, streaks, flair
 src/shared/   ported engine (sim, policy) and Night Market modules
+e2e/          Playwright suites (smoke, core loop, responsive)
+scripts/      bench, local preview harness, upload-readiness check (devvit-ready.mjs)
 docs/         architecture.html/.png, broll.gif, assets/
 evidence/     measured benchmarks and the pinned night behind the GIF, and the night shown in the demo video (`demo-video-night.json`)
 PORT.md       what was ported from Semalam, changed and removed
+JUDGE.md      the 30-second path, receipts and limitations for judges
+.github/      CI/CD, CodeQL, gitleaks, Dependabot, release workflows; community files
 ```
 
 ## 📄 License
