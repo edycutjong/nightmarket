@@ -16,7 +16,7 @@ describe("humanError", () => {
   });
 });
 
-describe("a2a r03: honest copy when the settle runs late, no zod text in toasts", () => {
+describe("honest copy when the settle runs late, no zod text in toasts", () => {
   const fb = "Your stall could not be sealed";
   it("a zod 'invalid policy' message becomes the fallback", () => expect(humanError("invalid policy: Too big: expected array", fb)).toBe(fb));
   it("results-by never shows a time that has already passed", async () => {
@@ -31,7 +31,7 @@ describe("a2a r03: honest copy when the settle runs late, no zod text in toasts"
   });
 });
 
-describe("a2a r04: our own transport strings never reach a toast", () => {
+describe("our own transport strings never reach a toast", () => {
   const fb = "Your stall could not be sealed";
   it.each(["/api/seal 500", "init 500", "night 403", "suggest 503"])("%s becomes the fallback", (e) => {
     expect(humanError(e, fb)).toContain(fb);
@@ -40,7 +40,7 @@ describe("a2a r04: our own transport strings never reach a toast", () => {
   it("a server sentence that merely contains a number still passes", () => expect(humanError("Night 12 is still open", fb)).toBe("Night 12 is still open"));
 });
 
-describe("a2a r03/r04: a busy server chip falls back to the webview's own search", () => {
+describe("a busy server chip falls back to the webview's own search", () => {
   it("getSuggest rejects on 503 (loadSuggestion's .catch then runs the Worker search)", async () => {
     const { getSuggest } = await import("../api.ts");
     const real = globalThis.fetch;

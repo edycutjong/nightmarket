@@ -30,7 +30,7 @@ async function oneNight() {
   return t;
 }
 
-describe("a2a r04: a committed seal is never reported as failed", () => {
+describe("a committed seal is never reported as failed", () => {
   test("afterSeal resolves when its first Redis read fails (the seal is already in the market)", async () => {
     const { kv, rd, o } = mk();
     await tick(kv, rd, o(T0));

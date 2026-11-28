@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// a2a r03 (arch): "skip to the result" on a Stage that stays mounted (breakfast, a shared replay) must stop the night at
+// "skip to the result" on a Stage that stays mounted (breakfast, a shared replay) must stop the night at
 // its last turn — before the fix the in-flight requestAnimationFrame chain kept stepping and replayed it from turn ~5.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
