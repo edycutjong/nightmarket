@@ -26,6 +26,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/media/breakfast-ticket.webp" as="image" type="image/webp" fetchpriority="high">
 <style>
 @font-face{font-family:"Bungee";src:url("/fonts/bungee-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible";src:url("/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -173,7 +174,7 @@ main p a:hover{color:var(--after);text-decoration-color:var(--after)}
 .hero .m-media{position:relative;align-items:flex-end}
 .hero .m-media .phone{width:min(232px,100%);margin-right:6px}
 .hero .m-media .phone img{aspect-ratio:780/1330}
-.zoom{position:absolute;left:-34px;top:130px;width:340px;border-radius:12px;transform:rotate(-3deg);box-shadow:0 0 0 2px var(--after),0 30px 60px -20px rgba(0,0,0,.85);animation:rise .9s .6s cubic-bezier(.2,.8,.2,1) both;z-index:2}
+.zoom{position:absolute;left:-34px;top:130px;width:340px;border-radius:12px;transform:rotate(-3deg);box-shadow:0 0 0 2px var(--after),0 30px 60px -20px rgba(0,0,0,.85);z-index:2}
 .hero .phone{transform:rotate(2.2deg);animation:rise .9s .35s cubic-bezier(.2,.8,.2,1) both}
 .tag{position:relative;max-width:300px;margin:0;padding:8px 12px;background:var(--paper);color:var(--paper-ink);font-size:.74rem;line-height:1.3;border-radius:3px;
   transform:rotate(-4deg);box-shadow:0 12px 24px -12px rgba(0,0,0,.8)}
@@ -380,7 +381,11 @@ footer a:hover{color:var(--ink)}
   .board-wrap{grid-template-columns:repeat(2,1fr)}
   .big-delta{gap:12px}
   .tape li{grid-template-columns:78px 1fr}
-  .zoom{position:relative;left:auto;top:auto;width:min(330px,92%);margin:-150px auto 0}
+  .hero-grid{display:flex;flex-direction:column;align-items:stretch;gap:0}
+  .hero-text{display:contents}
+  .hero .eyebrow{order:1}.hero h1{order:2}.hero .hero-grid .m-media{order:3;margin-top:22px}.hero .sub{order:4}.hero .ctas{order:5}.hero .proof{order:6}
+  .hero .hero-grid .m-media .phone{display:none}
+  .zoom{position:relative;left:auto;top:auto;width:min(340px,96%);margin:0 auto}
   .hero .hero-grid .m-media{align-items:center}
   .hero .hero-grid .m-media .phone{margin-right:0}
   .moment{margin-top:64px;gap:36px}
@@ -422,7 +427,7 @@ footer a:hover{color:var(--ink)}
   </ol>
 
   <div class="wrap hero-grid">
-    <div>
+    <div class="hero-text">
       <p class="eyebrow">SEMALAM · INDONESIAN FOR “LAST NIGHT” · A DAILY GAME FOR REDDIT</p>
       <h1 id="h1">Last night remembers <span class="lit">who robbed you.</span> Tonight, you answer.</h1>
       <p class="sub">Seal up to <b>three</b> rules before bed. At <b>08:00 UTC</b> Reddit’s scheduler plays every stall in the subreddit for <b>300 turns</b>. Over breakfast, watch the replay: who robbed you, on which turn, with each redditor’s u/name on their awning.</p>
@@ -438,7 +443,7 @@ footer a:hover{color:var(--ink)}
       <div class="phone">
         <img src="/media/breakfast.webp" width="780" height="1330" alt="The game's breakfast screen on a phone: the lamp row replay at turn 300, a verdict line saying house stall Kerak Telor took 12 coins from you in 6 thefts, and a paper ticket stamped SETTLED, number 9 of 31." fetchpriority="high">
       </div>
-      <img class="zoom" src="/media/breakfast-ticket.webp" width="752" height="544" alt="Close-up of the same screen’s ticket: SETTLED, number 9 of 31; house stall Kerak Telor, ROBBED YOU 6 times; minus 12 coins in all, worst at turn 2.">
+      <img class="zoom" src="/media/breakfast-ticket.webp" width="752" height="544" fetchpriority="high" alt="Close-up of the same screen’s ticket: SETTLED, number 9 of 31; house stall Kerak Telor, ROBBED YOU 6 times; minus 12 coins in all, worst at turn 2.">
       <p class="tag"><b>DEMO NIGHT</b>30 house stalls + you. The built app on a local preview, not filmed inside Reddit; the ticket is a close-up of the same screen.</p>
     </div>
   </div>
@@ -534,7 +539,7 @@ footer a:hover{color:var(--ink)}
       </figure>
       <ul class="prims">
         <li><span class="chip">scheduler · cron 0 8 * * *</span><p>The close runs itself; a 15-minute catch-up settles any overdue night. Mods get “open today now”, which never settles early.</p></li>
-        <li><span class="chip">submitCustomPost · setPostFlair · setUserFlair</span><p>A new post every night; from Night 2 its title names the lantern holder. The post counts tonight’s seals; your streak sits in your user flair.</p></li>
+        <li><span class="chip">submitCustomPost · setPostFlair · setUserFlair</span><p>A new post every night; from Night 2 its title names the lantern holder. The post counts tonight’s seals; your streak sits in your user flair (mods can switch it off).</p></li>
         <li><span class="chip">comment · runAs: "APP"</span><p>The scheduler job posts the settle comment from the app account. Your result is a line you paste as your own comment.</p></li>
       </ul>
     </div>
@@ -562,7 +567,7 @@ footer a:hover{color:var(--ink)}
       <div class="mk" data-day="6"><span class="now">TONIGHT</span><span class="d">SAT</span><h3>LANTERN SALE</h3><p>gathering and sharing both pay more</p></div>
       <div class="mk" data-day="0"><span class="now">TONIGHT</span><span class="d">SUN</span><h3>QUIET NIGHT</h3><p>thefts pay less</p></div>
     </div>
-    <p class="board-meta"><span id="closes"></span>Over <span class="num">48</span> seeded nights per table, the most frequent winner changes from table to table and no stall wins more than <span class="num">11</span> of <span class="num">48</span> (30 house + 8 preset stalls, on the same seeds the tables were tuned on; evidence/market-tables.json).</p>
+    <p class="board-meta"><span id="closes"></span>Over <span class="num">48</span> seeded nights per table, the most frequent winner differs across tables and no stall wins more than <span class="num">11</span> of <span class="num">48</span> (30 house + 8 preset stalls, on the same seeds the tables were tuned on; evidence/market-tables.json).</p>
   </div>
 </section>
 

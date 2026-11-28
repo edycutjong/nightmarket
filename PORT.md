@@ -24,7 +24,7 @@ Added beside the engine, never inside it: `src/shared/sim/house-names.ts` (displ
 ids and policies are untouched), `src/shared/night.ts` (Reddit identities, the 08:00 UTC nightly clock, the four
 market tickets mapped onto Semalam's own presets) and `src/shared/tables.ts` (tonight's market: one of seven weekday
 payoff tables). The tables reach the engine through `run()`'s existing `payoff` option, so `sim/index.ts` is unchanged;
-Semalam passed that option only from its tuning script, and Night Market passes it every night.
+Semalam’s game never passed that option (only its tuning and playtest scripts, `scripts/sim/tune.ts` and `scripts/playtest/seeds.ts`, did), and Night Market passes it every night.
 
 Carried over outside the engine, the look: `src/client/tokens.css` reuses Semalam's palette (from
 `apps/web/app/globals.css`) and its three fonts (Bungee, Atkinson Hyperlegible, Martian Mono, from
