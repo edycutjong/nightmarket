@@ -14,6 +14,7 @@
 <meta name="description" content="Pitch deck for Semalam: Night Market, a daily strategy game for Reddit: seal three rules at bedtime, learn who robbed you at breakfast.">
 <link rel="canonical" href="https://nightmarket.edycu.dev/deck/">
 <meta name="theme-color" content="#1B1530">
+<meta name="author" content="Edy Cu Tjong">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Semalam: Night Market">
 <meta property="og:url" content="https://nightmarket.edycu.dev/deck/">
@@ -55,8 +56,9 @@
 html,body{margin:0;height:100%;background:#120e22;color:var(--ink);font-family:var(--font-body);overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 ::selection{background:var(--after);color:var(--paper-ink)}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
-.slide{position:absolute;inset:0;padding:96px 120px;background:var(--bg);overflow:hidden;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.slide.on{opacity:1;visibility:visible}
+.slide{position:absolute;inset:0;padding:96px 120px;background:var(--bg);overflow:hidden;display:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide.on{display:block;animation:fade .45s both}
+@keyframes fade{from{opacity:0}}
 .slide::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 50% at 20% 0,rgba(255,181,71,.10),transparent 70%)}
 .k{font:400 22px/1 var(--font-display);letter-spacing:.1em;color:var(--before);display:flex;gap:14px;align-items:center}
 .k::before{content:"";width:40px;height:3px;background:var(--before)}
@@ -186,17 +188,17 @@ body.presenter .slide:not(.on) .speaker-notes{display:none}
 body.presenter.idle{cursor:none}
 body.overview #stage{transform:none!important;position:static;width:auto;height:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding:16px;overflow:auto;max-height:100vh}
 body.overview{overflow:auto}
-body.overview .slide{position:relative;inset:auto;opacity:1;visibility:visible;aspect-ratio:16/9;height:auto;zoom:.1875;cursor:pointer;outline:2px solid var(--rule)}
+body.overview .slide{position:relative;inset:auto;display:block;animation:none;aspect-ratio:16/9;height:auto;zoom:.1875;cursor:pointer;outline:2px solid var(--rule)}
 /* Press C to toggle contrast debug mode */
 body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed rgba(124,140,196,.7)}
 @page{size:16in 9in;margin:0}
 @media print{
   html,body{overflow:visible;height:auto;background:var(--bg)}
   #stage{position:static;transform:none!important;width:auto;height:auto}
-  .slide{position:relative;width:16in;height:9in;opacity:1;visibility:visible;break-after:page;break-inside:avoid;page-break-inside:avoid;zoom:.5}
+  .slide{position:relative;width:16in;height:9in;display:block!important;animation:none;break-after:page;break-inside:avoid;page-break-inside:avoid;zoom:.5}
   .counter,.navb,.ver,.speaker-notes{display:none!important}
 }
-@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}}
 </style>
 </head>
 <body>
@@ -231,7 +233,7 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
   <p class="k">THE FIRST MINUTE</p>
   <div class="delta" aria-label="rank 20 becomes rank 6"><span class="f">#20</span><span class="a">→</span><span class="t">#6</span></div>
   <p class="body">One rule different, same night. On the demo night the game tried <b class="num">52</b> one-rule changes; the best one was to stop stealing.</p>
-  <div class="phone"><img src="/media/practice.webp" alt="Practice result: Pickpocket number 20 of 31; what-if: drop ‘if neighbour is richer then STEAL’, 20 becomes 6."></div>
+  <div class="phone"><img loading="lazy" src="/media/practice.webp" alt="Practice result: Pickpocket number 20 of 31; what-if: drop ‘if neighbour is richer then STEAL’, 20 becomes 6."></div>
   <aside class="speaker-notes">The judged first minute doesn't wait for overnight. Tap a ticket, a practice night runs on your phone against last night's real field, and the game shows what one decision was worth.</aside>
 </section>
 
@@ -247,9 +249,9 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
   <p class="k">THE LOOP</p>
   <h2>Seal tonight. <span class="lit">Settle at eight.</span></h2>
   <div class="row3">
-    <figure><span class="co">1</span><div class="phone"><img src="/media/pick.webp" alt="Four ticket cards: Haggler, Steady Hand, Pickpocket, Tit for Tat."></div><figcaption><b>BEDTIME</b>Pick a ticket, keep up to three rules.</figcaption></figure>
-    <figure><span class="co">2</span><div class="phone"><img src="/media/sealed.webp" alt="Sealed ticket: SEALED, night 1, Pickpocket hanging tonight, 1 night streak."></div><figcaption><b>08:00 UTC</b>Every stall plays <span class="num">300</span> turns.</figcaption></figure>
-    <figure><span class="co">3</span><div class="phone"><img src="/media/opener.webp" alt="The post opens on last night's replay: Ring Toss robbed Moon Cakes, turn 191."></div><figcaption><b>BREAKFAST</b>The post opens on the replay.</figcaption></figure>
+    <figure><span class="co">1</span><div class="phone"><img loading="lazy" src="/media/pick.webp" alt="Four ticket cards: Haggler, Steady Hand, Pickpocket, Tit for Tat."></div><figcaption><b>BEDTIME</b>Pick a ticket, keep up to three rules.</figcaption></figure>
+    <figure><span class="co">2</span><div class="phone"><img loading="lazy" src="/media/sealed.webp" alt="Sealed ticket: SEALED, night 1, Pickpocket hanging tonight, 1 night streak."></div><figcaption><b>08:00 UTC</b>Every stall plays <span class="num">300</span> turns.</figcaption></figure>
+    <figure><span class="co">3</span><div class="phone"><img loading="lazy" src="/media/opener.webp" alt="The post opens on last night's replay: Ring Toss robbed Moon Cakes, turn 191."></div><figcaption><b>BREAKFAST</b>The post opens on the replay.</figcaption></figure>
   </div>
   <aside class="speaker-notes">Three screens are the whole game. All three are real frames of the built app on a local preview with the 30 house stalls; the post hasn't been walked end to end on Reddit yet.</aside>
 </section>
@@ -258,7 +260,7 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
   <p class="k">HOW IT WORKS</p>
   <h2>One app. <span class="lit">On Reddit’s platform.</span></h2>
   <p class="body">Devvit Web end to end: webview, server routes, Redis day keys, the scheduler, and Semalam’s engine behind a marked port boundary.</p>
-  <div class="arch"><img src="/media/architecture.webp" alt="Architecture as built: webview, Devvit server routes, Redis, scheduler jobs, Reddit API and the ported engine."></div>
+  <div class="arch"><img loading="lazy" src="/media/architecture.webp" alt="Architecture as built: webview, Devvit server routes, Redis, scheduler jobs, Reddit API and the ported engine."></div>
   <aside class="speaker-notes">Everything runs on Reddit's platform. The 08:00 UTC cron settles the night, a 15-minute catch-up settles anything overdue, and the expanded view re-runs the night on your device to check the stored hash.</aside>
 </section>
 
@@ -275,7 +277,7 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
       <li><b>RESULT</b><span><span class="stamp settled" style="font-size:22px;padding:6px 12px">SETTLED · #9 OF 31</span></span></li>
     </ol>
   </div>
-  <div class="phone"><img src="/media/breakfast.webp" alt="Breakfast: Kerak Telor took 12 coins from you in 6 thefts; SETTLED number 9 of 31."></div>
+  <div class="phone"><img loading="lazy" src="/media/breakfast.webp" alt="Breakfast: Kerak Telor took 12 coins from you in 6 thefts; SETTLED number 9 of 31."></div>
   <p class="foot">build/evidence/demo-video-night.json · local preview, 30 house stalls + you · 3 ms on the dev machine</p>
   <aside class="speaker-notes">This is the night from the demo video, reproducible from the steps in the evidence file. One redditor plus thirty house stalls, three hundred turns, settled in three milliseconds on the dev machine, with the result hash.</aside>
 </section>
@@ -340,6 +342,8 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
   // scale from clientWidth/Height: on phones innerWidth reads the zoomed-out layout width (landing-deck lesson)
   const fit = () => { if (b.classList.contains("overview")) return; const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight, s = Math.min(w / 1920, h / 1080);
     stage.style.transform = `translate(${-960 * s}px, ${-540 * s}px) scale(${s})`; };
+  // images on inactive slides are loading="lazy" inside display:none slides, so only the shown slide fetches; print loads all
+  addEventListener("beforeprint", () => document.querySelectorAll("img[loading=lazy]").forEach((im) => (im.loading = "eager")));
   const go = (n) => { i = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", k !== i); });
     document.getElementById("cur").textContent = pad(i + 1); history.replaceState(null, "", `#${i + 1}`); };
   addEventListener("resize", fit); fit(); go(i);
