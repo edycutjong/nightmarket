@@ -11,7 +11,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Semalam: Night Market · pitch deck</title>
-<meta name="description" content="Pitch deck for Semalam: Night Market, a daily strategy game for Reddit: seal three rules at bedtime, learn who robbed you at breakfast.">
+<meta name="description" content="Pitch deck for Semalam: Night Market, a daily strategy game for Reddit: seal up to three rules at bedtime, learn who robbed you at breakfast.">
 <link rel="canonical" href="https://nightmarket.edycu.dev/deck/">
 <meta name="theme-color" content="#1B1530">
 <meta name="author" content="Edy Cu Tjong">
@@ -111,7 +111,7 @@ p{margin:0}
 .s2 .phone{position:absolute;right:130px;top:90px;width:390px;transform:rotate(3deg)}
 /* 3 problem */
 .s3 .clock{display:flex;gap:56px;align-items:center;margin-top:70px}
-.s3 .t{font:400 150px/1 var(--font-data);letter-spacing:-.05em}
+.s3 .t{font:400 120px/1 var(--font-display);letter-spacing:0}
 .s3 .t small{display:block;margin-top:16px;font:400 26px/1.2 var(--font-display);letter-spacing:.08em;color:var(--muted)}
 .s3 .arrow{font:400 90px/1 var(--font-display);color:var(--muted)}
 .s3 .t.am{color:var(--after)}
@@ -124,10 +124,11 @@ p{margin:0}
 .s4 .co{position:absolute;top:-22px;left:-22px;width:56px;height:56px;display:grid;place-items:center;background:var(--paper);color:var(--paper-ink);font:400 28px/1 var(--font-display);border-radius:4px;transform:rotate(-4deg);z-index:2}
 .s4 h2{max-width:none}
 /* 5 how */
-.s5 .arch{position:absolute;right:110px;top:90px;width:920px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--rule)}
+.s5 .arch{position:absolute;right:90px;top:80px;width:1060px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px var(--rule)}
 .s5 .arch img{display:block;width:100%}
 .s5 .body{max-width:20ch}
-.s5 h2{max-width:740px}
+.s5 h2{max-width:640px;font-size:76px}
+.s5 .body{font-size:30px;max-width:19ch}
 /* 6 demo */
 .s6 .tape{position:absolute;right:540px;top:150px;width:640px;transform:rotate(-1.5deg);padding:34px 36px}
 .s6 .tape li{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:12px 0;border-bottom:2px dotted rgba(42,33,64,.25);font-size:24px;line-height:1.3}
@@ -146,6 +147,13 @@ p{margin:0}
 .s7 .c i{color:var(--muted)}
 .s7 .c.big{grid-row:span 2}
 .s7 .c.big p{font-size:46px;line-height:1.25}
+.pc7{position:absolute;left:120px;right:120px;top:390px;background:var(--bg-lift);border:2px solid var(--rule);border-radius:24px;padding:40px 48px}
+.pc7 .h{font:400 20px/1 var(--font-display);letter-spacing:.08em;color:var(--muted)}
+.pc7 .t{margin-top:22px;font-size:52px;font-weight:700;line-height:1.2}
+.pc7 .fl{display:inline-block;margin-top:20px;font:400 22px/1 var(--font-display);letter-spacing:.05em;color:var(--paper-ink);background:var(--before);padding:9px 16px;border-radius:999px}
+.pc7 .c{margin-top:24px;padding-top:20px;border-top:2px solid var(--rule);font-size:30px;color:#e3d6bc}
+.pc7 .c b{font:400 20px/1 var(--font-display);background:var(--rule);color:var(--ink);padding:5px 9px;border-radius:4px;margin-right:12px}
+.pc7 .uf{font-size:26px;color:var(--after);border:2px solid rgba(255,181,71,.5);border-radius:999px;padding:4px 14px}
 /* 8 port */
 .s8 .cols{position:absolute;left:120px;right:120px;top:400px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
 .s8 .col{border:2px solid var(--rule);border-radius:20px;padding:30px}
@@ -160,7 +168,7 @@ p{margin:0}
 .s9 .rc{position:absolute;left:120px;right:120px;top:420px;display:grid;grid-template-columns:repeat(4,1fr)}
 .s9 .r{padding:0 34px;border-left:3px dashed rgba(42,33,64,.25)}
 .s9 .r:first-child{border-left:0;padding-left:0}
-.s9 .n{display:block;font:400 104px/1 var(--font-data);letter-spacing:-.05em}
+.s9 .n{display:block;font:400 96px/1 var(--font-display);letter-spacing:0}
 .s9 .n small{font-size:40px;margin-left:6px}
 .s9 .w{display:block;margin-top:18px;font:400 24px/1.2 var(--font-display);letter-spacing:.04em}
 .s9 .src{display:block;margin-top:12px;font-size:21px;color:var(--paper-muted)}
@@ -218,7 +226,7 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
     <li class="stall"><span class="cord"></span><span class="lamp"><i></i></span><span class="canvas"></span><span class="board">NIGHT FISH</span></li>
   </ol>
   <h1>Last night remembers <span class="lit">who robbed you.</span></h1>
-  <p class="sub">Semalam: Night Market. A daily strategy game for Reddit: seal three rules at bedtime, and the subreddit plays it out by breakfast.</p>
+  <p class="sub">Semalam: Night Market. A daily strategy game for Reddit: seal up to three rules at bedtime; the subreddit plays it out by breakfast.</p>
   <div class="ticket" aria-label="Demo night ticket">
     <span class="stamp settled">SETTLED · #9 OF 31</span>
     <p class="row"><span class="robbed">ROBBED YOU 6×</span></p>
@@ -232,7 +240,7 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
 <section class="slide s2" aria-label="2: hook">
   <p class="k">THE FIRST MINUTE</p>
   <div class="delta" aria-label="rank 20 becomes rank 6"><span class="f">#20</span><span class="a">→</span><span class="t">#6</span></div>
-  <p class="body">One rule different, same night. On the demo night the game tried <b class="num">52</b> one-rule changes; the best one was to stop stealing.</p>
+  <p class="body">One rule different, same night. On the demo night the game tried <b>52</b> one-rule changes; the best one was to stop stealing.</p>
   <div class="phone"><img loading="lazy" src="/media/practice.webp" alt="Practice result: Pickpocket number 20 of 31; what-if: drop ‘if neighbour is richer then STEAL’, 20 becomes 6."></div>
   <aside class="speaker-notes">The judged first minute doesn't wait for overnight. Tap a ticket, a practice night runs on your phone against last night's real field, and the game shows what one decision was worth.</aside>
 </section>
@@ -240,9 +248,9 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
 <section class="slide s3" aria-label="3: problem">
   <p class="k">THE PROBLEM</p>
   <h2>Daily games are <span class="lit">played alone.</span></h2>
-  <div class="clock"><span class="t">23:40<small>SEAL IN BED</small></span><span class="arrow">→</span><span class="t am">07:00<small>WHO ROBBED YOU?</small></span></div>
+  <div class="clock"><span class="t">SEAL<small>BEFORE BED</small></span><span class="arrow">→</span><span class="t">08:00<small>UTC · MIDNIGHT IN CALIFORNIA</small></span><span class="arrow">→</span><span class="t am">REPLAY<small>AT BREAKFAST</small></span></div>
   <p class="body" style="max-width:40ch">Most daily games are solo puzzles: play, post a score. Here what you seal tonight is something a named neighbour feels at breakfast.</p>
-  <aside class="speaker-notes">The crowded lane in this event is solo logic puzzles. We wanted the subreddit itself to be the opponent, and the two moments to fit real life: in bed with the lights off, and over coffee.</aside>
+  <aside class="speaker-notes">We wanted the subreddit itself to be the opponent, and the two moments to fit real life: in bed with the lights off, and over coffee. The close is 08:00 UTC, which is midnight on the US West Coast.</aside>
 </section>
 
 <section class="slide s4" aria-label="4: solution">
@@ -261,17 +269,17 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
   <h2>One app. <span class="lit">On Reddit’s platform.</span></h2>
   <p class="body">Devvit Web end to end: webview, server routes, Redis day keys, the scheduler, and Semalam’s engine behind a marked port boundary.</p>
   <div class="arch"><img loading="lazy" src="/media/architecture.webp" alt="Architecture as built: webview, Devvit server routes, Redis, scheduler jobs, Reddit API and the ported engine."></div>
-  <aside class="speaker-notes">Everything runs on Reddit's platform. The 08:00 UTC cron settles the night, a 15-minute catch-up settles anything overdue, and the expanded view re-runs the night on your device to check the stored hash.</aside>
+  <aside class="speaker-notes">The app is built entirely on Reddit's Devvit platform. The 08:00 UTC cron settles the night, a 15-minute catch-up settles anything overdue, and the expanded view re-runs the night on your device to check the stored hash.</aside>
 </section>
 
 <section class="slide s6" aria-label="6: demo night">
-  <p class="k">ONE REAL NIGHT</p>
+  <p class="k">ONE RECORDED NIGHT</p>
   <h2>Line by line.</h2>
   <div class="ticket tape">
     <ol>
       <li><b>PRACTICE</b><span>Pickpocket · <span class="num">#20</span> of <span class="num">31</span></span></li>
       <li><b>WHAT-IF</b><span>drop “neighbour richer → STEAL” · <span class="num">#20 → #6</span></span></li>
-      <li><b>08:00 UTC</b><span><span class="num">31</span> stalls · <span class="num">300</span> turns · <span class="num">3 ms</span></span></li>
+      <li><b>THE CLOSE</b><span>preview settle · <span class="num">31</span> stalls · <span class="num">300</span> turns · <span class="num">3 ms</span></span></li>
       <li><b>HASH</b><span class="hash">0x32760ae690f72665b780ab8b018507eb7180658cbe56ef6aa8332b43fa786aa1</span></li>
       <li><b>BREAKFAST</b><span>Kerak Telor robbed you <span class="num">6×</span> · <span class="num">12c</span></span></li>
       <li><b>RESULT</b><span><span class="stamp settled" style="font-size:22px;padding:6px 12px">SETTLED · #9 OF 31</span></span></li>
@@ -285,13 +293,14 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
 <section class="slide s7" aria-label="7: Reddit is the cast">
   <p class="k">REDDIT IS THE CAST</p>
   <h2>Hold the lantern. <span class="lit">Make the title.</span></h2>
-  <div class="grid">
-    <div class="c big"><b>POST TITLE · submitCustomPost</b><p>Night <i>n</i> · u/<i>name</i> held the lantern · payday market</p></div>
-    <div class="c"><b>POST FLAIR · setPostFlair</b><p>NIGHT <i>n</i> · <i>k</i> SEALED</p></div>
-    <div class="c"><b>USER FLAIR · setUserFlair</b><p>🏮 <i>n</i> nights · #<i>rank</i></p></div>
-    <div class="c wide"><b>SETTLE COMMENT · runAs: "APP"</b><p>Night <i>n</i> settled (payday market) · <i>r</i> redditors + 30 house · u/<i>name</i> held the lantern · the replay is in the post</p></div>
+  <div class="pc7">
+    <p class="h">NEW POST · CREATED BY THE APP AT THE CLOSE</p>
+    <p class="t">Night 2 · u/you held the lantern · quiet night market</p>
+    <p class="fl">NIGHT 2 · 0 SEALED</p>
+    <p class="c"><b>APP</b> Night 1 settled (lantern sale market) · 1 redditor + 30 house · u/you held the lantern</p>
+    <p class="c"><b>u/you</b> <span class="uf">🏮 1 night · #9</span></p>
   </div>
-  <p class="foot">the app’s format strings: src/server/market.ts, loop.ts · <i>n</i>, <i>k</i>, <i>r</i>, names filled in at run time</p>
+  <p class="foot">the app’s own formats filled with the demo night’s values (only redditor: the preview viewer, u/you) · not a screenshot of Reddit</p>
   <aside class="speaker-notes">No brand colours, no mascot. Reddit shows up as people: the best redditor stall's name goes in tomorrow's title, streaks sit in user flair, and the app comments on every settled night. These are the app's real format strings.</aside>
 </section>
 
@@ -316,8 +325,8 @@ body.debug-contrast .slide :is(h1,h2,p,li,b,figcaption,span){outline:1px dashed 
     <div class="r"><span class="n">300</span><span class="w">TURNS A NIGHT</span><span class="src">every close, 08:00 UTC</span></div>
     <div class="r"><span class="n">7</span><span class="w">WEEKDAY MARKETS</span><span class="src">src/shared/tables.ts</span></div>
   </div>
-  <p class="status">Not yet claimed: real players. The app is uploaded, never published, and installed in a playtest subreddit; its post has not been walked end to end on Reddit.</p>
-  <aside class="speaker-notes">These are the numbers we can prove from the repo. The honest gap is live players: the app is unpublished as the rules require, and the live walk is the next step.</aside>
+  <p class="status">Not yet claimed: real players. The app is installed in a playtest subreddit, never published; its post has not been walked end to end on Reddit.</p>
+  <aside class="speaker-notes">These are the numbers we can prove from the repo. The honest gap is live players: the app is unpublished, as the event asks, and the live walk is the next step.</aside>
 </section>
 
 <section class="slide s10" aria-label="10: the ask">

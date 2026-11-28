@@ -420,7 +420,7 @@ export async function reconcile(kv: KV, rd: RedditPort, n: number, o: MarketOpts
     try {
       const res = await readResult(kv, m);
       const holder = !res?.lantern ? "the house held the lantern" : res.lantern.house ? `house stall ${res.lantern.label} held the lantern` : `${res.lantern.label} held the lantern`;
-      comment = await rd.comment(meta.postId, `Night ${m} settled (${marketName(res?.tableId ?? meta.tableId)}) · ${res?.redditors ?? 0} redditors + ${res?.house ?? 30} house · ${holder} · the replay is in the post`);
+      comment = await rd.comment(meta.postId, `Night ${m} settled (${marketName(res?.tableId ?? meta.tableId)}) · ${res?.redditors ?? 0} redditor${res?.redditors === 1 ? "" : "s"} + ${res?.house ?? 30} house · ${holder} · the replay is in the post`);
     } catch (e) {
       await kv.del(K.board(m)); // only a failed comment releases the claim; it has no TTL, so a lost id write never re-posts
       notes.push(`board(${m}) failed: ${msg(e)}`);

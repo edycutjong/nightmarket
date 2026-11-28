@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://nightmarket.edycu.dev/og-image.png?v=1">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Semalam: Night Market, 300 turns while you sleep: a string of lamps over named awnings, and a stall ticket re-stamped from SEALED, night 1 to SETTLED, 4th of 31.">
+<meta property="og:image:alt" content="Semalam: Night Market, 300 turns while you sleep: a string of lamps over named awnings, and a stall ticket re-stamped from SEALED, night 1 to SETTLED, 4th of 31, from a pinned test night.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Semalam: Night Market · a daily strategy game for Reddit">
 <meta name="twitter:description" content="Seal your rules at bedtime. By breakfast, you know who robbed you.">
@@ -134,11 +134,13 @@ main p a:hover{color:var(--after);text-decoration-color:var(--after)}
 .board{display:block;margin:2px 4px 0;padding:6px 6px 5px;background:var(--house-lift);border:1px solid var(--rule);border-radius:3px;text-align:center}
 .board b{display:flex;align-items:center;justify-content:center;min-height:2.3em;font:400 .66rem/1.15 var(--font-display);color:var(--ink);letter-spacing:.02em;text-wrap:balance}
 .board em{display:inline-block;margin-top:4px;font:400 .5rem/1 var(--font-display);font-style:normal;letter-spacing:.08em;color:var(--paper-ink);background:var(--muted);padding:2px 4px;border-radius:2px}
+.stall:not(.you):not(.robber) .awning{opacity:.4;transform:scale(.9);transform-origin:50% 0}
+.stall.robber .board{border-color:var(--act-steal);box-shadow:0 0 0 1px var(--act-steal) inset}
 .stall.you .canvas{background:repeating-linear-gradient(90deg,var(--after) 0 11px,var(--ink) 11px 22px)}
 .stall.you .board{background:var(--bg-lift);border-color:var(--after);box-shadow:0 0 0 1px var(--after) inset}
 .stall.you .board b{color:var(--after);font-size:.8rem}
 .drop{position:absolute;top:120px;left:50%;width:156px;margin-left:-78px;padding:17px 10px 9px;background:var(--paper);color:var(--paper-ink);border-radius:3px;
-  transform-origin:50% -24px;animation:drop .9s 1.5s cubic-bezier(.3,1.4,.5,1) both;box-shadow:0 14px 24px -10px rgba(0,0,0,.7)}
+  transform-origin:50% -24px;animation:drop .9s 1.5s cubic-bezier(.3,1.4,.5,1) both;box-shadow:0 14px 24px -10px rgba(0,0,0,.7);z-index:3}
 .drop::before{content:"";position:absolute;left:50%;top:-16px;height:24px;border-left:1.5px solid #4a3e66;z-index:1}
 .drop::after{content:"";position:absolute;left:50%;top:5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
 @keyframes drop{from{transform:translateY(-30px) rotate(-8deg);opacity:0}}
@@ -166,9 +168,12 @@ main p a:hover{color:var(--after);text-decoration-color:var(--after)}
 
 .phone{position:relative;width:min(310px,100%);margin-inline:auto;padding:9px;border-radius:36px;background:#110c22;
   box-shadow:0 0 0 1px var(--rule),0 40px 90px -30px rgba(0,0,0,.8),0 0 120px -20px rgba(255,181,71,.22)}
-.phone img{width:100%;border-radius:27px;aspect-ratio:780/1500;object-fit:cover;object-position:top}
+.phone img{width:100%;border-radius:27px;aspect-ratio:780/1330;object-fit:cover;object-position:top}
+.hero .m-media{flex-direction:column;align-items:center;gap:16px}
+.hero .m-media .phone{width:min(268px,100%)}
+.hero .m-media .phone img{aspect-ratio:780/1330}
 .hero .phone{transform:rotate(2.2deg);animation:rise .9s .35s cubic-bezier(.2,.8,.2,1) both}
-.tag{position:absolute;left:-26px;bottom:44px;max-width:190px;padding:8px 10px;background:var(--paper);color:var(--paper-ink);font-size:.74rem;line-height:1.3;border-radius:3px;
+.tag{position:relative;max-width:300px;margin:0;padding:8px 12px;background:var(--paper);color:var(--paper-ink);font-size:.74rem;line-height:1.3;border-radius:3px;
   transform:rotate(-4deg);box-shadow:0 12px 24px -12px rgba(0,0,0,.8)}
 .tag b{display:block;font:400 .66rem/1.2 var(--font-display);letter-spacing:.04em;margin-bottom:3px}
 
@@ -179,7 +184,7 @@ main p a:hover{color:var(--after);text-decoration-color:var(--after)}
 .receipts .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
 .rc{padding:6px 24px;border-left:2px dashed rgba(42,33,64,.25)}
 .rc:first-child{border-left:0;padding-left:0}
-.rc .n{display:block;font-family:var(--font-data);font-size:clamp(2rem,3.6vw,2.9rem);line-height:1;letter-spacing:-.03em}
+.rc .n{display:block;font-family:var(--font-display);font-size:clamp(2rem,3.6vw,2.9rem);line-height:1;letter-spacing:0}
 .rc .n small{font-size:.45em;letter-spacing:0;margin-left:4px}
 .rc .what{display:block;margin-top:10px;font-family:var(--font-display);font-size:.8rem;letter-spacing:.04em;line-height:1.25}
 .rc .src{display:block;margin-top:8px;font-size:.8rem;color:var(--paper-muted)}
@@ -234,6 +239,7 @@ h2.sign{font-size:clamp(1.7rem,3.3vw,2.75rem);margin-top:14px}
 /* b-roll figure */
 .broll{margin:96px auto 0;max-width:980px}
 .broll figure{margin:0;position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--rule);box-shadow:0 40px 100px -40px rgba(0,0,0,.9),0 0 120px -40px rgba(255,181,71,.25)}
+.chip-on{position:absolute;left:14px;top:14px;z-index:2;background:var(--paper);color:var(--paper-ink);font:400 .7rem/1 var(--font-display);letter-spacing:.06em;padding:6px 9px;border-radius:3px}
 .broll video{width:100%;height:auto;aspect-ratio:880/550;background:var(--bg-lift)}
 .broll figcaption{margin-top:14px;font-size:.88rem;color:var(--muted);max-width:80ch}
 
@@ -254,6 +260,23 @@ h2.sign{font-size:clamp(1.7rem,3.3vw,2.75rem);margin-top:14px}
 .says{margin-top:auto;padding:12px 14px;border-radius:10px;background:#140f26;border:1px dashed var(--rule);font-size:.92rem;line-height:1.4;color:var(--ink)}
 .says i{color:var(--muted)}
 .says .sign{font-size:.82rem}
+.rd-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;margin-top:52px;align-items:start}
+.postcard{margin:0}
+.pc-label{font:400 .72rem/1.3 var(--font-display);letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+.pc{background:var(--bg);border:1px solid var(--rule);border-radius:16px;padding:20px 22px;box-shadow:0 30px 70px -40px rgba(0,0,0,.9)}
+.pc-head{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted)}
+.pc-title{margin-top:10px;font-size:1.3rem;font-weight:700;line-height:1.3;color:var(--ink)}
+.pc-flair{display:inline-block;margin-top:10px;font:400 .72rem/1 var(--font-display);letter-spacing:.05em;color:var(--paper-ink);background:var(--before);padding:5px 8px;border-radius:999px}
+.pc-c{margin-top:16px;padding:12px 0 0 14px;border-top:1px solid var(--rule);border-left:2px solid var(--rule)}
+.pc-c p{font-size:.98rem;color:#e3d6bc}
+.pc-who{font-weight:700;color:var(--ink)!important;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pc-tag{font:400 .6rem/1 var(--font-display);letter-spacing:.06em;background:var(--rule);color:var(--ink);padding:3px 5px;border-radius:3px}
+.pc-uf{font-weight:400;font-size:.82rem;color:var(--after);border:1px solid rgba(255,181,71,.5);border-radius:999px;padding:2px 8px}
+.pc-note{margin-top:14px;font-size:.88rem;color:var(--muted);max-width:62ch}
+.prims{list-style:none;margin:0;padding:0}
+.prims li{padding:16px 0;border-top:1px solid var(--rule)}
+.prims li:first-child{border-top:0;padding-top:30px}
+.prims p{margin-top:8px;color:#ddd0b6;font-size:.98rem}
 .scout{margin-top:48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
 .scout h3{font-family:var(--font-display);font-size:clamp(1.3rem,2.3vw,1.8rem);line-height:1.08;text-transform:uppercase}
 .scout p{margin-top:12px;color:#ddd0b6;max-width:50ch}
@@ -285,7 +308,7 @@ h2.sign{font-size:clamp(1.7rem,3.3vw,2.75rem);margin-top:14px}
 .steps span{display:block;margin-top:3px;font-size:.98rem;color:#3d3352}
 .honest{margin-top:8px}
 .honest h3{font-family:var(--font-display);font-size:1.15rem;letter-spacing:.02em}
-.honest blockquote{margin:22px 0 0;padding:0 0 0 18px;border-left:4px solid var(--steal-on-paper);font-size:1.06rem;line-height:1.5}
+.honest blockquote{margin:24px 0 0;padding:0 0 0 18px;border-left:4px solid var(--steal-on-paper);font-size:1.16rem;line-height:1.5}
 .honest cite{display:block;margin-top:6px;font-style:normal;font-size:.8rem;color:var(--paper-muted);font-family:var(--font-display);letter-spacing:.05em}
 
 /* the port */
@@ -331,7 +354,7 @@ footer a:hover{color:var(--ink)}
 
 /* responsive */
 @media (max-width:980px){
-  .hero-grid,.moment,.moment.flip,.fair,.scout,.arch{grid-template-columns:1fr}
+  .hero-grid,.moment,.moment.flip,.fair,.scout,.arch,.rd-grid{grid-template-columns:1fr}
   .moment.flip .m-media{order:0}
   .hero .phone{transform:none;margin-top:10px}
   .receipts .wrap{grid-template-columns:repeat(2,1fr);row-gap:26px}
@@ -352,7 +375,6 @@ footer a:hover{color:var(--ink)}
   .bento{grid-template-columns:1fr}
   .card.w4{grid-column:span 1}
   .board-wrap{grid-template-columns:repeat(2,1fr)}
-  .tag{left:auto;right:-6px;bottom:-14px}
   .big-delta{gap:12px}
   .tape li{grid-template-columns:78px 1fr}
   .moment{margin-top:64px;gap:36px}
@@ -397,20 +419,20 @@ footer a:hover{color:var(--ink)}
     <div>
       <p class="eyebrow">SEMALAM · INDONESIAN FOR “LAST NIGHT” · A DAILY GAME FOR REDDIT</p>
       <h1 id="h1">Last night remembers <span class="lit">who robbed you.</span> Tonight, you answer.</h1>
-      <p class="sub">Seal up to <b>three</b> rules before bed. At <b>08:00 UTC</b> Reddit’s scheduler plays every stall in the subreddit for <b>300 turns</b>. Over breakfast, watch the replay: who robbed you, on which turn, with u/names lettered on the awnings.</p>
+      <p class="sub">Seal up to <b>three</b> rules before bed. At <b>08:00 UTC</b> Reddit’s scheduler plays every stall in the subreddit for <b>300 turns</b>. Over breakfast, watch the replay: who robbed you, on which turn, with each redditor’s u/name on their awning.</p>
       <div class="ctas">
-        <a class="ticket-btn" href="https://developers.reddit.com/apps/semalam-market" data-cta="play">OPEN THE APP ON REDDIT
+        <a class="ticket-btn" href="https://developers.reddit.com/apps/semalam-market" data-cta="play">VIEW THE APP LISTING
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
         <a class="ghost-btn" href="/deck/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>PITCH DECK</a>
         <a class="ghost-btn" href="https://github.com/edycutjong/nightmarket"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>READ THE CODE</a>
       </div>
-      <p class="proof"><span>Devvit Web app, unpublished as the event asks</span><span>30 house stalls every night</span><span>MIT licensed</span><span class="warn">declared port of Semalam</span></p>
+      <p class="proof"><span>Devvit Web app, unpublished as the event asks</span><span>30 house stalls every night</span><span>MIT licensed</span><span class="warn">declared port of Semalam</span><span class="warn">live post not yet walked end to end on Reddit</span></p>
     </div>
     <div class="m-media">
       <div class="phone">
-        <img src="/media/breakfast.webp" width="780" height="1500" alt="The game's breakfast screen on a phone: the lamp row replay at turn 300, a verdict line saying house stall Kerak Telor took 12 coins from you in 6 thefts, and a paper ticket stamped SETTLED, number 9 of 31." fetchpriority="high">
-        <p class="tag"><b>DEMO NIGHT</b>30 house stalls + you. The built app on a local preview, not filmed inside Reddit.</p>
+        <img src="/media/breakfast.webp" width="780" height="1330" alt="The game's breakfast screen on a phone: the lamp row replay at turn 300, a verdict line saying house stall Kerak Telor took 12 coins from you in 6 thefts, and a paper ticket stamped SETTLED, number 9 of 31." fetchpriority="high">
       </div>
+      <p class="tag"><b>DEMO NIGHT</b>30 house stalls + you. The built app on a local preview, not filmed inside Reddit.</p>
     </div>
   </div>
 </section>
@@ -418,7 +440,7 @@ footer a:hover{color:var(--ink)}
 <section class="receipts" aria-label="Receipts">
   <div class="wrap">
     <div class="rc"><span class="n" data-count="300">300</span><span class="what">turns in every night</span><span class="src">every sealed stall, every close</span></div>
-    <div class="rc"><span class="n" data-count="52">52</span><span class="what">one-rule changes tried</span><span class="src">on one real practice night · evidence/demo-video-night.json</span></div>
+    <div class="rc"><span class="n" data-count="52">52</span><span class="what">one-rule changes tried</span><span class="src">on one recorded practice night · evidence/demo-video-night.json</span></div>
     <div class="rc"><span class="n" data-count="150">150</span><span class="what">tests passing</span><span class="src">33 carried over from Semalam · npm test</span></div>
     <div class="rc"><span class="n" data-count="16.53" data-dec="2">16.53<small>ms</small></span><span class="what">p50 for a 230-stall night</span><span class="src">Apple M1 Max · evidence/bench-engine.json</span></div>
   </div>
@@ -433,7 +455,7 @@ footer a:hover{color:var(--ink)}
     <div class="moment">
       <div class="m-media"><div class="phone"><img src="/media/practice.webp" width="780" height="1480" loading="lazy" alt="A practice result on a phone: Pickpocket ranked 20 of 31 on Night 0's real market, robbed 36 times by house stall Kerak Telor, and below it a what-if card: drop the rule ‘if neighbour is richer then STEAL’, number 20 becomes number 6."></div></div>
       <div class="m-copy">
-        <p class="clock">23:40 · the first minute</p>
+        <p class="clock">Bedtime · the first minute</p>
         <h3>One rule different. Same night.</h3>
         <p>Pick one of four tickets (Haggler, Steady Hand, Pickpocket, Tit for Tat) and a practice night runs on your device against last night’s real field. Then the game tries every legal one-rule change to your stall and offers the best one if it beats your rank.</p>
         <div class="big-delta" aria-label="rank 20 becomes rank 6"><span class="from">#20</span><span class="arrow">→</span><span class="to">#6</span></div>
@@ -451,7 +473,7 @@ footer a:hover{color:var(--ink)}
             <li><b>PRACTICE</b><span>Pickpocket on Night 0’s real market · <span class="num">#20</span> of <span class="num">31</span></span></li>
             <li><b>WHAT-IF</b><span>drop “if neighbour is richer → STEAL” · <span class="num">#20 → #6</span></span></li>
             <li><b>SEAL</b><span>Night <span class="num">1</span> · rules hidden until the close</span></li>
-            <li><b>08:00 UTC</b><span>settle · <span class="num">31</span> stalls (<span class="num">1</span> redditor + <span class="num">30</span> house) · <span class="num">300</span> turns · <span class="num">3 ms</span> on the dev machine</span></li>
+            <li><b>THE CLOSE</b><span>preview settle, the stand-in for the 08:00 UTC job · <span class="num">31</span> stalls (<span class="num">1</span> redditor + <span class="num">30</span> house) · <span class="num">300</span> turns · <span class="num">3 ms</span> on the dev machine</span></li>
             <li><b>HASH</b><span class="hash">0x32760ae690f72665b780ab8b018507eb7180658cbe56ef6aa8332b43fa786aa1</span></li>
             <li><b>BREAKFAST</b><span><span class="robbed">ROBBED YOU 6×</span> house stall Kerak Telor · <span class="num">12c</span> taken · worst at turn <span class="num">2</span></span></li>
             <li><b>RESULT</b><span><span class="stampline">SETTLED · #9 OF 31</span></span></li>
@@ -462,22 +484,23 @@ footer a:hover{color:var(--ink)}
       <div class="m-copy">
         <p class="clock">08:00 UTC · the close</p>
         <h3>Sealed rules play while you sleep.</h3>
-        <p>Sealed rules stay hidden until the close. Then Reddit’s scheduler runs one 300-turn night with every sealed or kept stall in the subreddit, pairing each with a neighbour every turn. 30 labelled house stalls join in, so the market is never empty, and a new post goes up for the next night.</p>
+        <p>Sealed rules stay hidden until the close. Then, at 08:00 UTC (midnight in California), Reddit’s scheduler runs one 300-turn night with every sealed or kept stall in the subreddit, pairing each with a neighbour every turn. 30 labelled house stalls join in, so the market is never empty, and a new post goes up for the next night.</p>
       </div>
     </div>
 
     <div class="moment">
       <div class="m-media"><div class="phone"><img src="/media/opener.webp" width="780" height="1230" loading="lazy" alt="The post's opening screen on a phone: a lamp row replaying last night, a caption ‘Ring Toss robbed Moon Cakes, turn 191’, and a paper button: pick a ticket."></div></div>
       <div class="m-copy">
-        <p class="clock">07:00 · breakfast</p>
+        <p class="clock">Breakfast</p>
         <h3>First, the damage.</h3>
         <p>Every post opens on last night’s replay, not a menu: who robbed you, how many times, your worst turn, and where your stall finished. If a redditor robbed you, the verdict names them before any house stall.</p>
-        <div class="street-still"><img src="/media/street.webp" width="780" height="334" loading="lazy" alt="The street list under the replay: 31 stalls, with house stalls Siomay, Jamu Lady, Bakso Cart and Es Cendol ranked 1 to 4 with their coin totals."></div>
+        <div class="street-still"><img src="/media/street.webp" width="780" height="334" loading="lazy" alt="The street list under the replay: a 31-stall street headed by house stalls Siomay and Jamu Lady, each awning with its rank and coins."></div>
       </div>
     </div>
 
     <div class="broll">
       <figure>
+        <span class="chip-on">ANOTHER NIGHT · EARLIER BUILD</span>
         <video src="/media/broll.mp4" poster="/media/broll-poster.webp" width="880" height="550" muted loop playsinline preload="none" data-auto aria-label="One loop of a night in the built app: pick a ticket, practice, seal, the nightly settle, and the breakfast verdict: Kerak Telor robbed you 38 times."></video>
       </figure>
       <figcaption>A different take from the demo night above (#24 of 31, robbed 38×): the built webview on a local preview at 1×, on an earlier build with two older button labels.</figcaption>
@@ -491,46 +514,25 @@ footer a:hover{color:var(--ink)}
     <h2 id="reddit-h" class="sign">Hold the lantern. <span class="lit">Make the title.</span></h2>
     <p class="lede">The night’s best redditor stall holds the lantern and its u/name goes in tomorrow’s post title. No brand colours, no mascot: Reddit shows up as people.</p>
 
-    <div class="bento">
-      <article class="card w4">
-        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9h22M8 9v18h18V9M12 5v6M22 5v6"/><path d="M13 19l3 3 6-6"/></svg>
-        <span class="chip">scheduler · cron 0 8 * * *</span>
-        <h3>The close runs itself</h3>
-        <p>At 08:00 UTC the app settles the night; a 15-minute catch-up settles any night that is overdue. Mods get “open today now”, which never settles early.</p>
-      </article>
-      <article class="card w2">
-        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 4c-4 0-6 3-6 6h12c0-3-2-6-6-6zM11 10v8c0 4 2.5 7 6 7s6-3 6-7v-8"/><path d="M14 29h6"/></svg>
-        <span class="chip">user flair</span>
-        <h3>Your streak, by your name</h3>
-        <p class="says">🏮 <i>n</i> nights · #<i>rank</i></p>
-      </article>
-      <article class="card w3">
-        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="6" width="24" height="22" rx="3"/><path d="M5 12h24M10 17h14M10 22h9"/></svg>
-        <span class="chip">submitCustomPost</span>
-        <h3>A new post every night</h3>
-        <p>Each title names the market and whoever held the lantern.</p>
-        <p class="says">Night <i>n</i> · u/<i>name</i> held the lantern · payday market</p>
-      </article>
-      <article class="card w3">
-        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 29V5M8 6h16l-4 5 4 5H8"/></svg>
-        <span class="chip">setPostFlair</span>
-        <h3>The post counts tonight’s seals</h3>
-        <p>Updated as redditors seal, at most once a minute.</p>
-        <p class="says"><span class="sign">NIGHT <i>n</i> · <i>k</i> SEALED</span></p>
-      </article>
-      <article class="card w4">
-        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7h24v15H14l-6 5v-5H5z"/></svg>
-        <span class="chip">comment · runAs: "APP"</span>
-        <h3>The app reports every settle</h3>
-        <p>A settle comment lands on each settled night’s post, from the app account (the app stays unpublished). Your result is a line you copy into your own comment.</p>
-        <p class="says">Night <i>n</i> settled (payday market) · <i>r</i> redditors + 30 house · u/<i>name</i> held the lantern · the replay is in the post</p>
-      </article>
-      <article class="card w2">
-        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 26h26M7 26V14M13 26V9M19 26V16M25 26V11"/></svg>
-        <span class="chip">redis · bitfield</span>
-        <h3>One bit per close day</h3>
-        <p>Seals, fields, results and each player’s streak live in Redis day keys.</p>
-      </article>
+    <div class="rd-grid">
+      <figure class="postcard">
+        <figcaption class="pc-label">THE MORNING AFTER THE DEMO NIGHT, IN THE APP’S OWN FORMATS</figcaption>
+        <div class="pc">
+          <p class="pc-head"><img src="/icon.svg" alt="" width="22" height="22">new post · created by the app at the close</p>
+          <p class="pc-title">Night 2 · u/you held the lantern · quiet night market</p>
+          <p class="pc-flair">NIGHT 2 · 0 SEALED</p>
+          <div class="pc-c"><p class="pc-who">app account <span class="pc-tag">APP</span></p><p>Night 1 settled (lantern sale market) · 1 redditor + 30 house · u/you held the lantern · the replay is in the post</p></div>
+          <div class="pc-c"><p class="pc-who">u/you <span class="pc-uf">🏮 1 night · #9</span></p><p>🏮 finished #9 of 31 on Night 1 · robbed 6× by HOUSE · Kerak Telor · Pickpocket + if robbed (last 4 turns) → GUARD</p></div>
+        </div>
+        <p class="pc-note">Filled in from <code>postTitle</code>, the post flair line, the settle comment, <code>userFlairText</code> and COPY MY RESULT with the demo night’s values. That night’s only redditor was the preview viewer, u/you, so u/you held the lantern. Not a screenshot of Reddit.</p>
+      </figure>
+      <ul class="prims">
+        <li><span class="chip">scheduler · cron 0 8 * * *</span><p>The close runs itself; a 15-minute catch-up settles any overdue night. Mods get “open today now”, which never settles early.</p></li>
+        <li><span class="chip">submitCustomPost</span><p>A new post every night. From Night 2 its title names the lantern holder.</p></li>
+        <li><span class="chip">setPostFlair · setUserFlair</span><p>The post counts tonight’s seals (at most once a minute); your streak sits in your user flair.</p></li>
+        <li><span class="chip">comment · runAs: "APP"</span><p>The scheduler job posts the settle comment from the app account. Your result is a line you paste as your own comment.</p></li>
+        <li><span class="chip">redis · bitfield</span><p>Seals, fields, results, and one bit per close day for each player’s streak.</p></li>
+      </ul>
     </div>
 
     <div class="scout">
@@ -538,7 +540,7 @@ footer a:hover{color:var(--ink)}
         <h3>Last night’s street is tonight’s scouting.</h3>
         <p>Tap any stall from a closed night to read its rules. New or changed rules stay hidden until the close, so you scout the past and guess the present.</p>
       </div>
-      <p class="note">The lines above are the app’s own formats (<code>src/server/market.ts</code>, <code>loop.ts</code>). No night with real redditors has been recorded yet, so none is shown.</p>
+      <p class="note">No night with real redditors has been recorded yet; the only u/name on this page is the preview viewer’s.</p>
     </div>
   </div>
 </section>
@@ -584,7 +586,7 @@ footer a:hover{color:var(--ink)}
 <section id="port" class="sec" aria-labelledby="port-h">
   <div class="wrap">
     <h2 id="port-h" class="sign">No chain. No model. <span class="lit">Same engine.</span></h2>
-    <p class="lede">Semalam, the same author’s nightly strategy game from World Is Flat Build, ran on a blockchain and an LLM. Reddit already had what it needed: a scheduler to close the night, usernames to letter the awnings, and a feed for the morning post.</p>
+    <p class="lede">Semalam, the same author’s nightly strategy game from the World Is Flat hackathon, ran on a blockchain and an LLM. Reddit already had what it needed: a scheduler to close the night, usernames to letter the awnings, and a feed for the morning post.</p>
     <div class="port-grid">
       <div class="col kept"><h3>KEPT</h3><ul><li>The engine (sim + policy), byte-identical except import paths</li><li>The 30 house stalls and their hash</li><li>33 of Semalam’s tests, unchanged except imports</li><li>The look: palette and three fonts</li></ul></div>
       <div class="col gone"><h3>LEFT BEHIND</h3><ul><li>Solidity commit/reveal contracts</li><li>The drand beacon</li><li>The token, wallet and relay</li><li>The LLM that compiled free-text orders</li></ul></div>
@@ -617,9 +619,9 @@ footer a:hover{color:var(--ink)}
   <div class="wrap">
     <div class="mini-lamps" aria-hidden="true"><span class="lamp"><i></i></span><span class="lamp"><i></i></span><span class="lamp"><i></i></span><span class="lamp"><i></i></span><span class="lamp"><i></i></span></div>
     <h2 id="final-h" class="sign">Seal a stall <span class="lit">before the close.</span></h2>
-    <p>Pick one of four tickets, keep it to three rules, and seal. The night closes at 08:00 UTC and the next post carries your replay.</p>
+    <p>Pick one of four tickets, keep up to three rules, and seal. The night closes at 08:00 UTC and the next post carries your replay.</p>
     <div class="ctas">
-      <a class="ticket-btn" href="https://developers.reddit.com/apps/semalam-market" data-cta="play">OPEN THE APP ON REDDIT
+      <a class="ticket-btn" href="https://developers.reddit.com/apps/semalam-market" data-cta="play">VIEW THE APP LISTING
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
       <a class="ghost-btn" href="/deck/">PITCH DECK</a>
       <a class="ghost-btn" href="https://github.com/edycutjong/nightmarket">READ THE CODE</a>
