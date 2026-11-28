@@ -21,3 +21,6 @@ dist-site/
 
 # Lighthouse
 .lighthouseci/
+
+# upload-reddit.mjs safety copy while README.reddit.md is swapped in
+.README.github.md.bak
