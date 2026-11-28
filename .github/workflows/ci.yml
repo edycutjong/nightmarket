@@ -1,0 +1,214 @@
+name: CI/CD Pipeline
+
+# Six stages. Stage 1 and Stage 2 run in parallel; Stage 3 builds once; Stage 4 (E2E) and Stage 5 (Lighthouse) run on
+# that build; Stage 6 is an upload-readiness gate. Nothing here uploads or publishes the Devvit app (that stays a
+# deliberate `npm run upload` by the developer), and the landing page deploys from pages.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── STAGE 1: Code Quality (parallel with Stage 2) ─────────
+  quality:
+    name: "Stage 1 · Code Quality (Node ${{ matrix.node-version }})"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Full matrix on main push, one Node on PRs
+        node-version: ${{ github.event_name == 'push' && fromJSON('[22, 24]') || fromJSON('[22]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Type check (server + client)
+        run: npm run typecheck
+      - name: Unit, property and route tests with coverage
+        run: npm run test:coverage
+      - name: Upload coverage report
+        if: matrix.node-version == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 7
+
+  # ── STAGE 2: Security Gate (parallel with Stage 1) ────────
+  secret-scan:
+    name: "Stage 2 · Secret Scanning"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history
+      - name: TruffleHog (verified secrets only)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --only-verified
+
+  dependency-audit:
+    name: "Stage 2 · Dependency Audit"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: npm audit, shipped dependencies (blocking, high + critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm audit, all dependencies incl. dev tooling (advisory)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+      - name: License compliance (no GPL-3.0 / AGPL-3.0 in shipped dependencies)
+        run: npx --yes license-checker@25.0.1 --production --failOn "GPL-3.0;AGPL-3.0" --summary
+
+  # ── STAGE 3: Build Verification ───────────────────────────
+  build:
+    name: "Stage 3 · Build Verification"
+    needs: [quality, secret-scan, dependency-audit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Devvit app build (webview + server)
+        run: npm run build
+      - name: Landing page + deck build
+        run: npm run site:build
+      - name: Webview bundle budget
+        run: |
+          # Baseline 2,744 KB measured on 2026-11-28 (JS, CSS, HTML and self-hosted fonts in dist/client).
+          SIZE=$(du -sk dist/client | cut -f1)
+          echo "📦 dist/client: ${SIZE} KB (warn > 3293 KB = +20%, fail > 4116 KB = +50%)"
+          if [ "$SIZE" -gt 4116 ]; then echo "::error::webview bundle ${SIZE} KB exceeds the 4116 KB budget"; exit 1;
+          elif [ "$SIZE" -gt 3293 ]; then echo "::warning::webview bundle ${SIZE} KB exceeds the 3293 KB warning line";
+          else echo "✅ within budget"; fi
+          echo "server bundle: $(du -sk dist/server | cut -f1) KB"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-dist
+          path: dist/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist-site/
+          retention-days: 7
+
+  # ── STAGE 4: E2E Tests ────────────────────────────────────
+  e2e:
+    name: "Stage 4 · E2E Tests (Playwright)"
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-dist
+          path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist-site/
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E on the landing page and the local preview harness (simulated Reddit API)
+        run: npm run e2e
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  # ── STAGE 5: Performance ──────────────────────────────────
+  performance:
+    name: "Stage 5 · Performance (Lighthouse CI)"
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist-site/
+      - name: Lighthouse CI (landing page + deck)
+        run: npm run lighthouse
+        continue-on-error: true # advisory: the accessibility assertion is an error inside lhci, but a perf dip never blocks
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: .lighthouseci/
+          retention-days: 7
+
+  # ── STAGE 6: Deploy Gate (main only) ──────────────────────
+  deploy-gate:
+    name: "Stage 6 · Deploy Gate"
+    needs: [build, e2e, performance]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Use the exact build Stage 3 verified
+        uses: actions/download-artifact@v4
+        with:
+          name: app-dist
+          path: dist/
+      - name: Devvit upload readiness (schema, referenced files, routed endpoints, CLI/runtime versions)
+        run: npm run devvit:ready
+      - name: Summary
+        run: |
+          {
+            echo "### 🚀 Ready for \`npm run upload\`"
+            echo ""
+            echo "| Stage | Gate |"
+            echo "|---|---|"
+            echo "| 1 · Code Quality | ESLint, tsc, vitest + coverage |"
+            echo "| 2 · Security | TruffleHog, npm audit, license check |"
+            echo "| 3 · Build | Devvit build, site build, bundle budget |"
+            echo "| 4 · E2E | Playwright: landing page + local preview harness |"
+            echo "| 5 · Performance | Lighthouse CI (advisory) |"
+            echo "| 6 · Deploy Gate | devvit.json schema + files + endpoints + versions |"
+            echo ""
+            echo "The app is uploaded by hand (\`npm run upload\`), never published from CI."
+          } >> "$GITHUB_STEP_SUMMARY"

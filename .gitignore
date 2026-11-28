@@ -9,3 +9,15 @@ coverage/
 .devvit/
 *.log
 dist-site/
+
+# Environment template is committed
+!.env.example
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Lighthouse
+.lighthouseci/
