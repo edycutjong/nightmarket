@@ -11,5 +11,8 @@
   "include": [
     "src/client",
     "src/shared"
+  ],
+  "exclude": [
+    "src/**/__tests__/**"
   ]
 }
