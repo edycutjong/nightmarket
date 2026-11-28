@@ -11,7 +11,9 @@
     "test": "vitest run",
     "bench": "tsx scripts/bench.ts",
     "tune": "tsx scripts/tune.ts",
-    "ci": "npm run typecheck && npm test && npm run build"
+    "ci": "npm run typecheck && npm test && npm run build",
+    "site:build": "vite build --config site/vite.config.mjs",
+    "site:preview": "vite preview --config site/vite.config.mjs"
   },
   "license": "MIT",
   "dependencies": {

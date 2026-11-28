@@ -1,0 +1,47 @@
+# Deploys the landing page + deck (site/) to GitHub Pages at https://nightmarket.edycu.dev/.
+# Staged, not live: it runs only by hand (Actions → "pages" → Run workflow) or on push once the repo variable
+# PAGES_ENABLED is "true". Before that: repo public, Settings → Pages → Source "GitHub Actions", custom domain
+# nightmarket.edycu.dev (DNS: CNAME nightmarket → edycutjong.github.io). No CNAME file is needed for Actions deploys.
+name: pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.PAGES_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run site:build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

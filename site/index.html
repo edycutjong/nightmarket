@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semalam: Night Market · Seal your rules at bedtime. By breakfast, you know who robbed you.</title>
+<meta name="description" content="A daily strategy game for Reddit. Seal up to three rules for your night-market stall; at 08:00 UTC every stall plays 300 turns. Breakfast: who robbed you?">
+<link rel="canonical" href="https://nightmarket.edycu.dev/">
+<meta name="theme-color" content="#1B1530">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Semalam: Night Market">
+<meta property="og:url" content="https://nightmarket.edycu.dev/">
+<meta property="og:title" content="Semalam: Night Market · a daily strategy game for Reddit">
+<meta property="og:description" content="Seal your rules at bedtime. By breakfast, you know who robbed you.">
+<meta property="og:image" content="https://nightmarket.edycu.dev/og-image.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Semalam: Night Market, 300 turns while you sleep: a string of lamps over named awnings, and a stall ticket re-stamped from SEALED, night 1 to SETTLED, 4th of 31.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Semalam: Night Market · a daily strategy game for Reddit">
+<meta name="twitter:description" content="Seal your rules at bedtime. By breakfast, you know who robbed you.">
+<meta name="twitter:image" content="https://nightmarket.edycu.dev/og-image.png?v=1">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Bungee";src:url("/fonts/bungee-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible";src:url("/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url("/fonts/martian-mono-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+
+/* specs/design.md §4, verbatim; P4 derived tokens below it (design.md §7) */
+:root {
+  --bg:      #1B1530;
+  --bg-lift: #241C3E;
+  --ink:     #F7E9CC;
+  --muted:   #A89C8A;
+  --before:  #7C8CC4;  /* state: sealed */
+  --after:   #FFB547;  /* state: settled */
+  --rule:    #3A2F55;
+  --paper:      #F7E9CC;
+  --paper-ink:  #2A2140;
+  --act-gather: #8FCB6B;
+  --act-guard:  #7C8CC4;
+  --act-share:  #F2D16B;
+  --act-steal:  #E2543B;
+  --font-display: "Bungee", "Arial Black", sans-serif;
+  --font-body:    "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+  --font-data:    "Martian Mono", ui-monospace, monospace;  /* ONLY coin counts, turn numbers, the seed / result-hash footer */
+  --steal-on-paper: #a8321f;
+  --canvas-seam: #64586f;
+  --house-lift: #2b2440;
+  --paper-muted: #5E5270; /* 5.99:1 on --paper */
+  --wrap: 1180px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 var(--font-body);-webkit-font-smoothing:antialiased}
+::selection{background:var(--after);color:var(--paper-ink)}
+html{scrollbar-color:var(--rule) var(--bg)}
+a{color:inherit}
+img,video{display:block;max-width:100%;height:auto}
+:focus-visible{outline:3px solid var(--after);outline-offset:3px;border-radius:4px}
+.wrap{width:min(var(--wrap),100% - 40px);margin-inline:auto}
+.skip{position:absolute;left:12px;top:-60px;background:var(--paper);color:var(--paper-ink);padding:8px 14px;z-index:20;font-weight:700;border-radius:6px}
+.skip:focus{top:12px}
+.num{font-family:var(--font-data);font-feature-settings:"tnum";font-size:.86em;letter-spacing:-.01em}
+code{font-family:var(--font-body);font-weight:700;font-size:.95em;color:var(--ink)}
+.sign{font-family:var(--font-display);letter-spacing:.01em;line-height:1.05;text-transform:uppercase}
+.label{font-family:var(--font-display);font-size:.78rem;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.lit{color:var(--after);text-shadow:0 0 22px rgba(255,181,71,.45),0 0 2px rgba(255,181,71,.6)}
+h1,h2,h3{margin:0;font-weight:400}
+p{margin:0}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:10;background:rgba(27,21,48,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--font-display);font-size:.95rem;white-space:nowrap}
+.brand img{width:30px;height:30px}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{text-decoration:none;color:var(--muted);font-size:.95rem;padding:8px 10px;border-radius:6px;transition:color .2s,background-color .2s}
+.nav a:hover{color:var(--ink);background:var(--bg-lift)}
+@media (max-width:860px){.nav{display:none}.top .wrap{justify-content:space-between}}
+
+/* ---------- paper-ticket CTA (design.md §7: primary CTAs are paper tickets, not amber buttons) ---------- */
+.ticket-btn{--notch:7px;position:relative;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:14px 24px 14px 30px;
+  background:var(--paper);color:var(--paper-ink);text-decoration:none;font-family:var(--font-display);font-size:.95rem;letter-spacing:.02em;
+  -webkit-mask:radial-gradient(circle var(--notch) at 0 50%,#0000 98%,#000) ;mask:radial-gradient(circle var(--notch) at 0 50%,#0000 98%,#000);
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.6);transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .2s}
+.ticket-btn::before{content:"";position:absolute;left:16px;top:10px;bottom:10px;border-left:2px dashed rgba(42,33,64,.35)}
+.ticket-btn:hover{transform:translateY(-2px) rotate(-1deg);background:#fff3da}
+.ticket-btn:active{transform:translateY(0) rotate(0)}
+.ghost-btn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:12px 20px;border:1.5px solid var(--rule);border-radius:10px;text-decoration:none;
+  font-family:var(--font-display);font-size:.85rem;letter-spacing:.03em;color:var(--ink);transition:border-color .2s,background-color .2s,transform .2s}
+.ghost-btn:hover{border-color:var(--before);background:var(--bg-lift);transform:translateY(-2px)}
+.ghost-btn svg,.ticket-btn svg{width:18px;height:18px;flex:none}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;isolation:isolate;padding-bottom:84px;
+  background:
+    radial-gradient(60% 50% at 30% 8%,rgba(255,181,71,.13),transparent 70%),
+    radial-gradient(40% 40% at 85% 30%,rgba(124,140,196,.10),transparent 70%),
+    repeating-linear-gradient(90deg,rgba(247,233,204,.018) 0 64px,transparent 64px 128px),
+    var(--bg)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.97 0 0 0 0 0.91 0 0 0 0 0.8 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* the street: one lamp + one awning per stall, strung edge to edge (design.md §5) */
+.street{position:relative;display:flex;gap:6px;list-style:none;margin:0;padding:0 0 0 max(20px,calc((100% - var(--wrap))/2));height:206px}
+.street::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:linear-gradient(90deg,transparent,#4a3e66 6%,#4a3e66 94%,transparent)}
+.stall{position:relative;flex:none;width:118px;display:flex;flex-direction:column;align-items:center}
+.cord{width:1.5px;height:16px;background:#4a3e66;margin-top:10px}
+.lamp{position:relative;width:20px;height:30px}
+.lamp::before{content:"";position:absolute;left:5px;right:5px;top:0;height:5px;border-radius:2px 2px 0 0;background:#4a3e66}
+.lamp i{position:absolute;left:1px;top:5px;width:18px;height:20px;border-radius:46% 46% 40% 40%;
+  background:radial-gradient(circle at 50% 38%,#fff7e0 0 18%,var(--after) 46%,#b8700f 100%);
+  box-shadow:0 0 18px 6px rgba(255,181,71,.38),0 0 60px 18px rgba(255,181,71,.12);
+  animation:light .6s calc(var(--i) * 90ms + 250ms) both}
+.lamp::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:5px;border-radius:0 0 3px 3px;background:#4a3e66}
+@keyframes light{from{background:#3a2f55;box-shadow:none}}
+.stall.robber .lamp i{animation:light .6s calc(var(--i) * 90ms + 250ms) both,rob .68s 2.4s 2 ease-in-out}
+@keyframes rob{50%{background:radial-gradient(circle at 50% 38%,#ffd9cf 0 16%,var(--act-steal) 50%,#8f2412 100%);box-shadow:0 0 22px 8px rgba(226,84,59,.55),0 0 70px 20px rgba(226,84,59,.2)}}
+.stall.you .lamp i{box-shadow:0 0 22px 9px rgba(255,181,71,.55),0 0 80px 26px rgba(255,181,71,.18)}
+.awning{margin-top:8px;width:100%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.canvas{display:block;height:22px;background:repeating-linear-gradient(90deg,var(--muted) 0 11px,var(--canvas-seam) 11px 22px);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 6px) no-repeat,radial-gradient(circle at 50% 0,#000 5.5px,#0000 6px) bottom/11px 6px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - 6px) no-repeat,radial-gradient(circle at 50% 0,#000 5.5px,#0000 6px) bottom/11px 6px repeat-x}
+.board{display:block;margin:2px 4px 0;padding:6px 6px 5px;background:var(--house-lift);border:1px solid var(--rule);border-radius:3px;text-align:center}
+.board b{display:flex;align-items:center;justify-content:center;min-height:2.3em;font:400 .66rem/1.15 var(--font-display);color:var(--ink);letter-spacing:.02em;text-wrap:balance}
+.board em{display:inline-block;margin-top:4px;font:400 .5rem/1 var(--font-display);font-style:normal;letter-spacing:.08em;color:var(--paper-ink);background:var(--muted);padding:2px 4px;border-radius:2px}
+.stall.you .canvas{background:repeating-linear-gradient(90deg,var(--after) 0 11px,var(--ink) 11px 22px)}
+.stall.you .board{background:var(--bg-lift);border-color:var(--after);box-shadow:0 0 0 1px var(--after) inset}
+.stall.you .board b{color:var(--after);font-size:.8rem}
+.drop{position:absolute;top:120px;left:50%;width:156px;margin-left:-78px;padding:17px 10px 9px;background:var(--paper);color:var(--paper-ink);border-radius:3px;
+  transform-origin:50% -24px;animation:drop .9s 1.5s cubic-bezier(.3,1.4,.5,1) both;box-shadow:0 14px 24px -10px rgba(0,0,0,.7)}
+.drop::before{content:"";position:absolute;left:50%;top:-16px;height:24px;border-left:1.5px solid #4a3e66;z-index:1}
+.drop::after{content:"";position:absolute;left:50%;top:5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+@keyframes drop{from{transform:translateY(-30px) rotate(-8deg);opacity:0}}
+.stamp{position:relative;display:block;height:22px}
+.stamp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 .7rem/1 var(--font-display);letter-spacing:.03em;border-radius:2px;color:var(--paper-ink)}
+.stamp .sealed{background:var(--before);animation:fadeout .3s 3.3s both}
+.stamp .settled{background:var(--after);animation:thump .45s 3.45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes fadeout{to{opacity:0}}
+@keyframes thump{from{opacity:0;transform:scale(1.6) rotate(-6deg)}}
+.drop small{display:block;margin-top:6px;font-size:.72rem;line-height:1.25;text-align:center;color:var(--paper-ink)}
+
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:40px;align-items:center;margin-top:30px}
+.eyebrow{font-family:var(--font-display);font-size:.74rem;letter-spacing:.1em;color:var(--before);display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--before)}
+.hero h1{margin-top:18px;font-family:var(--font-display);font-size:clamp(2rem,3.9vw,3.45rem);line-height:1.05;letter-spacing:-.005em;
+  animation:rise .8s .15s cubic-bezier(.2,.8,.2,1) both}
+.hero h1 .lit{display:inline}
+.sub{margin-top:22px;max-width:56ch;font-size:1.15rem;color:#e8dcc2;animation:rise .8s .3s cubic-bezier(.2,.8,.2,1) both}
+.sub b{color:var(--ink)}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px;animation:rise .8s .45s cubic-bezier(.2,.8,.2,1) both}
+.proof{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.88rem;color:var(--muted)}
+.proof span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--act-gather);margin-right:8px;vertical-align:middle}
+.proof span.warn::before{background:var(--before)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+
+.phone{position:relative;width:min(310px,100%);margin-inline:auto;padding:9px;border-radius:36px;background:#110c22;
+  box-shadow:0 0 0 1px var(--rule),0 40px 90px -30px rgba(0,0,0,.8),0 0 120px -20px rgba(255,181,71,.22)}
+.phone img{width:100%;border-radius:27px;aspect-ratio:780/1500;object-fit:cover;object-position:top}
+.hero .phone{transform:rotate(2.2deg);animation:rise .9s .35s cubic-bezier(.2,.8,.2,1) both}
+.tag{position:absolute;left:-26px;bottom:44px;max-width:190px;padding:8px 10px;background:var(--paper);color:var(--paper-ink);font-size:.74rem;line-height:1.3;border-radius:3px;
+  transform:rotate(-4deg);box-shadow:0 12px 24px -12px rgba(0,0,0,.8)}
+.tag b{display:block;font:400 .66rem/1.2 var(--font-display);letter-spacing:.04em;margin-bottom:3px}
+
+/* ---------- receipts: a band of ticket paper ---------- */
+.receipts{position:relative;background:var(--paper);color:var(--paper-ink);padding:46px 0 42px;
+  -webkit-mask:radial-gradient(circle 6px at 8px 0,#0000 98%,#000) top left/16px 51% repeat-x,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom left/16px 51% repeat-x;
+  mask:radial-gradient(circle 6px at 8px 0,#0000 98%,#000) top left/16px 51% repeat-x,radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom left/16px 51% repeat-x}
+.receipts .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.rc{padding:6px 24px;border-left:2px dashed rgba(42,33,64,.25)}
+.rc:first-child{border-left:0;padding-left:0}
+.rc .n{display:block;font-family:var(--font-data);font-size:clamp(2rem,3.6vw,2.9rem);line-height:1;letter-spacing:-.03em}
+.rc .n small{font-size:.45em;letter-spacing:0;margin-left:4px}
+.rc .what{display:block;margin-top:10px;font-family:var(--font-display);font-size:.8rem;letter-spacing:.04em;line-height:1.25}
+.rc .src{display:block;margin-top:8px;font-size:.8rem;color:var(--paper-muted)}
+
+/* ---------- sections ---------- */
+section{position:relative}
+.sec{padding:110px 0}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:.74rem;letter-spacing:.1em;color:var(--muted)}
+.kicker .tk{color:var(--paper-ink);background:var(--after);padding:3px 7px;border-radius:2px;letter-spacing:.06em}
+h2.sign{font-size:clamp(1.7rem,3.3vw,2.75rem);margin-top:14px}
+.lede{margin-top:16px;max-width:62ch;font-size:1.12rem;color:#e3d6bc}
+
+/* the night: three moments */
+.moment{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:center;margin-top:84px}
+.moment.flip{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
+.moment.flip .m-media{order:2}
+.m-media{position:relative;display:flex;justify-content:center}
+.m-media .phone{width:min(290px,100%)}
+.m-media .phone img{aspect-ratio:auto}
+.clock{font-family:var(--font-display);font-size:.78rem;color:var(--after);letter-spacing:.08em;text-transform:uppercase}
+.m-copy h3{font-family:var(--font-display);font-size:clamp(1.45rem,2.6vw,2.15rem);line-height:1.06;margin-top:10px;text-transform:uppercase}
+.m-copy p{margin-top:16px;max-width:52ch;color:#e3d6bc}
+.big-delta{display:flex;align-items:baseline;gap:18px;margin-top:26px;font-family:var(--font-display);font-size:clamp(3rem,7vw,5.6rem);line-height:.95}
+.big-delta .from{color:var(--muted)}
+.big-delta .arrow{font-size:.5em;color:var(--muted)}
+.big-delta .to{color:var(--after);text-shadow:0 0 40px rgba(255,181,71,.35)}
+.note{margin-top:14px;font-size:.92rem;color:var(--muted)}
+.note .num{color:var(--ink)}
+.quoteline{margin-top:22px;padding-left:16px;border-left:3px solid var(--after);font-size:1.12rem;color:var(--ink);max-width:46ch}
+
+/* receipt tape (the settle, line by line) */
+.tape{position:relative;width:min(420px,100%);background:var(--paper);color:var(--paper-ink);padding:26px 24px 30px;border-radius:2px;transform:rotate(-1.4deg);
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.85);
+  -webkit-mask:radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom left/16px 51% repeat-x,linear-gradient(#000 0 0) top/100% 50% no-repeat;
+  mask:radial-gradient(circle 6px at 8px 100%,#0000 98%,#000) bottom left/16px 51% repeat-x,linear-gradient(#000 0 0) top/100% 50% no-repeat}
+.tape h4{margin:0 0 4px;font:400 .82rem/1.2 var(--font-display);letter-spacing:.06em}
+.tape .sub2{font-size:.78rem;color:var(--paper-muted);padding-bottom:12px;border-bottom:2px dashed rgba(42,33,64,.3)}
+.tape ol{list-style:none;margin:12px 0 0;padding:0}
+.tape li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:7px 0;border-bottom:1px dotted rgba(42,33,64,.25);font-size:.88rem;line-height:1.35}
+.tape li b{font:400 .64rem/1.5 var(--font-display);letter-spacing:.05em;padding-top:2px}
+.tape li .num{font-size:.8rem}
+.tape li.hl{background:linear-gradient(90deg,rgba(255,181,71,.0),rgba(255,181,71,.0))}
+.tape .stampline{display:inline-block;margin-top:2px;padding:3px 8px;background:var(--after);font:400 .78rem/1.2 var(--font-display);letter-spacing:.03em}
+.tape .robbed{display:inline-block;padding:2px 7px;border:2px solid var(--steal-on-paper);color:var(--steal-on-paper);font:400 .72rem/1.2 var(--font-display);transform:rotate(-2deg)}
+.tape .hash{font-family:var(--font-data);font-size:.7rem;word-break:break-all;color:var(--paper-muted)}
+.tape .src{margin-top:14px;font-size:.74rem;color:var(--paper-muted)}
+.tape li{transition:opacity .35s,transform .35s}
+
+.street-still{margin-top:22px;border-radius:14px;overflow:hidden;border:1px solid var(--rule);max-width:420px}
+.street-still img{width:100%}
+
+/* b-roll figure */
+.broll{margin:96px auto 0;max-width:980px}
+.broll figure{margin:0;position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--rule);box-shadow:0 40px 100px -40px rgba(0,0,0,.9),0 0 120px -40px rgba(255,181,71,.25)}
+.broll video{width:100%;height:auto;aspect-ratio:880/550;background:var(--bg-lift)}
+.broll figcaption{margin-top:14px;font-size:.88rem;color:var(--muted);max-width:80ch}
+
+/* Reddit layer: lifted board with an awning edge */
+.reddit{background:var(--bg-lift);padding:120px 0 110px}
+.reddit::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;background:repeating-linear-gradient(90deg,var(--muted) 0 22px,var(--canvas-seam) 22px 44px);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% 10px no-repeat,radial-gradient(circle at 50% 0,#000 10.5px,#0000 11px) bottom/22px 6px repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% 10px no-repeat,radial-gradient(circle at 50% 0,#000 10.5px,#0000 11px) bottom/22px 6px repeat-x;opacity:.55}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:52px}
+.card{position:relative;background:var(--bg);border:1px solid var(--rule);border-radius:16px;padding:24px 24px 22px;display:flex;flex-direction:column;gap:12px;
+  transition:border-color .25s,transform .25s}
+.card:hover{border-color:#54487a;transform:translateY(-3px)}
+.card.w3{grid-column:span 3}.card.w2{grid-column:span 2}.card.w4{grid-column:span 4}
+.card .ic{width:34px;height:34px;color:var(--after)}
+.card h3{font-family:var(--font-display);font-size:1.05rem;line-height:1.15;text-transform:uppercase}
+.card p{color:#ddd0b6;font-size:.98rem}
+.chip{align-self:flex-start;font-family:var(--font-body);font-weight:700;font-size:.78rem;color:var(--before);border:1px solid rgba(124,140,196,.45);border-radius:999px;padding:3px 10px}
+.says{margin-top:auto;padding:12px 14px;border-radius:10px;background:#140f26;border:1px dashed var(--rule);font-size:.92rem;line-height:1.4;color:var(--ink)}
+.says i{color:var(--muted)}
+.says .sign{font-size:.82rem}
+.scout{margin-top:48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.scout h3{font-family:var(--font-display);font-size:clamp(1.3rem,2.3vw,1.8rem);line-height:1.08;text-transform:uppercase}
+.scout p{margin-top:12px;color:#ddd0b6;max-width:50ch}
+
+/* seven markets: a price board */
+.board-wrap{margin-top:46px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.mk{position:relative;padding:16px 12px 14px;border:1px solid var(--rule);border-radius:12px;background:linear-gradient(180deg,rgba(247,233,204,.04),transparent);min-height:150px;display:flex;flex-direction:column;gap:8px;transition:border-color .3s,box-shadow .3s}
+.mk .d{font-family:var(--font-display);font-size:.68rem;letter-spacing:.1em;color:var(--muted)}
+.mk h3{font-family:var(--font-display);font-size:.98rem;line-height:1.1}
+.mk p{font-size:.88rem;color:#d8cbb1;line-height:1.35}
+.mk.tonight{border-color:var(--after);box-shadow:0 0 0 1px var(--after) inset,0 0 50px -12px rgba(255,181,71,.45)}
+.mk .now{display:none;position:absolute;top:-10px;left:12px;background:var(--after);color:var(--paper-ink);font:400 .6rem/1 var(--font-display);letter-spacing:.06em;padding:4px 6px;border-radius:3px}
+.mk.tonight .now{display:block}
+.mk.tonight h3{color:var(--after)}
+.board-meta{margin-top:18px;font-size:.92rem;color:var(--muted);max-width:80ch}
+.board-meta .num{color:var(--ink)}
+
+/* fair + honest: paper band */
+.paperband{background:var(--paper);color:var(--paper-ink);padding:110px 0}
+.paperband .kicker{color:var(--paper-muted)}
+.paperband .kicker .tk{background:var(--paper-ink);color:var(--paper)}
+.paperband .lede{color:#3d3352}
+.fair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;margin-top:10px}
+.steps{list-style:none;margin:30px 0 0;padding:0;counter-reset:s}
+.steps li{position:relative;padding:14px 0 14px 54px;border-top:2px dashed rgba(42,33,64,.22)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:13px;width:34px;height:34px;display:grid;place-items:center;
+  background:var(--paper-ink);color:var(--paper);font:400 .9rem/1 var(--font-display);border-radius:3px;transform:rotate(-3deg)}
+.steps b{font-family:var(--font-display);font-weight:400;font-size:.86rem;letter-spacing:.03em;display:block}
+.steps span{display:block;margin-top:3px;font-size:.98rem;color:#3d3352}
+.honest{margin-top:8px}
+.honest h3{font-family:var(--font-display);font-size:1.15rem;letter-spacing:.02em}
+.honest blockquote{margin:22px 0 0;padding:0 0 0 18px;border-left:4px solid var(--steal-on-paper);font-size:1.06rem;line-height:1.5}
+.honest cite{display:block;margin-top:6px;font-style:normal;font-size:.8rem;color:var(--paper-muted);font-family:var(--font-display);letter-spacing:.05em}
+
+/* the port */
+.port-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:48px}
+.col{border:1px solid var(--rule);border-radius:14px;padding:22px}
+.col h3{font-family:var(--font-display);font-size:.95rem;letter-spacing:.04em}
+.col ul{margin:14px 0 0;padding:0;list-style:none}
+.col li{padding:7px 0;border-top:1px solid rgba(58,47,85,.7);font-size:.96rem;color:#ddd0b6}
+.col.gone li{text-decoration:line-through;text-decoration-color:var(--act-steal);text-decoration-thickness:2px;color:var(--muted)}
+.col.kept h3{color:var(--act-gather)}.col.gone h3{color:var(--act-steal)}.col.new h3{color:var(--after)}
+.arch{margin-top:40px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:36px;align-items:center}
+.arch a.fig{display:block;border-radius:14px;overflow:hidden;border:1px solid var(--rule);transition:border-color .2s}
+.arch a.fig:hover{border-color:var(--before)}
+.arch p{color:#ddd0b6}
+.arch p + p{margin-top:12px}
+
+/* FAQ */
+.faq{background:linear-gradient(180deg,var(--bg),#17122a)}
+.qa{margin-top:40px;max-width:860px}
+.qa details{border-top:1px solid var(--rule)}
+.qa details:last-child{border-bottom:1px solid var(--rule)}
+.qa summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding:20px 4px;font-size:1.12rem;font-weight:700;transition:color .2s}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";font-family:var(--font-display);color:var(--after);transition:transform .25s}
+.qa details[open] summary::after{transform:rotate(45deg)}
+.qa summary:hover{color:var(--after)}
+.qa details p{padding:0 4px 22px;max-width:70ch;color:#ddd0b6}
+
+/* final */
+.final{padding:130px 0 120px;text-align:center;overflow:hidden;
+  background:radial-gradient(50% 60% at 50% 100%,rgba(255,181,71,.16),transparent 70%),var(--bg)}
+.final h2{font-size:clamp(1.9rem,4.4vw,3.5rem)}
+.final p{margin:18px auto 0;max-width:56ch;color:#e3d6bc}
+.final .ctas{justify-content:center;animation:none}
+.status{margin:30px auto 0;max-width:64ch;font-size:.92rem;color:var(--muted)}
+.mini-lamps{display:flex;justify-content:center;gap:34px;margin-bottom:40px}
+.mini-lamps .lamp i{animation:none}
+footer{border-top:1px solid var(--rule);padding:34px 0 46px;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+footer a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px;transition:color .2s}
+footer a:hover{color:var(--ink)}
+
+/* responsive */
+@media (max-width:980px){
+  .hero-grid,.moment,.moment.flip,.fair,.scout,.arch{grid-template-columns:1fr}
+  .moment.flip .m-media{order:0}
+  .hero .phone{transform:none;margin-top:10px}
+  .receipts .wrap{grid-template-columns:repeat(2,1fr);row-gap:26px}
+  .rc:nth-child(3){border-left:0;padding-left:0}
+  .bento{grid-template-columns:1fr 1fr}
+  .card.w3,.card.w2,.card.w4{grid-column:span 1}
+  .card.w4{grid-column:span 2}
+  .board-wrap{grid-template-columns:repeat(4,1fr)}
+  .port-grid{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .sec{padding:80px 0}
+  .street{height:200px;gap:4px}
+  .stall{width:88px}
+  .board b{font-size:.58rem}
+  .stall.you .board b{font-size:.7rem}
+  .drop{width:140px;margin-left:-70px}
+  .bento{grid-template-columns:1fr}
+  .card.w4{grid-column:span 1}
+  .board-wrap{grid-template-columns:repeat(2,1fr)}
+  .tag{left:auto;right:-6px;bottom:-14px}
+  .big-delta{gap:12px}
+  .tape li{grid-template-columns:78px 1fr}
+  .moment{margin-top:64px;gap:36px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+  .stamp .sealed{opacity:0}
+}
+@media print{.tape li{opacity:1!important;transform:none!important}.top,.street,.broll{display:none}.hero,.reddit,.final,.faq{background:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Semalam: Night Market, home"><img src="/icon.svg" alt="" width="30" height="30">Night Market</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#night">The night</a><a href="#reddit">On Reddit</a><a href="#markets">Markets</a><a href="#fair">Fair</a><a href="#port">The port</a><a href="#faq">FAQ</a><a href="/deck/">Deck</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+  <ol class="street" aria-hidden="true">
+    <li class="stall" style="--i:0"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Kopi Tubruk</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:1"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Ring Toss</b><em>HOUSE</em></span></span></li>
+    <li class="stall you" style="--i:2"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>YOU</b></span></span>
+      <span class="drop"><span class="stamp"><span class="sealed">SEALED · NIGHT 1</span><span class="settled">SETTLED · #9 OF 31</span></span><small>Kerak Telor robbed you 6×</small></span></li>
+    <li class="stall robber" style="--i:3"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Kerak Telor</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:4"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Moon Cakes</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:5"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Es Cendol</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:6"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Bakso Cart</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:7"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Jamu Lady</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:8"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Siomay</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:9"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Night Fish</b><em>HOUSE</em></span></span></li>
+    <li class="stall" style="--i:10"><span class="cord"></span><span class="lamp"><i></i></span><span class="awning"><span class="canvas"></span><span class="board"><b>Last Bus Snacks</b><em>HOUSE</em></span></span></li>
+  </ol>
+
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">SEMALAM · INDONESIAN FOR “LAST NIGHT” · A DAILY GAME FOR REDDIT</p>
+      <h1 id="h1">Last night remembers <span class="lit">who robbed you.</span> Tonight, you answer.</h1>
+      <p class="sub">Seal up to <b>three</b> rules before bed. At <b>08:00 UTC</b> Reddit’s scheduler plays every stall in the subreddit for <b>300 turns</b>. Over breakfast, watch the replay: who robbed you, on which turn, with u/names lettered on the awnings.</p>
+      <div class="ctas">
+        <a class="ticket-btn" href="https://developers.reddit.com/apps/semalam-market" data-cta="play">OPEN THE APP ON REDDIT
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+        <a class="ghost-btn" href="/deck/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>PITCH DECK</a>
+        <a class="ghost-btn" href="https://github.com/edycutjong/nightmarket"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>READ THE CODE</a>
+      </div>
+      <p class="proof"><span>Devvit Web app, unpublished as the event asks</span><span>30 house stalls every night</span><span>MIT licensed</span><span class="warn">declared port of Semalam</span></p>
+    </div>
+    <div class="m-media">
+      <div class="phone">
+        <img src="/media/breakfast.webp" width="780" height="1500" alt="The game's breakfast screen on a phone: the lamp row replay at turn 300, a verdict line saying house stall Kerak Telor took 12 coins from you in 6 thefts, and a paper ticket stamped SETTLED, number 9 of 31." fetchpriority="high">
+        <p class="tag"><b>DEMO NIGHT</b>30 house stalls + you. The built app on a local preview, not filmed inside Reddit.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="receipts" aria-label="Receipts">
+  <div class="wrap">
+    <div class="rc"><span class="n" data-count="300">300</span><span class="what">turns in every night</span><span class="src">every sealed stall, every close</span></div>
+    <div class="rc"><span class="n" data-count="52">52</span><span class="what">one-rule changes tried</span><span class="src">on one real practice night · evidence/demo-video-night.json</span></div>
+    <div class="rc"><span class="n" data-count="150">150</span><span class="what">tests passing</span><span class="src">33 carried over from Semalam · npm test</span></div>
+    <div class="rc"><span class="n" data-count="16.53" data-dec="2">16.53<small>ms</small></span><span class="what">p50 for a 230-stall night</span><span class="src">Apple M1 Max · evidence/bench-engine.json</span></div>
+  </div>
+</section>
+
+<section id="night" class="sec" aria-labelledby="night-h">
+  <div class="wrap">
+    <p class="kicker"><span class="tk">TICKET 01</span> ONE NIGHT, START TO FINISH</p>
+    <h2 id="night-h" class="sign">Bedtime. Close. Breakfast.</h2>
+    <p class="lede">A ticket is a ready-made set of if-then rules, like “if neighbour is a thief → GUARD”. Each turn a stall GATHERs, GUARDs, SHAREs or STEALs; after 300 turns stalls rank by coins.</p>
+
+    <div class="moment">
+      <div class="m-media"><div class="phone"><img src="/media/practice.webp" width="780" height="1480" loading="lazy" alt="A practice result on a phone: Pickpocket ranked 20 of 31 on Night 0's real market, robbed 36 times by house stall Kerak Telor, and below it a what-if card: drop the rule ‘if neighbour is richer then STEAL’, number 20 becomes number 6."></div></div>
+      <div class="m-copy">
+        <p class="clock">23:40 · the first minute</p>
+        <h3>One rule different. Same night.</h3>
+        <p>Pick one of four tickets (Haggler, Steady Hand, Pickpocket, Tit for Tat) and a practice night runs on your device against last night’s real field. Then the game tries every legal one-rule change to your stall and offers the best one if it beats your rank.</p>
+        <div class="big-delta" aria-label="rank 20 becomes rank 6"><span class="from">#20</span><span class="arrow">→</span><span class="to">#6</span></div>
+        <p class="note">Pickpocket on the demo night · <span class="num">52</span> one-rule changes tried · <span class="num">31</span> stalls</p>
+        <p class="quoteline">On the demo night, the best change the Pickpocket could make was to stop stealing.</p>
+      </div>
+    </div>
+
+    <div class="moment flip">
+      <div class="m-media">
+        <div class="tape" id="tape">
+          <h4>THE DEMO NIGHT, LINE BY LINE</h4>
+          <p class="sub2">30 house stalls + you · local preview, not inside Reddit</p>
+          <ol>
+            <li><b>PRACTICE</b><span>Pickpocket on Night 0’s real market · <span class="num">#20</span> of <span class="num">31</span></span></li>
+            <li><b>WHAT-IF</b><span>drop “if neighbour is richer → STEAL” · <span class="num">#20 → #6</span></span></li>
+            <li><b>SEAL</b><span>Night <span class="num">1</span> · rules hidden until the close</span></li>
+            <li><b>08:00 UTC</b><span>settle · <span class="num">31</span> stalls (<span class="num">1</span> redditor + <span class="num">30</span> house) · <span class="num">300</span> turns · <span class="num">3 ms</span> on the dev machine</span></li>
+            <li><b>HASH</b><span class="hash">0x32760ae690f72665b780ab8b018507eb7180658cbe56ef6aa8332b43fa786aa1</span></li>
+            <li><b>BREAKFAST</b><span><span class="robbed">ROBBED YOU 6×</span> house stall Kerak Telor · <span class="num">12c</span> taken · worst at turn <span class="num">2</span></span></li>
+            <li><b>RESULT</b><span><span class="stampline">SETTLED · #9 OF 31</span></span></li>
+          </ol>
+          <p class="src">values: build/evidence/demo-video-night.json, with the steps to reproduce them</p>
+        </div>
+      </div>
+      <div class="m-copy">
+        <p class="clock">08:00 UTC · the close</p>
+        <h3>Sealed rules play while you sleep.</h3>
+        <p>Sealed rules stay hidden until the close. Then Reddit’s scheduler runs one 300-turn night with every sealed or kept stall in the subreddit, pairing each with a neighbour every turn. 30 labelled house stalls join in, so the market is never empty, and a new post goes up for the next night.</p>
+      </div>
+    </div>
+
+    <div class="moment">
+      <div class="m-media"><div class="phone"><img src="/media/opener.webp" width="780" height="1230" loading="lazy" alt="The post's opening screen on a phone: a lamp row replaying last night, a caption ‘Ring Toss robbed Moon Cakes, turn 191’, and a paper button: pick a ticket."></div></div>
+      <div class="m-copy">
+        <p class="clock">07:00 · breakfast</p>
+        <h3>First, the damage.</h3>
+        <p>Every post opens on last night’s replay, not a menu: who robbed you, how many times, your worst turn, and where your stall finished. If a redditor robbed you, the verdict names them before any house stall.</p>
+        <div class="street-still"><img src="/media/street.webp" width="780" height="334" loading="lazy" alt="The street list under the replay: 31 stalls, with house stalls Siomay, Jamu Lady, Bakso Cart and Es Cendol ranked 1 to 4 with their coin totals."></div>
+      </div>
+    </div>
+
+    <div class="broll">
+      <figure>
+        <video src="/media/broll.mp4" poster="/media/broll-poster.webp" width="880" height="550" muted loop playsinline preload="none" data-auto aria-label="One loop of a night in the built app: pick a ticket, practice, seal, the nightly settle, and the breakfast verdict: Kerak Telor robbed you 38 times."></video>
+      </figure>
+      <figcaption>A different take from the demo night above (#24 of 31, robbed 38×): the built webview on a local preview at 1×, on an earlier build with two older button labels.</figcaption>
+    </div>
+  </div>
+</section>
+
+<section id="reddit" class="reddit" aria-labelledby="reddit-h">
+  <div class="wrap">
+    <p class="kicker"><span class="tk">TICKET 02</span> REDDIT IS THE CAST</p>
+    <h2 id="reddit-h" class="sign">Hold the lantern. <span class="lit">Make the title.</span></h2>
+    <p class="lede">The night’s best redditor stall holds the lantern and its u/name goes in tomorrow’s post title. No brand colours, no mascot: Reddit shows up as people.</p>
+
+    <div class="bento">
+      <article class="card w4">
+        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9h22M8 9v18h18V9M12 5v6M22 5v6"/><path d="M13 19l3 3 6-6"/></svg>
+        <span class="chip">scheduler · cron 0 8 * * *</span>
+        <h3>The close runs itself</h3>
+        <p>At 08:00 UTC the app settles the night; a 15-minute catch-up settles any night that is overdue. Mods get “open today now”, which never settles early.</p>
+      </article>
+      <article class="card w2">
+        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 4c-4 0-6 3-6 6h12c0-3-2-6-6-6zM11 10v8c0 4 2.5 7 6 7s6-3 6-7v-8"/><path d="M14 29h6"/></svg>
+        <span class="chip">user flair</span>
+        <h3>Your streak, by your name</h3>
+        <p class="says">🏮 <i>n</i> nights · #<i>rank</i></p>
+      </article>
+      <article class="card w3">
+        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="6" width="24" height="22" rx="3"/><path d="M5 12h24M10 17h14M10 22h9"/></svg>
+        <span class="chip">submitCustomPost</span>
+        <h3>A new post every night</h3>
+        <p>Each title names the market and whoever held the lantern.</p>
+        <p class="says">Night <i>n</i> · u/<i>name</i> held the lantern · payday market</p>
+      </article>
+      <article class="card w3">
+        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 29V5M8 6h16l-4 5 4 5H8"/></svg>
+        <span class="chip">setPostFlair</span>
+        <h3>The post counts tonight’s seals</h3>
+        <p>Updated as redditors seal, at most once a minute.</p>
+        <p class="says"><span class="sign">NIGHT <i>n</i> · <i>k</i> SEALED</span></p>
+      </article>
+      <article class="card w4">
+        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7h24v15H14l-6 5v-5H5z"/></svg>
+        <span class="chip">comment · runAs: "APP"</span>
+        <h3>The app reports every settle</h3>
+        <p>A settle comment lands on each settled night’s post, from the app account (the app stays unpublished). Your result is a line you copy into your own comment.</p>
+        <p class="says">Night <i>n</i> settled (payday market) · <i>r</i> redditors + 30 house · u/<i>name</i> held the lantern · the replay is in the post</p>
+      </article>
+      <article class="card w2">
+        <svg class="ic" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 26h26M7 26V14M13 26V9M19 26V16M25 26V11"/></svg>
+        <span class="chip">redis · bitfield</span>
+        <h3>One bit per close day</h3>
+        <p>Seals, fields, results and each player’s streak live in Redis day keys.</p>
+      </article>
+    </div>
+
+    <div class="scout">
+      <div>
+        <h3>Last night’s street is tonight’s scouting.</h3>
+        <p>Tap any stall from a closed night to read its rules. New or changed rules stay hidden until the close, so you scout the past and guess the present.</p>
+      </div>
+      <p class="note">The lines above are the app’s own formats (<code>src/server/market.ts</code>, <code>loop.ts</code>). No night with real redditors has been recorded yet, so none is shown.</p>
+    </div>
+  </div>
+</section>
+
+<section id="markets" class="sec" aria-labelledby="markets-h">
+  <div class="wrap">
+    <h2 id="markets-h" class="sign">Seven weekdays. Seven markets.</h2>
+    <p class="lede">The market rotates through seven payoff tables by the UTC weekday of the close, so the same rules meet a different market each day.</p>
+    <div class="board-wrap" id="board">
+      <div class="mk" data-day="1"><span class="now">TONIGHT</span><span class="d">MON</span><h3>OPENING BELL</h3><p>the usual market</p></div>
+      <div class="mk" data-day="2"><span class="now">TONIGHT</span><span class="d">TUE</span><h3>HARVEST</h3><p>gathering pays more</p></div>
+      <div class="mk" data-day="3"><span class="now">TONIGHT</span><span class="d">WED</span><h3>NIGHT WATCH</h3><p>guards get paid</p></div>
+      <div class="mk" data-day="4"><span class="now">TONIGHT</span><span class="d">THU</span><h3>FESTIVAL</h3><p>sharing pays more</p></div>
+      <div class="mk" data-day="5"><span class="now">TONIGHT</span><span class="d">FRI</span><h3>PAYDAY</h3><p>thieves smell money</p></div>
+      <div class="mk" data-day="6"><span class="now">TONIGHT</span><span class="d">SAT</span><h3>LANTERN SALE</h3><p>gathering and sharing both pay more</p></div>
+      <div class="mk" data-day="0"><span class="now">TONIGHT</span><span class="d">SUN</span><h3>QUIET NIGHT</h3><p>thefts pay less</p></div>
+    </div>
+    <p class="board-meta"><span id="closes"></span>Over <span class="num">48</span> seeded nights per table, the most frequent winner changes from table to table and no stall wins more than <span class="num">11</span> of <span class="num">48</span> (30 house + 8 preset stalls, on the same seeds the tables were tuned on; evidence/market-tables.json).</p>
+  </div>
+</section>
+
+<section id="fair" class="paperband" aria-labelledby="fair-h">
+  <div class="wrap fair">
+    <div>
+      <p class="kicker"><span class="tk">TICKET 03</span> HOW DO I KNOW IT’S FAIR?</p>
+      <h2 id="fair-h" class="sign">Don’t trust the house. Re-run the night.</h2>
+      <ol class="steps">
+        <li><b>COMMIT</b><span>When a night’s post is created, the keccak256 commitment of its seed goes into the post data, before anyone seals.</span></li>
+        <li><b>REVEAL</b><span>At the close the seed is revealed and the night is played.</span></li>
+        <li><b>RE-RUN</b><span>The expanded view re-runs the night from the served field and seed on your device.</span></li>
+        <li><b>CHECK</b><span>Its result must match the stored hash, or the panel says so.</span></li>
+      </ol>
+    </div>
+    <div class="honest">
+      <h3>HONEST BY DESIGN</h3>
+      <blockquote>“The seed is an operator seed whose commitment is written into the night’s post when that post is created, not third-party randomness like the drand beacon Semalam used.”<cite>README · HONEST LIMITS 1</cite></blockquote>
+      <blockquote>“The app is uploaded (never published) and installed in a playtest subreddit, but its post has not yet been walked end to end on Reddit.”<cite>README · HONEST LIMITS 2</cite></blockquote>
+      <blockquote>“The GIF is recorded on a local preview harness, not inside Reddit.”<cite>README · HONEST LIMITS 4</cite></blockquote>
+    </div>
+  </div>
+</section>
+
+<section id="port" class="sec" aria-labelledby="port-h">
+  <div class="wrap">
+    <h2 id="port-h" class="sign">No chain. No model. <span class="lit">Same engine.</span></h2>
+    <p class="lede">Semalam, the same author’s nightly strategy game from World Is Flat Build, ran on a blockchain and an LLM. Reddit already had what it needed: a scheduler to close the night, usernames to letter the awnings, and a feed for the morning post.</p>
+    <div class="port-grid">
+      <div class="col kept"><h3>KEPT</h3><ul><li>The engine (sim + policy), byte-identical except import paths</li><li>The 30 house stalls and their hash</li><li>33 of Semalam’s tests, unchanged except imports</li><li>The look: palette and three fonts</li></ul></div>
+      <div class="col gone"><h3>LEFT BEHIND</h3><ul><li>Solidity commit/reveal contracts</li><li>The drand beacon</li><li>The token, wallet and relay</li><li>The LLM that compiled free-text orders</li></ul></div>
+      <div class="col new"><h3>NEW FOR REDDIT</h3><ul><li>Nightly settle on the scheduler</li><li>Redis day keys, seals and streaks</li><li>Posts, flair and the settle comment</li><li>Four tickets, three rules, the what-if</li><li>117 new tests</li></ul></div>
+    </div>
+    <div class="arch">
+      <a class="fig" href="/media/architecture.webp" aria-label="Open the architecture diagram"><img src="/media/architecture.webp" width="1400" height="1376" loading="lazy" alt="Architecture: the Devvit client webview talks to server routes, which read and write Redis day keys; scheduler jobs settle the night through the ported Semalam engine and post to Reddit. The port boundary marks what came from Semalam."></a>
+      <div>
+        <p>The copied engine still reproduces Semalam’s golden hashes (<code>vectors.test.ts</code>); the night’s payoff table goes in through the engine’s existing option.</p>
+        <p>Every copied file, the source commit and the test accounting are in <a href="https://github.com/edycutjong/nightmarket/blob/main/PORT.md">PORT.md</a>. The original: <a href="https://semalam.edycu.dev">semalam.edycu.dev</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="sec faq" aria-labelledby="faq-h">
+  <div class="wrap">
+    <p class="kicker">QUESTIONS A JUDGE WOULD ASK</p>
+    <h2 id="faq-h" class="sign">FAQ</h2>
+    <div class="qa">
+      <details><summary>Has it run on Reddit yet?</summary><p>Not end to end. The app is uploaded, never published, and installed in a playtest subreddit; the Reddit side is covered by tests against in-memory stand-ins for Devvit’s Redis and Reddit APIs.</p></details>
+      <details><summary>What if nobody plays tonight?</summary><p>30 labelled house stalls join every night, so the market is never empty. A house stall holds the lantern only on a night with no redditors.</p></details>
+      <details><summary>Do I have to come back every day?</summary><p>No. Skip a night and your last rules keep trading for up to 21 nights, but your streak breaks at that close. KEEP MY STREAK re-seals the same rules in one tap.</p></details>
+      <details><summary>Can other players copy my rules?</summary><p>Not tonight’s. Sealed rules stay hidden until the close; once a night closes, its stalls’ rules are public, so last night’s street is scouting.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final" aria-labelledby="final-h">
+  <div class="wrap">
+    <div class="mini-lamps" aria-hidden="true"><span class="lamp"><i></i></span><span class="lamp"><i></i></span><span class="lamp"><i></i></span><span class="lamp"><i></i></span><span class="lamp"><i></i></span></div>
+    <h2 id="final-h" class="sign">Seal a stall <span class="lit">before the close.</span></h2>
+    <p>Pick one of four tickets, keep it to three rules, and seal. The night closes at 08:00 UTC and the next post carries your replay.</p>
+    <div class="ctas">
+      <a class="ticket-btn" href="https://developers.reddit.com/apps/semalam-market" data-cta="play">OPEN THE APP ON REDDIT
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+      <a class="ghost-btn" href="/deck/">PITCH DECK</a>
+      <a class="ghost-btn" href="https://github.com/edycutjong/nightmarket">READ THE CODE</a>
+    </div>
+    <p class="status">Built for Reddit Game of the Day 2026. Unpublished, as the event asks. Captures are the built app on a local preview, not filmed inside Reddit; the live post has not yet been walked end to end.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Semalam: Night Market · MIT · a declared port of <a href="https://github.com/edycutjong/semalam">Semalam</a></span>
+    <nav aria-label="Footer"><a href="https://github.com/edycutjong/nightmarket">Code</a><a href="https://github.com/edycutjong/nightmarket#readme">README</a><a href="https://github.com/edycutjong/nightmarket/blob/main/PORT.md">PORT.md</a><a href="/deck/">Deck</a><a href="https://redditgameofday2026.devpost.com/">Hackathon</a></nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  document.documentElement.classList.add("js");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // tonight's market: the close is 08:00 UTC; the table is picked by the UTC weekday of that close (src/shared/tables.ts)
+  const now = new Date();
+  const close = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 8));
+  if (now >= close) close.setUTCDate(close.getUTCDate() + 1);
+  const mk = document.querySelector(`.mk[data-day="${close.getUTCDay()}"]`);
+  if (mk) {
+    mk.classList.add("tonight");
+    const mins = Math.round((close - now) / 60000), h = Math.floor(mins / 60), m = mins % 60;
+    document.getElementById("closes").textContent = `By the app’s schedule, tonight’s market is ${mk.querySelector("h3").textContent} and it closes in ${h}h ${m}m. `;
+  }
+
+  const io = (els, fn, opts) => { const o = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && (fn(e.target), o.unobserve(e.target))), opts); els.forEach((el) => o.observe(el)); };
+
+  // receipts count up from an already-correct default
+  if (!still) io(document.querySelectorAll("[data-count]"), (el) => {
+    const end = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0), t0 = performance.now(), dur = 1100;
+    const tick = (t) => { const k = Math.min(1, (t - t0) / dur), v = end * (1 - Math.pow(1 - k, 3));
+      el.firstChild.nodeValue = v.toFixed(dec); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }, { threshold: 0.6 });
+
+  // the tape prints line by line, only when it starts below the fold (otherwise it is already shown in full)
+  const tape = document.getElementById("tape"), lines = [...tape.querySelectorAll("li")];
+  if (!still && tape.getBoundingClientRect().top > innerHeight) {
+    lines.forEach((li) => { li.style.opacity = 0; li.style.transform = "translateX(-6px)"; });
+    io([tape], () => lines.forEach((li, i) => setTimeout(() => { li.style.opacity = 1; li.style.transform = "none"; }, i * 260)), { threshold: 0.35 });
+  }
+
+  // the b-roll plays only while on screen, never under reduced motion
+  const v = document.querySelector("video[data-auto]");
+  if (v) {
+    if (still) v.setAttribute("controls", "");
+    else new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? v.play().catch(() => v.setAttribute("controls", "")) : v.pause())), { threshold: 0.4 }).observe(v);
+  }
+})();
+</script>
+</body>
+</html>
