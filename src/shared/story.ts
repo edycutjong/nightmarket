@@ -46,7 +46,10 @@ function bump(m: Map<string, Encounter>, s: PublicStall, t: number, coins: numbe
   const e = m.get(k) ?? { id: s.id, label: s.label, house: s.house, count: 0, coins: 0, worstTurn: 0, worstCoins: 0 };
   e.count += 1;
   e.coins += coins;
-  if (coins > e.worstCoins) (e.worstCoins = coins), (e.worstTurn = t);
+  if (coins > e.worstCoins) {
+    e.worstCoins = coins;
+    e.worstTurn = t;
+  }
   m.set(k, e);
 }
 
@@ -70,7 +73,10 @@ export function storyOf(res: NightResult, field: PublicStall[], id: Hex): Story 
     const prev = t === 1 ? START_COINS : tr[t - 2].coins[i];
     const delta = row.coins[i] - prev;
     coinLine.push(row.coins[i]);
-    for (let j = 0; j < row.partner.length; j++) if (row.partner[j] >= 0) (paired++, row.act[j] === 3 && steals++);
+    for (let j = 0; j < row.partner.length; j++) if (row.partner[j] >= 0) {
+        paired++;
+        if (row.act[j] === 3) steals++;
+      }
     const p = row.partner[i];
     if (p < 0) continue;
     const me = ACTS[row.act[i]], them = ACTS[row.act[p]];

@@ -227,7 +227,10 @@ export function flashTurns(beats: Beat[], sched: { cum: number[]; total: number 
   for (const b of beats.filter((x) => x.kind === "robbed").sort((x, y) => x.t - y.t)) {
     if (keep.size >= MAX_FLASHES) break;
     const ms = msAt(b.t);
-    if (ms - last >= MIN_FLASH_MS) keep.add(b.t), (last = ms);
+    if (ms - last >= MIN_FLASH_MS) {
+      keep.add(b.t);
+      last = ms;
+    }
   }
   return keep;
 }
@@ -259,7 +262,10 @@ export function Stage({ res, field, youId, youText, beats, robber, onDone, durat
       if (k < 0) k = turns - 1;
       setT(k + 1);
       if (k + 1 < turns) raf.current = requestAnimationFrame(step);
-      else (done.current = true), onDone?.();
+      else {
+        done.current = true;
+        onDone?.();
+      }
     };
     raf.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf.current);
@@ -360,6 +366,8 @@ export function FieldReplay({ res, captions, onDone, onEnd, durationMs = 4500 }:
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
+    // onEnd is read on the final frame only; re-running the animation when the parent re-renders would restart the night.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turns, durationMs]);
   const cap = [...captions].reverse().find((c) => c.t <= t);
   // the named thief's lamp burns red for ~24 turns (≈ 0.36 s at 4.5 s a night: one flash per theft, never above 3 Hz)

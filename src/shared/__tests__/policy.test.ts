@@ -1,11 +1,8 @@
 // A2 (280 chars), A3 (schema gate on injection), A4 (readback round-trip), canonical hashing.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { Policy, PRESETS, ACTIONS, CONDITIONS, readback, canonical, policyHash } from "../policy/index.ts";
 
-const fakeFetch = (content: string, status = 200) =>
-  (async () => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status })) as unknown as typeof fetch;
 
 test("readback names every action and condition of the policy, in rule order, with 'first matching rule wins' (A4)", () => {
   const all: Policy[] = [...PRESETS];

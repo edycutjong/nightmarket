@@ -42,4 +42,4 @@ const tuning = "Draft tables failed the bar (harvest 5, festival 3, payday 2, sa
 const report = { tuning, what: "tonight's market tables (N1): pure-action wins over 48 seeds, 30 house + the 8 SEMALAM presets", bar: "pure-action stall wins at most 1 of 48 nights, per table", pass: allPass, tables, at: new Date().toISOString() };
 mkdirSync("evidence", { recursive: true });
 writeFileSync("evidence/market-tables.json", JSON.stringify(report, null, 2) + "\n");
-console.log(JSON.stringify(Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, [(v as any).pure_action_wins_of_48, (v as any).distinct_winners]]))), "allPass", allPass);
+console.log(JSON.stringify(Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, [(v as { pure_action_wins_of_48: number }).pure_action_wins_of_48, (v as { distinct_winners: number }).distinct_winners]]))), "allPass", allPass);

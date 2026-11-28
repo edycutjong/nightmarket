@@ -237,8 +237,14 @@ export function replayOf(res: NightResult, id: Hex): AgentReplay {
   let best = -1, bestAbs = -1, bestRule = -1, bestRuleAbs = -1;
   for (let t = 1; t <= tr.length; t++) {
     const d = Math.abs(tr[t - 1].coins[i] - (t === 1 ? START_COINS : tr[t - 2].coins[i]));
-    if (d > bestAbs) (bestAbs = d), (best = t);
-    if (tr[t - 1].fired[i] >= 0 && d > bestRuleAbs) (bestRuleAbs = d), (bestRule = t);
+    if (d > bestAbs) {
+      bestAbs = d;
+      best = t;
+    }
+    if (tr[t - 1].fired[i] >= 0 && d > bestRuleAbs) {
+      bestRuleAbs = d;
+      bestRule = t;
+    }
   }
   const t = bestRule > 0 ? bestRule : best;
   const row = tr[t - 1];

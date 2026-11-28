@@ -1,8 +1,8 @@
 // Coverage gap-fillers for src/index.ts, src/house.ts and src/round.ts: edge cases only, no source or fixture is touched.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { keccak256, getAddress, bytesToHex, toBytes, type Hex, type Address } from "viem";
-import { canonical, PRESETS, type Policy } from "../policy/index.ts";
+import { getAddress, type Hex } from "viem";
+import { type Policy } from "../policy/index.ts";
 import { run, replayOf, rankOf, TURNS, ALONE, type Agent } from "../sim/index.ts";
 import { parseHouseSet } from "../sim/house.ts";
 import { OPTS } from "./opts.ts";

@@ -585,7 +585,6 @@ function Game() {
   if ((screen === "practice" || screen === "breakfast") && rec && run) {
     const st = run.story;
     const breakfast = screen === "breakfast";
-    const prev = history[0];
     const cold = !inLast;
     return (
       <main className="wrap">

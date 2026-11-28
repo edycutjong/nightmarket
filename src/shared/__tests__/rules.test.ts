@@ -1,16 +1,11 @@
 // A17, A18 (COPY_LEADER), replay keyframes — rule-level vectors on traced nights.
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { PRESETS, Policy, policyHash } from "../policy/index.ts";
-import type { Hex } from "viem";
-import { policySetHash } from "../night.ts";
-import { run, replayOf, ACTS, OPENING_TURNS, points, type Agent } from "../sim/index.ts";
-import { houseAgents, HOUSE_SET_HASH } from "../sim/house.ts";
+import { PRESETS, Policy } from "../policy/index.ts";
+import { run, ACTS, OPENING_TURNS, points } from "../sim/index.ts";
 import { field, RANDOMNESS } from "./fixture.ts";
 import { OPTS } from "./opts.ts";
 
-const nurse = PRESETS.find((p) => p.name === "night-nurse")!;
 const copy = PRESETS.find((p) => p.name === "copy-the-winner")!;
 
 function copyLeaderCheck(res: ReturnType<typeof run>) {
