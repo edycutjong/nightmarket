@@ -63,7 +63,7 @@ as the original.
 
 **Status, 28 Nov 2026:** the Reddit layer below is written and covered by vitest against in-memory stand-ins for
 Devvit's Redis and Reddit APIs (`src/server/__tests__/`). The (unpublished) app has been uploaded and installed in a
-playtest subreddit; a recorded end-to-end walk of the live post has **not** been done yet. This file is updated when it has.
+playtest subreddit, where the scheduler settled Nights 2 to 8 on its own (29 Nov to 5 Dec 2026, `evidence/live-settles-2026-12-05.txt`, 0 redditors on those nights); a recorded end-to-end walk of the live post has **not** been done yet. This file is updated when it has.
 
 - A Devvit Web app (`devvit.json`): one interactive post per night, a launch card in the feed, and an expanded view:
   last night's replay with who robbed you, a practice night on last night's real market with a one-rule what-if, four
