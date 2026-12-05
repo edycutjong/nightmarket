@@ -13,7 +13,7 @@ export default defineConfig({
     outDir: resolve(root, "../dist-site"),
     emptyOutDir: true,
     assetsInlineLimit: 0,
-    rollupOptions: { input: { main: resolve(root, "index.html"), deck: resolve(root, "deck/index.html") } },
+    rollupOptions: { input: { main: resolve(root, "index.html"), deck: resolve(root, "deck/index.html"), terms: resolve(root, "terms/index.html"), privacy: resolve(root, "privacy/index.html") } },
   },
   preview: { port: 4321, strictPort: true },
 });
