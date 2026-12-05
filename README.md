@@ -130,7 +130,7 @@ Full file-by-file table, source commit and test accounting: [PORT.md](PORT.md). 
 
 ### Honest limits
 1. The seed is an **operator seed** whose commitment is written into the night's post when that post is created, not third-party randomness like the drand beacon Semalam used. The fairness panel shows the commitment once the night has closed.
-2. **Status:** the app is uploaded (never published) and installed in a playtest subreddit, but its post has not yet been walked end to end on Reddit, so the Reddit-side behaviour is covered by tests against in-memory stand-ins for Devvit's Redis and Reddit APIs, not yet by a recorded live run.
+2. **Status:** the app is uploaded (never published) and installed in a playtest subreddit, and its scheduler runs there by itself: it settled Nights 2 to 8 on schedule (29 Nov to 5 Dec, 12 to 21 ms per settle, a new Night post each time; [`evidence/live-settles-2026-12-05.txt`](evidence/live-settles-2026-12-05.txt)). No redditor sealed on those nights (30 house stalls each), and the player side of the post has not yet been walked end to end on Reddit, so it is covered by tests against in-memory stand-ins for Devvit's Redis and Reddit APIs, not yet by a recorded live run.
 3. The app stays **unpublished**, as the event asks, so its nightly settle comment is posted from the app account.
 4. The GIF is recorded on a local preview harness, not inside Reddit.
 
