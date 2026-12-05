@@ -4,9 +4,9 @@ Last updated: 6 December 2026. Semalam: Night Market is a game that runs inside 
 Platform (Devvit). It is made by u/edycutjong. It has no servers, website backend or analytics of its own outside Reddit.
 
 ## What the app stores (in Reddit's Devvit Redis, for the subreddit it is installed in)
-- Your Reddit username and your stall: the rules you sealed, which night they were sealed for, and your streak.
+- Your Reddit user id and username, and your stall: the rules you sealed, which night they were sealed for, and your streak.
 - Per night: the field of stalls (usernames and rules), the seed and its commitment, the result (coins and rank per
-  stall, who took from whom) and your practice-night tries count.
+  stall, who took from whom). Practice nights run on your device and are not stored.
 - Sealed rules stay hidden until the night closes. After the close they are public on that night's street, next to your
   username, as part of the game.
 
