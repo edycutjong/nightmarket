@@ -33,7 +33,7 @@
 ## 📸 See it in Action
 
 <div align="center">
-  <img src="docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38× (an earlier build and night than the demo video)." width="100%">
+  <img src="https://raw.githubusercontent.com/edycutjong/nightmarket/main/docs/broll.gif" alt="Semalam: Night Market. Pick a ticket, run an instant practice night, seal it, watch the nightly settle, and read the breakfast verdict: KERAK TELOR ROBBED YOU 38× (an earlier build and night than the demo video)." width="100%">
   <p><sub>Recorded from the real built webview on a local preview harness, not filmed inside Reddit, at 1× speed, on an earlier build (two labels have since changed: PICK A TICKET, KEEP MY STREAK). The recorded night has one player and 30 house stalls, so its robber is a house stall; redditor names appear on a live night's street.</sub></p>
 </div>
 
@@ -81,7 +81,7 @@ with usernames on every awning. When a redditor robbed you, the verdict names th
 ## 🏗️ Architecture & Tech Stack
 
 <p align="center">
-  <img src="docs/architecture.png" alt="Architecture: the Devvit client webview talks to Hono server routes, which use Redis keys, the scheduler jobs and the Reddit API, and run the ported sim and policy engine; the port boundary from Semalam is marked." width="100%">
+  <img src="https://raw.githubusercontent.com/edycutjong/nightmarket/main/docs/architecture.png" alt="Architecture: the Devvit client webview talks to Hono server routes, which use Redis keys, the scheduler jobs and the Reddit API, and run the ported sim and policy engine; the port boundary from Semalam is marked." width="100%">
 </p>
 
 Source of the diagram: [`docs/architecture.html`](docs/architecture.html). The what-if for the four tickets is precomputed
