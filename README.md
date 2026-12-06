@@ -6,6 +6,7 @@
 
   <br/>
 
+  [![Play on Reddit](https://img.shields.io/badge/▶_Play-r%2FSemalamNightMarket-ffb547?style=for-the-badge)](https://www.reddit.com/r/SemalamNightMarket/)
   [![Devvit App](https://img.shields.io/badge/🏮_Devvit-App-f59e0b?style=for-the-badge)](https://developers.reddit.com/apps/semalam-market)
   [![Built for Reddit Game of the Day 2026](https://img.shields.io/badge/Devpost-Game_of_the_Day_2026-ff4500?style=for-the-badge)](https://redditgameofday2026.devpost.com/)
   [![Ported from Semalam](https://img.shields.io/badge/📦_Port_of-Semalam-8b5cf6?style=for-the-badge)](PORT.md)
