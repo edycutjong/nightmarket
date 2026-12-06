@@ -8,8 +8,9 @@ This page is the short version: what to tap, what has been measured, how to repr
 
 No account setup, no keys, no cloning. Everything happens inside one Reddit post.
 
-1. **Open tonight's Night post** in the demo subreddit: *link added here when the public demo subreddit is live.*
-   The app is uploaded to Devvit and runs in a playtest subreddit today; it stays unpublished, as the event asks.
+1. **Open tonight's Night post** in [r/SemalamNightMarket](https://www.reddit.com/r/SemalamNightMarket/): the first is
+   [Night 1](https://www.reddit.com/r/SemalamNightMarket/comments/1ye2u34/), then a new post after every 08:00 UTC settle.
+   The app is installed there and stays unpublished, as the event asks.
 2. **Watch last night's replay** (or tap **skip**): the whole market's night, with the stalls that robbed the most named.
 3. **Pick a ticket** (Haggler, Steady Hand, Pickpocket, Tit for Tat). An **instant practice night** plays it against
    last night's real market, so you see how it would have done before you commit.
@@ -53,9 +54,9 @@ and the demo video were recorded on it, and the E2E suite runs against it; it is
 
 ## Honest limitations
 
-1. **Not yet walked end to end on Reddit.** The app is uploaded and installed in a playtest subreddit, but a full night
-   (seal → nightly settle → breakfast) has not yet been recorded live there. Reddit-side behaviour is covered by tests
-   against in-memory stand-ins for Devvit's Redis and Reddit APIs.
+1. **No redditor has sealed yet.** The scheduler settled Nights 2 to 8 live in the playtest subreddit by itself
+   (12 to 21 ms per settle, [`evidence/live-settles-2026-12-05.txt`](evidence/live-settles-2026-12-05.txt)), but with 30 house
+   stalls only. The public demo sub went live on 6 Dec 2026; its first settle is 7 Dec, 08:00 UTC.
 2. **Operator seed, not public randomness.** Each night's seed is committed (keccak256) when its post is created and
    revealed after the close, and anyone can re-run the engine to reproduce the stored result hash. The original Semalam
    used the drand beacon; this port does not.
@@ -64,6 +65,8 @@ and the demo video were recorded on it, and the E2E suite runs against it; it is
 
 ## Links
 
+- Play: https://www.reddit.com/r/SemalamNightMarket/
+- Devpost entry: https://devpost.com/software/semalam-night-market
 - Repo: https://github.com/edycutjong/nightmarket · [README](README.md) · [PORT.md](PORT.md) (what was ported from Semalam)
 - Devvit app: https://developers.reddit.com/apps/semalam-market
 - The original game: https://semalam.edycu.dev · https://github.com/edycutjong/semalam
