@@ -9,6 +9,9 @@
   [![Play on Reddit](https://img.shields.io/badge/▶_Play-r%2FSemalamNightMarket-ffb547?style=for-the-badge)](https://www.reddit.com/r/SemalamNightMarket/)
   [![Devvit App](https://img.shields.io/badge/🏮_Devvit-App-f59e0b?style=for-the-badge)](https://developers.reddit.com/apps/semalam-market)
   [![Built for Reddit Game of the Day 2026](https://img.shields.io/badge/Devpost-Game_of_the_Day_2026-ff4500?style=for-the-badge)](https://redditgameofday2026.devpost.com/)
+  [![Devpost entry](https://img.shields.io/badge/Devpost-Entry-003E54?style=for-the-badge&logo=devpost&logoColor=white)](https://devpost.com/software/semalam-night-market)
+  [![Write-up on dev.to](https://img.shields.io/badge/dev.to-Write--up-0A0A0A?style=for-the-badge&logo=devdotto&logoColor=white)](https://dev.to/edycutjong/300-turns-per-stall-in-3-to-17-ms-a-nightly-reddit-settle-any-player-can-re-run-5anb)
+  [![Post on X](https://img.shields.io/badge/X-Post-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/edycutjong/status/2129524370636947465)
   [![Ported from Semalam](https://img.shields.io/badge/📦_Port_of-Semalam-8b5cf6?style=for-the-badge)](PORT.md)
   [![For Judges](https://img.shields.io/badge/⚖️_For-Judges-06b6d4?style=for-the-badge)](JUDGE.md)
 
